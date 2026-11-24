@@ -2,7 +2,7 @@ from django import forms
 
 from moderation.filtres import mots_trouves
 
-from .models import Article
+from .models import Article, Signalement
 
 
 class ArticleForm(forms.ModelForm):
@@ -22,3 +22,9 @@ class ArticleForm(forms.ModelForm):
                 params={"mots": ", ".join(trouves)},
             )
         return donnees
+
+
+class SignalementForm(forms.ModelForm):
+    class Meta:
+        model = Signalement
+        fields = ["motif"]

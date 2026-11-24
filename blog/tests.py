@@ -1,15 +1,15 @@
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.contrib.admin.models import LogEntry
 
 from blog.forms import ArticleForm
 from membres.models import Membre
 from moderation.models import MotInterdit
 
-from .models import Article
+from .models import Article, Signalement
 
 
 class ArticlesPublicsTests(TestCase):
@@ -248,3 +248,128 @@ class LienEcrireTests(TestCase):
         self.client.force_login(membre)
         reponse = self.client.get(reverse("blog:liste"))
         self.assertNotContains(reponse, reverse("blog:ecrire"))
+
+
+class SignalementTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Membre = get_user_model()
+        cls.membre = Membre.objects.create_user(
+            "signaleur@exemple.test",
+            "motdepasse-factice",
+            prenom="Test",
+            nom="Exemple",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        cls.article = Article.objects.create(
+            titre="Un article",
+            slug="un-article",
+            contenu="<p>Texte</p>",
+            statut=Article.Statut.PUBLIE,
+        )
+        cls.adresse = reverse("blog:signaler", args=["un-article"])
+
+    def test_un_membre_signale_un_article(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.post(self.adresse, {"motif": "Hors sujet"})
+        self.assertRedirects(reponse, self.article.get_absolute_url())
+        signalement = Signalement.objects.get()
+        self.assertEqual(signalement.membre, self.membre)
+        self.assertEqual(signalement.motif, "Hors sujet")
+
+    def test_signaler_deux_fois_ne_cree_qu_un_signalement(self):
+        self.client.force_login(self.membre)
+        self.client.post(self.adresse, {"motif": "Hors sujet"})
+        self.client.post(self.adresse, {"motif": "Encore"})
+        self.assertEqual(Signalement.objects.count(), 1)
+
+    def test_un_visiteur_ne_peut_pas_signaler(self):
+        reponse = self.client.post(self.adresse, {"motif": "Hors sujet"})
+        self.assertEqual(reponse.status_code, 302)
+        self.assertFalse(Signalement.objects.exists())
+
+    def test_un_get_est_refuse(self):
+        self.client.force_login(self.membre)
+        self.assertEqual(self.client.get(self.adresse).status_code, 405)
+
+    def test_un_article_non_publie_donne_une_404(self):
+        Article.objects.filter(pk=self.article.pk).update(statut=Article.Statut.EN_ATTENTE)
+        self.client.force_login(self.membre)
+        reponse = self.client.post(self.adresse, {"motif": "Hors sujet"})
+        self.assertEqual(reponse.status_code, 404)
+
+
+class SignalementAdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Membre = get_user_model()
+        cls.administrateur = Membre.objects.create_user(
+            "admin-signalements@exemple.test",
+            "motdepasse-factice",
+            prenom="Test",
+            nom="Exemple",
+            is_staff=True,
+        )
+        cls.administrateur.groups.add(Group.objects.get(name="Administrateur"))
+        alice = Membre.objects.create_user(
+            "alice@exemple.test", "motdepasse-factice", prenom="Alice", nom="Test"
+        )
+        bob = Membre.objects.create_user(
+            "bob@exemple.test", "motdepasse-factice", prenom="Bob", nom="Test"
+        )
+        cls.tres_signale = Article.objects.create(
+            titre="Très signalé",
+            slug="tres-signale",
+            contenu="<p>A</p>",
+            statut=Article.Statut.PUBLIE,
+        )
+        cls.peu_signale = Article.objects.create(
+            titre="Peu signalé",
+            slug="peu-signale",
+            contenu="<p>B</p>",
+            statut=Article.Statut.PUBLIE,
+        )
+        Signalement.objects.create(article=cls.peu_signale, membre=alice)
+        Signalement.objects.create(article=cls.tres_signale, membre=alice)
+        Signalement.objects.create(article=cls.tres_signale, membre=bob)
+        cls.adresse = reverse("admin:blog_signalement_changelist")
+
+    def setUp(self):
+        self.client.force_login(self.administrateur)
+
+    def test_les_plus_signales_en_premier(self):
+        premier = self.client.get(self.adresse).context["cl"].result_list[0]
+        self.assertEqual(premier.article, self.tres_signale)
+        self.assertEqual(premier.nb_signalements, 2)
+
+    def test_retirer_depuis_les_signalements(self):
+        selection = Signalement.objects.filter(article=self.tres_signale)
+        self.client.post(
+            self.adresse,
+            {
+                "action": "retirer_articles_signales",
+                "_selected_action": [s.pk for s in selection],
+            },
+        )
+        self.tres_signale.refresh_from_db()
+        self.assertEqual(self.tres_signale.statut, Article.Statut.REFUSE)
+        self.assertFalse(selection.filter(traite=False).exists())
+        self.assertEqual(
+            LogEntry.objects.filter(
+                object_id=str(self.tres_signale.pk), content_type__model="article"
+            ).count(),
+            1,
+        )
+
+    def test_lien_vers_la_fiche_de_l_article(self):
+        reponse = self.client.get(self.adresse)
+        adresse = reverse("admin:blog_article_change", args=[self.tres_signale.pk])
+        self.assertContains(reponse, f'href="{adresse}"')
+
+    def test_marquer_comme_traites(self):
+        selection = Signalement.objects.filter(article=self.peu_signale)
+        self.client.post(
+            self.adresse,
+            {"action": "marquer_traites", "_selected_action": [s.pk for s in selection]},
+        )
+        self.assertTrue(selection.get().traite)
