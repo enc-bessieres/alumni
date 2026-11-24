@@ -6,6 +6,12 @@ from images.outils import nettoyer_image, verifier_taille
 
 from .models import Article
 
+@admin.action(description="Retirer les articles sélectionnés du site")
+def retirer(modeladmin, request, queryset):
+    for article in queryset:
+        article.statut = Article.Statut.REFUSE
+        article.save()
+        modeladmin.log_change(request, article, "Article retiré du site.")
 
 class ArticleAdminForm(forms.ModelForm):
     class Meta:
@@ -44,6 +50,7 @@ class ArticleAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ["titre"]}
     autocomplete_fields = ["auteur"]
     form = ArticleAdminForm
+    actions = [retirer]
 
     def save_model(self, request, obj, form, change):
         if obj.auteur is None:
