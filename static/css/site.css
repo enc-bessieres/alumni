@@ -22,6 +22,7 @@
   --texte-doux: #5f6573;
   --fond: #ffffff;
   --fond-page: #f7f6f7;
+  --fond-translucide: rgb(255 255 255 / 90%);
   --bordure: #e8e4e6;
   --bordure-forte: #cfc6ca;
   --sur-bordeaux: #ffffff;
@@ -40,7 +41,7 @@
 
   --rayon: 0.75rem;
   --rayon-grand: 1.5rem;
-  --hauteur-barre-mobile: 3.75rem;
+  --hauteur-barre-mobile: 4rem;
   --duree: 200ms;
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -254,38 +255,69 @@ summary::-webkit-details-marker {
   padding: 0.625rem 1rem;
 }
 
-/* Zone membre */
+/* Zone membre : initiales dans un rond cerclé de bordeaux, nom en majuscules. */
 .zone-membre {
   position: relative;
+  flex: none;
 }
 
 .zone-membre summary {
   display: flex;
-  color: var(--texte);
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border-radius: var(--rayon);
+  color: var(--texte);
+  font-size: var(--taille-menu);
+  font-weight: 900;
+  text-transform: uppercase;
   white-space: nowrap;
+  transition: background-color var(--duree);
+}
+
+.zone-membre summary:hover,
+.zone-membre[open] summary {
+  background: var(--bordeaux-clair);
+}
+
+/* Petit chevron qui se retourne quand le menu est ouvert. */
+.zone-membre summary::after,
+.plus summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--duree) var(--courbe);
+}
+
+.zone-membre[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 
 .initiales {
   display: inline-grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--fond);
   border-radius: 50%;
   background: var(--bordeaux);
   color: var(--sur-bordeaux);
   font-size: var(--taille-mini);
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--bordeaux);
 }
 
-/* Menus déroulants : zone membre et « Plus » */
+/* Menus déroulants : zone membre et « Plus ». Ils s'ouvrent avec une courte animation. */
 .zone-membre ul,
 .plus ul {
   position: absolute;
-  z-index: 5;
-  min-width: 12rem;
-  padding: 0.5rem 0;
+  z-index: 15;
+  min-width: 13rem;
+  padding: 0.375rem;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
   background: var(--fond);
@@ -293,13 +325,17 @@ summary::-webkit-details-marker {
 }
 
 .zone-membre ul {
-  top: 2.75rem;
+  top: calc(100% + 0.5rem);
   right: 0;
+  transform-origin: top right;
+  animation: ouverture-bas var(--duree) var(--courbe);
 }
 
 .plus ul {
   right: 0.5rem;
-  bottom: calc(var(--hauteur-barre-mobile) + 0.25rem);
+  bottom: calc(100% + 0.5rem);
+  transform-origin: bottom right;
+  animation: ouverture-haut var(--duree) var(--courbe);
 }
 
 .zone-membre a,
@@ -307,14 +343,57 @@ summary::-webkit-details-marker {
 .plus a {
   display: block;
   width: 100%;
-  padding: 0.5rem 1rem;
+  padding: 0.625rem 0.75rem;
   border: 0;
+  border-radius: 0.5rem;
   background: none;
   color: var(--texte);
   font: inherit;
+  font-size: var(--taille-petite);
+  font-weight: 600;
   text-align: left;
   text-decoration: none;
+  text-transform: none;
   cursor: pointer;
+  transition:
+    background-color var(--duree),
+    color var(--duree);
+}
+
+.zone-membre a:hover,
+.plus a:hover {
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+}
+
+/* Déconnexion : séparée des autres entrées, en rouge. */
+.zone-membre li:has(form) {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--bordure);
+}
+
+.zone-membre button {
+  color: var(--erreur);
+  font-weight: 700;
+}
+
+.zone-membre button:hover {
+  background: var(--erreur-clair);
+}
+
+@keyframes ouverture-bas {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem) scale(0.97);
+  }
+}
+
+@keyframes ouverture-haut {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem) scale(0.97);
+  }
 }
 
 /* Messagerie : pastille des conversations non lues, conversations non lues en gras. */
@@ -358,6 +437,30 @@ summary::-webkit-details-marker {
   max-width: var(--largeur-site);
   margin: 0 auto;
   padding: 1.75rem 1rem 3rem;
+}
+
+/* Arrivée de la page : le contenu monte en fondu, un bloc après l'autre. */
+.contenu > * {
+  animation: monter 550ms var(--courbe) both;
+}
+
+.contenu > :nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.contenu > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.contenu > :nth-child(n + 4) {
+  animation-delay: 210ms;
+}
+
+@keyframes monter {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
 }
 
 /* Messages de Django (connexion réussie, déconnexion…) */
@@ -619,39 +722,93 @@ summary::-webkit-details-marker {
   margin-top: 1rem;
 }
 
-.barre-mobile a,
-.barre-mobile summary {
-  color: var(--texte);
-  text-decoration: none;
-}
-
-[aria-current="page"] {
-  color: var(--bordeaux);
-  font-weight: 700;
-}
-
-/* Barre du bas sur mobile */
+/* Barre du bas sur mobile : fond translucide, comme sur les applications du téléphone. */
 .barre-mobile {
   position: fixed;
   right: 0;
   bottom: 0;
   left: 0;
-  height: var(--hauteur-barre-mobile);
+  z-index: 10;
+  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--bordure);
-  background: var(--fond);
+  background: var(--fond-translucide);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .barre-mobile > ul {
   display: flex;
-  height: 100%;
+  height: var(--hauteur-barre-mobile);
 }
 
 .barre-mobile > ul > li {
-  display: grid;
+  display: flex;
   flex: 1;
-  place-items: center;
+}
+
+.plus {
+  display: flex;
+  width: 100%;
+}
+
+.barre-mobile > ul > li > a,
+.barre-mobile summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  color: var(--texte-doux);
   font-size: var(--taille-mini);
+  font-weight: 700;
   text-align: center;
+  text-decoration: none;
+  transition:
+    color var(--duree),
+    background-color var(--duree);
+}
+
+.barre-mobile > ul > li > a:active,
+.barre-mobile summary:active {
+  background: var(--bordeaux-clair);
+}
+
+/* « Plus » ouvre son menu vers le haut : le chevron pointe vers le haut, puis vers le bas. */
+.plus summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.plus[open] summary::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* Indicateur de la page active : un trait bordeaux en haut de l'entrée. */
+.barre-mobile > ul > li > a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 25%;
+  left: 25%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--bordeaux);
+  transform: scaleX(0);
+  transition: transform var(--duree) var(--courbe);
+}
+
+.barre-mobile [aria-current="page"],
+.plus[open] summary {
+  color: var(--bordeaux);
+  font-weight: 800;
+}
+
+.barre-mobile > ul > li > a[aria-current="page"]::before {
+  transform: scaleX(1);
+}
+
+.plus [aria-current="page"] {
+  background: var(--bordeaux-clair);
 }
 
 /* Tablette : plus d'air, les deux sites côte à côte dans le pied de page. */
