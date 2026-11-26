@@ -43,7 +43,28 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"{resume.deja_venus} déjà venus sur le nouveau site : non modifiés par l'import."
             )
-        # Seulement l'identifiant Datalumni et la raison : sur le vrai export, noms et e-mails
-        # sont des données personnelles, ils n'ont rien à faire dans un terminal.
+        self.afficher_rapport(resume)
+
+    def afficher_rapport(self, resume):
+        """
+        Les cas à traiter à la main, regroupés par cause. Seulement les identifiants Datalumni :
+        sur le vrai export, noms et e-mails sont des données personnelles, ils n'ont rien à
+        faire dans un terminal. Un identifiant se recherche dans l'administration des membres.
+        """
+        ignores = {}
         for identifiant, raison in resume.ignores:
-            self.stdout.write(f"  ignoré {identifiant} : {raison}")
+            ignores.setdefault(raison, []).append(identifiant)
+        for raison, identifiants in ignores.items():
+            self.afficher(f"Ignorés : {raison}", [[i] for i in identifiants])
+        for raison, identifiants in resume.a_verifier.items():
+            self.afficher(f"Importés, à vérifier : {raison}", [[i] for i in identifiants])
+        self.afficher(
+            "Homonymes (même prénom et même nom) : à vérifier, ne jamais fusionner sans preuve",
+            resume.homonymes,
+        )
+
+    def afficher(self, titre, groupes):
+        if groupes:
+            self.stdout.write(f"{titre} ({len(groupes)}) :")
+            for groupe in groupes:
+                self.stdout.write("  " + ", ".join(groupe))

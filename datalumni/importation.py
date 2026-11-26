@@ -8,11 +8,13 @@ doublon, il remet à jour ce que l'export contient.
 Datalumni ne fournit pas les mots de passe : chaque compte est créé sans mot de passe
 utilisable, et le membre définit le sien par un lien reçu par e-mail (#85).
 
-Le résumé liste les comptes ignorés, par identifiant Datalumni seulement (jamais de nom ni
-d'e-mail : ce sont des données réelles).
+Le résumé liste les cas à traiter à la main, par identifiant Datalumni seulement (jamais de
+nom ni d'e-mail : ce sont des données réelles). Rien n'est fusionné automatiquement.
 """
 
 import csv
+import unicodedata
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -60,6 +62,10 @@ class Resume:
     deja_venus: int = 0
     # (identifiant Datalumni, raison) : comptes non importés.
     ignores: list = field(default_factory=list)
+    # raison → identifiants Datalumni : comptes importés, mais à regarder.
+    a_verifier: dict = field(default_factory=lambda: defaultdict(list))
+    # Groupes d'identifiants de membres qui portent le même prénom et le même nom.
+    homonymes: list = field(default_factory=list)
 
 
 def lire_csv(chemin):
@@ -81,16 +87,25 @@ def moment(texte):
 
 
 def champs_du_membre(ligne):
-    """Les champs du Membre tirés d'une ligne. Lève CompteIgnore si c'est impossible."""
+    """Les champs du Membre tirés d'une ligne, et la liste des cas à regarder (raisons)."""
     if not ligne["email"]:
         raise CompteIgnore("pas d'adresse e-mail (elle est obligatoire)")
+    a_regarder = []
 
-    # Deux catégories (12 comptes) : la première est gardée (à confirmer par M. Robert, #84).
     categories = ligne["category"].split(SEPARATEUR) if ligne["category"] else []
+    if not categories:
+        a_regarder.append("sans catégorie")
+    elif len(categories) > 1:
+        a_regarder.append("plusieurs catégories : la première est gardée")
     if categories and categories[0] not in CATEGORIES:
         raise CompteIgnore(f"catégorie inconnue : {categories[0]}")
 
-    return {
+    if not (ligne["first_name"] and ligne["last_name"]):
+        a_regarder.append("sans prénom ou sans nom")
+    if ligne["civility"] not in CIVILITES:
+        a_regarder.append(f"civilité inconnue : {ligne['civility']}")
+
+    champs = {
         "email": Membre.objects.normalize_email(ligne["email"]),
         "civilite": CIVILITES.get(ligne["civility"], ""),
         # Les noms sont gardés tels quels, en majuscules (à confirmer par M. Robert, #84) :
@@ -103,6 +118,23 @@ def champs_du_membre(ligne):
         "visible_dans_annuaire": ligne["visibility_directory"] != "False",
         "last_login": moment(ligne["last_login"]),
     }
+    return champs, a_regarder
+
+
+def cle_du_nom(ligne):
+    """Le prénom et le nom sans accents ni majuscules : « Inès MARTIN » → « ines martin »."""
+    texte = unicodedata.normalize("NFKD", f"{ligne['first_name']} {ligne['last_name']}")
+    sans_accents = "".join(c for c in texte if not unicodedata.combining(c))
+    return " ".join(sans_accents.casefold().split())
+
+
+def reperer_homonymes(lignes, resume):
+    """Les membres qui portent le même prénom et le même nom : à regarder, jamais fusionnés."""
+    par_nom = defaultdict(list)
+    for ligne in lignes:
+        if ligne["first_name"] and ligne["last_name"]:
+            par_nom[cle_du_nom(ligne)].append(ligne["user_id"])
+    resume.homonymes = [ids for ids in par_nom.values() if len(ids) > 1]
 
 
 @transaction.atomic  # tout ou rien : une erreur à la 3000e ligne n'en laisse pas 2999 en base
@@ -124,10 +156,12 @@ def importer(lignes):
             resume.deja_venus += 1
             continue
         try:
-            champs = champs_du_membre(ligne)
+            champs, a_regarder = champs_du_membre(ligne)
         except CompteIgnore as raison:
             resume.ignores.append((identifiant, str(raison)))
             continue
+        for raison in a_regarder:
+            resume.a_verifier[raison].append(identifiant)
         # Une adresse déjà prise par un autre compte (inscrit sur le nouveau site, ou autre
         # ligne de l'export) : on ne touche pas à ce compte. À trancher à la main.
         if proprietaire.get(champs["email"], identifiant) != identifiant:
@@ -161,4 +195,5 @@ def importer(lignes):
             adresse.email, adresse.verified = membre.email, False
             adresse.save()
 
+    reperer_homonymes(lignes, resume)
     return resume
