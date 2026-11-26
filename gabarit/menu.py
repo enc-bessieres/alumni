@@ -19,7 +19,7 @@ class Entree:
 MENU = [
     Entree("Accueil", "accueil:index"),
     Entree("Annuaire", "membres:annuaire"),
-    Entree("Mentorat", "gabarit:mentorat"),
+    Entree("Mentorat", "mentorat:liste"),
     Entree("Groupes", "gabarit:groupes"),
     Entree("Actualités", "blog:liste"),
     Entree("Événements", "evenements:liste"),

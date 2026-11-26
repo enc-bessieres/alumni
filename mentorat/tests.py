@@ -134,3 +134,73 @@ class PreferencesMentoratTests(TestCase):
         reponse = self.client.get(ADRESSE)
 
         self.assertContains(reponse, "À COMPLÉTER : la liste des sujets de mentorat")
+
+
+LISTE = reverse("mentorat:liste")
+
+
+class ListeDesMentorsTests(TestCase):
+    def setUp(self):
+        self.orientation = Sujet.objects.create(nom="Orientation")
+        self.reseau = Sujet.objects.create(nom="Réseau professionnel")
+        self.ines = self.declarer("ines@exemple.test", "Ines", "mentor", [self.orientation])
+        self.bruno = self.declarer(
+            "bruno@exemple.test", "Bruno", "mentor_et_mentore", [self.reseau]
+        )
+        self.chloe = self.declarer("chloe@exemple.test", "Chloé", "mentore", [self.orientation])
+        self.client.force_login(creer_membre("visiteur@exemple.test"))
+
+    def declarer(self, email, prenom, role, sujets):
+        membre = creer_membre(email)
+        Membre.objects.filter(pk=membre.pk).update(prenom=prenom)
+        profil = ProfilMentorat.objects.create(membre=membre, role=role)
+        profil.sujets.set(sujets)
+        return membre
+
+    def test_un_visiteur_non_connecte_ne_voit_pas_la_liste(self):
+        self.client.logout()
+
+        reponse = self.client.get(LISTE)
+
+        connexion = resolve_url(settings.LOGIN_URL)
+        self.assertRedirects(reponse, f"{connexion}?next={LISTE}", fetch_redirect_response=False)
+
+    def test_la_liste_montre_les_mentors_et_pas_les_mentores(self):
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, "Ines")
+        self.assertContains(reponse, "Bruno")  # à la fois mentor et mentoré
+        self.assertNotContains(reponse, "Chloé")
+
+    def test_le_filtre_par_sujet_ne_garde_que_les_mentors_concernes(self):
+        reponse = self.client.get(LISTE, {"sujet": self.orientation.pk})
+
+        self.assertContains(reponse, "Ines")
+        self.assertNotContains(reponse, "Bruno")
+
+    def test_un_mentor_absent_de_l_annuaire_n_est_pas_montre(self):
+        Membre.objects.filter(pk=self.ines.pk).update(visible_dans_annuaire=False)
+
+        reponse = self.client.get(LISTE)
+
+        self.assertNotContains(reponse, "Ines")
+
+    def test_on_peut_ouvrir_la_fiche_d_un_mentor_et_lui_ecrire(self):
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, reverse("membres:fiche", args=[self.ines.pk]))
+        self.assertContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))
+
+    def test_un_mentor_ne_se_voit_pas_proposer_de_s_ecrire(self):
+        self.client.force_login(self.ines)
+
+        reponse = self.client.get(LISTE)
+
+        self.assertNotContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))
+        self.assertContains(reponse, reverse("messagerie:ecrire", args=[self.bruno.pk]))
+
+    def test_htmx_ne_recoit_que_la_liste(self):
+        reponse = self.client.get(LISTE, headers={"HX-Request": "true"})
+
+        self.assertContains(reponse, "Ines")
+        self.assertNotContains(reponse, "<h1>")

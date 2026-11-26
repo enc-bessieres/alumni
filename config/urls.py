@@ -15,7 +15,6 @@ urlpatterns = [
     path("blog/", include("blog.urls")),
     path("evenements/", include("evenements.urls")),
     path("fil/", include("fil.urls")),
-    # /mentorat/ reste la page provisoire de gabarit ; ses sous-pages viennent d'ici.
     path("mentorat/", include("mentorat.urls")),
     path("messages/", include("messagerie.urls")),
     path("page/", include("pages_libres.urls")),
