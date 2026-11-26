@@ -84,6 +84,7 @@ class MenuTests(TestCase):
                 reponse = self.client.get(reverse(f"gabarit:{page.name}"))
 
                 self.assertContains(reponse, "Bientôt disponible.")
+                self.assertContains(reponse, "Revenir à l'accueil")
 
 
 class FauxMembre:
