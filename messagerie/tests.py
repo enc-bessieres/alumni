@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from membres.models import Membre
 
-from .models import Conversation, Lecture, Message
+from .models import NB_MAX_NOUVELLES_CONVERSATIONS, Conversation, Lecture, Message
 
 LISTE = reverse("messagerie:liste")
 
@@ -197,3 +197,43 @@ class NonLusTests(TestCase):
         reponse = self.client.get(LISTE)
 
         self.assertContains(reponse, pastille(1))
+
+
+class LimiteDeNouvellesConversationsTests(TestCase):
+    """Ines a déjà ouvert le maximum de conversations : elle ne peut plus qu'y répondre."""
+
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+        self.ouvertes = [
+            conversation_entre(self.ines, creer_membre(f"Membre{n}"))
+            for n in range(NB_MAX_NOUVELLES_CONVERSATIONS)
+        ]
+
+    def ecrire_a_bruno(self):
+        adresse = reverse("messagerie:ecrire", args=[self.bruno.pk])
+        return self.client.post(adresse, {"texte": "Bonjour Bruno"})
+
+    def test_au_dela_du_maximum_on_ne_peut_plus_ouvrir_de_conversation(self):
+        reponse = self.ecrire_a_bruno()
+
+        self.assertContains(reponse, "réessayez demain")
+        self.assertIsNone(Conversation.entre(self.ines, self.bruno))
+
+    def test_les_conversations_ouvertes_il_y_a_plus_de_24_heures_ne_comptent_plus(self):
+        Message.objects.update(envoye_le=timezone.now() - timedelta(hours=25))
+
+        reponse = self.ecrire_a_bruno()
+
+        self.assertRedirects(reponse, Conversation.entre(self.ines, self.bruno).get_absolute_url())
+
+    def test_une_conversation_deja_ouverte_recoit_le_message_meme_au_maximum(self):
+        # Bruno a écrit le premier, entre l'affichage du formulaire et l'envoi d'Ines.
+        existante = conversation_entre(self.bruno, self.ines)
+
+        reponse = self.ecrire_a_bruno()
+
+        self.assertRedirects(reponse, existante.get_absolute_url())
+        self.assertEqual(existante.messages.last().texte, "Bonjour Bruno")
+        self.assertEqual(Conversation.entre(self.ines, self.bruno), existante)

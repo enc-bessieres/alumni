@@ -9,6 +9,9 @@ from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.urls import reverse
 
 LONGUEUR_MAX = 2000
+# Contre le démarchage et la collecte d'adresses : nouvelles conversations qu'un membre peut
+# ouvrir en 24 heures. Répondre n'est pas limité. À CONFIRMER avec l'ENC.
+NB_MAX_NOUVELLES_CONVERSATIONS = 10
 
 
 class Conversation(models.Model):
@@ -103,3 +106,16 @@ def messages_non_lus(membre):
 
 def nb_conversations_non_lues(membre):
     return membre.conversations.filter(Exists(messages_non_lus(membre))).count()
+
+
+def nb_conversations_ouvertes(membre, depuis):
+    """Les conversations où le membre a écrit le premier message, depuis cette date."""
+    premier = Message.objects.filter(conversation=OuterRef("pk")).order_by("envoye_le", "pk")
+    return (
+        membre.conversations.annotate(
+            premier_auteur=Subquery(premier.values("auteur")[:1]),
+            premier_le=Subquery(premier.values("envoye_le")[:1]),
+        )
+        .filter(premier_auteur=membre.pk, premier_le__gte=depuis)
+        .count()
+    )

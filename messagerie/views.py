@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db.models import Exists, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -7,7 +9,19 @@ from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
 
 from .forms import NouveauMessage
-from .models import Conversation, Lecture, Message, messages_non_lus
+from .models import (
+    NB_MAX_NOUVELLES_CONVERSATIONS,
+    Conversation,
+    Lecture,
+    Message,
+    messages_non_lus,
+    nb_conversations_ouvertes,
+)
+
+
+def limite_atteinte(membre):
+    depuis = timezone.now() - timedelta(hours=24)
+    return nb_conversations_ouvertes(membre, depuis) >= NB_MAX_NOUVELLES_CONVERSATIONS
 
 
 def interlocuteurs(conversation, membre):
@@ -61,16 +75,28 @@ def ecrire(request, pk):
     # Seulement un membre que l'annuaire montre (règle 5), et jamais soi-même.
     destinataire = get_object_or_404(membres_de_l_annuaire().exclude(pk=request.user.pk), pk=pk)
     existante = Conversation.entre(request.user, destinataire)
-    if existante:
+    if existante and request.method != "POST":
         return redirect(existante)
 
     formulaire = NouveauMessage(request.POST if request.method == "POST" else None)
-    if formulaire.is_valid():
-        nouvelle = Conversation.objects.create()
-        nouvelle.participants.add(request.user, destinataire)
-        Message.objects.create(
-            conversation=nouvelle, auteur=request.user, texte=formulaire.cleaned_data["texte"]
+    if formulaire.is_valid() and not existante and limite_atteinte(request.user):
+        formulaire.add_error(
+            None,
+            f"Vous avez déjà ouvert {NB_MAX_NOUVELLES_CONVERSATIONS} nouvelles conversations "
+            "en 24 heures : réessayez demain. Vous pouvez toujours répondre dans vos "
+            "conversations.",
         )
-        return redirect(nouvelle)
+    if formulaire.is_valid():
+        # La conversation a pu être ouverte entre l'affichage et l'envoi (par l'autre membre,
+        # ou dans un autre onglet) : le message y est ajouté, il n'est pas perdu.
+        conversation = existante
+        if conversation is None:
+            conversation = Conversation.objects.create()
+            conversation.participants.add(request.user, destinataire)
+        Message.objects.create(
+            conversation=conversation, auteur=request.user, texte=formulaire.cleaned_data["texte"]
+        )
+        conversation.save(update_fields=["modifiee_le"])
+        return redirect(conversation)
     contexte = {"destinataire": destinataire, "formulaire": formulaire}
     return render(request, "messagerie/ecrire.html", contexte)
