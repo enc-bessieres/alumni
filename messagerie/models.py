@@ -5,6 +5,7 @@ participants d'une conversation la voient : elle n'apparaît pas dans le back-of
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.urls import reverse
 
 LONGUEUR_MAX = 2000
@@ -60,3 +61,45 @@ class Message(models.Model):
 
     def __str__(self):
         return self.texte[:50]
+
+
+class Lecture(models.Model):
+    """La dernière fois qu'un membre a ouvert une conversation : ce qu'on lui a écrit depuis
+    est « non lu »."""
+
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="lectures"
+    )
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name="membre"
+    )
+    lue_le = models.DateTimeField("lue le")
+
+    class Meta:
+        verbose_name = "lecture"
+        verbose_name_plural = "lectures"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conversation", "membre"], name="une_lecture_par_membre_et_conversation"
+            )
+        ]
+
+    def __str__(self):
+        return f"Conversation n° {self.conversation_id} lue le {self.lue_le:%d/%m/%Y %H:%M}"
+
+
+def messages_non_lus(membre):
+    """Les messages écrits au membre depuis sa dernière lecture, dans la conversation
+    OuterRef("pk") : à utiliser dans Exists() sur des conversations."""
+    lecture = Lecture.objects.filter(conversation=OuterRef("conversation"), membre=membre)
+    return (
+        Message.objects.filter(conversation=OuterRef("pk"))
+        # Ses propres messages ne comptent pas ; ceux d'un compte supprimé, si.
+        .exclude(auteur=membre)
+        .annotate(lue_le=Subquery(lecture.values("lue_le")[:1]))
+        .filter(Q(lue_le__isnull=True) | Q(envoye_le__gt=F("lue_le")))
+    )
+
+
+def nb_conversations_non_lues(membre):
+    return membre.conversations.filter(Exists(messages_non_lus(membre))).count()

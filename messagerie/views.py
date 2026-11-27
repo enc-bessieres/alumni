@@ -1,12 +1,13 @@
-from django.db.models import OuterRef, Subquery
+from django.db.models import Exists, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
 
 from .forms import NouveauMessage
-from .models import Conversation, Message
+from .models import Conversation, Lecture, Message, messages_non_lus
 
 
 def interlocuteurs(conversation, membre):
@@ -19,7 +20,8 @@ def liste(request):
     """Les conversations du membre connecté, la plus récente en premier."""
     dernier = Message.objects.filter(conversation=OuterRef("pk")).order_by("-envoye_le", "-pk")
     conversations = request.user.conversations.annotate(
-        dernier_message=Subquery(dernier.values("texte")[:1])
+        dernier_message=Subquery(dernier.values("texte")[:1]),
+        non_lue=Exists(messages_non_lus(request.user)),
     ).prefetch_related("participants")
     lignes = [(c, interlocuteurs(c, request.user)) for c in conversations]
     return render(request, "messagerie/liste.html", {"lignes": lignes})
@@ -39,6 +41,10 @@ def conversation(request, pk):
         conversation.save(update_fields=["modifiee_le"])
         # Après un envoi, on revient sur la page : un rechargement ne renvoie pas le message.
         return redirect(conversation)
+    # Ouvrir la conversation, c'est la lire : elle n'est plus « non lue ».
+    Lecture.objects.update_or_create(
+        conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
+    )
     contexte = {
         "conversation": conversation,
         "interlocuteurs": interlocuteurs(conversation, request.user),
