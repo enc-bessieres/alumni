@@ -32,6 +32,18 @@ Issue assignée  →  branche  →  commits  →  pull request
 6. **Relire et corriger.** Les remarques de la relecture se corrigent dans de nouveaux commits, sur la même branche.
 7. **Fusionner.** Timothée fusionne, et personne d'autre.
 
+## Trois fichiers partagés : l'ordre alphabétique
+
+Presque toutes les PR qui créent une application touchent les trois mêmes fichiers. Si chacun ajoute sa ligne à la fin, deux PR ouvertes en même temps entrent en conflit. La règle : **on insère à sa place alphabétique, jamais à la fin.**
+
+| Fichier | Ce qu'on y ajoute | Où |
+|---|---|---|
+| `config/settings.py` | L'application, dans `INSTALLED_APPS` | À sa place parmi les applications du projet |
+| `config/urls.py` | Le début d'adresse de l'application | À sa place parmi les adresses (`blog/`, `evenements/`, `fil/`…) |
+| `membres/droits.py` | Le bloc de permissions de l'application, dans le groupe Administrateur | À sa place parmi les blocs |
+
+S'il y a quand même un conflit dans l'un de ces fichiers, on garde les deux côtés.
+
 ## Binômes de relecture
 
 | Auteur | Relecteur |

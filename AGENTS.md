@@ -51,6 +51,8 @@ Remplacer la plateforme alumni louée par l'ENC Bessières à **Datalumni** (htt
 
 Chaque domaine a **sa propre application Django** (`python manage.py startapp membres`), avec ses modèles, ses vues, ses adresses (`urls.py`) et ses tests (`tests.py`).
 
+Dans `config/settings.py`, `config/urls.py` et `membres/droits.py`, une nouvelle application s'insère **à sa place alphabétique**, jamais à la fin : c'est ce qui évite les conflits entre deux PR (voir `CONTRIBUTING.md`).
+
 ### Commandes
 
 Toutes passent par le conteneur `web`, pendant que `docker compose up` tourne :

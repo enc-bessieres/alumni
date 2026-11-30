@@ -25,21 +25,24 @@ INSTALLED_APPS = [
     # Connexion, mot de passe oublié, puis Google et LinkedIn (django-allauth)
     "allauth",
     "allauth.account",
-    "accueil",
-    "membres",  # Alex : comptes, profils, annuaire
-    "referentiels",  # Luc : sites, niveaux, diplômes
-    "pages_libres",
-    "evenements",
-    "offres",
-    "gabarit",  # Steeve : gabarit des pages, menu, application installable
+    # Éditeur de texte riche (docs/decisions/0002-editeur-de-texte.md)
     "django_prose_editor",
-    "texte_riche",
-    "datalumni",
+    # Les applications du projet, PAR ORDRE ALPHABÉTIQUE. Une nouvelle application s'insère à sa
+    # place, jamais à la fin : deux PR qui ajoutent chacune la leur n'entrent ainsi pas en conflit.
+    "accueil",
     "blog",
-    "mentorat",  # Steeve : mentorat
-    "moderation",
+    "datalumni",
+    "evenements",
     "fil",
+    "gabarit",  # Steeve : gabarit des pages, menu, application installable
+    "membres",  # Alex : comptes, profils, annuaire
+    "mentorat",  # Steeve : mentorat
     "messagerie",  # Steeve : messagerie privée
+    "moderation",
+    "offres",
+    "pages_libres",
+    "referentiels",  # Luc : sites, niveaux, diplômes
+    "texte_riche",
 ]
 
 MIDDLEWARE = [
