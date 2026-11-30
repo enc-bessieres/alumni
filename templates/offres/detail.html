@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titre %}{{ offre.titre }} – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <p><a href="{% url 'offres:liste' %}">← Toutes les offres</a></p>
+  <h1>{{ offre.titre }}</h1>
+  <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
+  <ul>
+    <li>Contrat : {{ offre.type_de_contrat }}</li>
+    {% if offre.secteur %}<li>Secteur : {{ offre.secteur }}</li>{% endif %}
+    <li>Expérience : {{ offre.get_experience_display }}</li>
+    {% if offre.remuneration %}<li>Rémunération : {{ offre.remuneration }}</li>{% endif %}
+    {% if offre.date_limite %}<li>À postuler avant le {{ offre.date_limite|date:"j F Y" }}</li>{% endif %}
+  </ul>
+  {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
+  <div class="contenu-riche">{{ offre.description|safe }}</div>
+{% endblock %}
