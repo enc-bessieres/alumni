@@ -9,16 +9,21 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Connexion, déconnexion, mot de passe oublié… fournis par django-allauth.
     path("compte/", include("allauth.urls")),
-    path("page/", include("pages_libres.urls")),
-    path("", include("membres.urls")),  # /annuaire/ et /parametres/
-    # Avant gabarit : /mentorat/ reste la page provisoire, ses sous-pages viennent d'ici.
-    path("mentorat/", include("mentorat.urls")),
-    path("", include("accueil.urls")),
+    # Les applications qui ont leur propre début d'adresse, PAR ORDRE ALPHABÉTIQUE de l'adresse.
+    # Une nouvelle application s'insère à sa place, jamais à la fin : deux PR qui ajoutent
+    # chacune la leur n'entrent ainsi pas en conflit.
     path("blog/", include("blog.urls")),
     path("evenements/", include("evenements.urls")),
-    path("messages/", include("messagerie.urls")),
-    path("", include("gabarit.urls")),
     path("fil/", include("fil.urls")),
+    # /mentorat/ reste la page provisoire de gabarit ; ses sous-pages viennent d'ici.
+    path("mentorat/", include("mentorat.urls")),
+    path("messages/", include("messagerie.urls")),
+    path("page/", include("pages_libres.urls")),
+    # Les applications sans début d'adresse, à la fin et dans cet ordre : gabarit en dernier,
+    # car ses pages provisoires « Bientôt disponible » ne doivent rien masquer.
+    path("", include("membres.urls")),  # /annuaire/ et /parametres/
+    path("", include("accueil.urls")),
+    path("", include("gabarit.urls")),
 ]
 
 # En développement seulement (DEBUG) : Django sert lui-même les fichiers envoyés.
