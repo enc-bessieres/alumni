@@ -93,7 +93,8 @@ DATABASES = {
 
 # Le compte de connexion est notre modèle Membre (membres/models.py). Il doit être déclaré
 # avant la première migration qui crée les tables de connexion : Django ne sait pas en changer
-# ensuite. Les mots de passe sont hachés en pbkdf2_sha256, le format de Datalumni.
+# ensuite. Datalumni ne fournit pas les mots de passe : chaque compte importé définit le sien
+# par un lien reçu par e-mail à sa première connexion (#85, docs/migration/export-reel.md).
 AUTH_USER_MODEL = "membres.Membre"
 
 # --- Connexion avec django-allauth -----------------------------------------------------------
