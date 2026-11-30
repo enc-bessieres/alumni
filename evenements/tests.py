@@ -124,3 +124,10 @@ class EvenementDroitsTests(TestCase):
         )
         self.assertEqual(reponse.status_code, 403)
         self.assertEqual(Evenement.objects.count(), 0)
+
+    def test_admin_slug_prerempli_depuis_titre(self):
+        from django.contrib import admin
+
+        evenement_admin = admin.site._registry[Evenement]
+        self.assertEqual(evenement_admin.prepopulated_fields, {"slug": ["titre"]})
+        self.assertIn("legacy_id", evenement_admin.readonly_fields)
