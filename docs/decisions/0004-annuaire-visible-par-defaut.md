@@ -1,7 +1,7 @@
 # 0004 — Annuaire : membres visibles par défaut
 
 **Date :** lundi 23 novembre 2026
-**Statut :** décidée (proposée par M. Robert à la démo et validée à l'oral) ; pages légales à faire relire par le DPO
+**Statut :** décidée (proposée par M. Robert à la démo du 23 novembre, confirmée par écrit le 26 novembre dans #58), sous réserve de l'avis du DPO, attendu avant l'ouverture du site avec des données réelles (#81)
 
 ## Contexte
 
