@@ -1,6 +1,10 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
+from blog.models import Article
 from membres.models import Membre
 from referentiels.models import Diplome, Formation, Site
 
@@ -93,3 +97,32 @@ class DerniersInscritsTests(TestCase):
         self.assertContains(reponse, "Visible")
         self.assertNotContains(reponse, "Cache")
         self.assertNotContains(reponse, "Attente")
+
+
+class ALaUneTests(TestCase):
+    def creer_article(self, slug, il_y_a_jours, statut=Article.Statut.PUBLIE):
+        return Article.objects.create(
+            titre=f"Article {slug}",
+            slug=slug,
+            contenu="<p>Texte</p>",
+            statut=statut,
+            publie_le=timezone.now() - timedelta(days=il_y_a_jours),
+        )
+
+    def a_la_une(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        return [article.slug for article in reponse.context["a_la_une"]]
+
+    def test_seuls_les_articles_publies_sont_a_la_une(self):
+        self.creer_article("publie", il_y_a_jours=1)
+        self.creer_article("brouillon", il_y_a_jours=0, statut=Article.Statut.BROUILLON)
+        self.assertEqual(self.a_la_une(), ["publie"])
+
+    def test_trois_au_plus_les_plus_recents_d_abord(self):
+        for jours in range(5):
+            self.creer_article(f"article-{jours}", il_y_a_jours=jours)
+        self.assertEqual(self.a_la_une(), ["article-0", "article-1", "article-2"])
+
+    def test_sans_article_le_bloc_n_apparait_pas(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        self.assertNotContains(reponse, "À la une")
