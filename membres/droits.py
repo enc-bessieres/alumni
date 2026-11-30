@@ -83,6 +83,9 @@ GROUPES = {
         "blog.add_article",
         "blog.change_article",
         "blog.delete_article",
+        # Fil d'actualité (#110) : posts des membres.
+        "fil.view_post",
+        "fil.change_post",
     ],
 }
 
