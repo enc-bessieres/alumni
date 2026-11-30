@@ -14,7 +14,7 @@ def retirer(modeladmin, request, queryset):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ["extrait", "auteur", "retire", "cree_le"]
+    list_display = ["auteur", "extrait", "retire", "cree_le"]
     list_filter = ["retire"]
     search_fields = ["texte"]
     readonly_fields = ["auteur", "texte", "cree_le", "modifie_le"]
