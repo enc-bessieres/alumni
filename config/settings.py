@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "blog",
     "mentorat",  # Steeve : mentorat
     "moderation",
+    "fil",
 ]
 
 MIDDLEWARE = [

@@ -17,6 +17,7 @@ urlpatterns = [
     path("blog/", include("blog.urls")),
     path("evenements/", include("evenements.urls")),
     path("", include("gabarit.urls")),
+    path("fil/", include("fil.urls")),
 ]
 
 # En développement seulement (DEBUG) : Django sert lui-même les fichiers envoyés.

@@ -103,6 +103,9 @@ GROUPES = {
         # Liste noire (#43) : l'école ajoute des mots ; la suppression reste aux superutilisateurs.
         "moderation.view_motinterdit",
         "moderation.add_motinterdit",
+        # Fil d'actualité (#110) : posts des membres.
+        "fil.view_post",
+        "fil.change_post",
     ],
 }
 
