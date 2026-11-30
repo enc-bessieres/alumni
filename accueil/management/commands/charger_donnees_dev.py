@@ -88,9 +88,7 @@ class Command(BaseCommand):
         evenements_donnees = generer_evenements()
         for index, donnees_evenement in enumerate(evenements_donnees):
             donnees_evenement.pop("est_faux_evenement", None)
-            organisateur = (
-                membres_crees[index % len(membres_crees)] if membres_crees else None
-            )
+            organisateur = membres_crees[index % len(membres_crees)] if membres_crees else None
             Evenement.objects.create(
                 organisateur=organisateur,
                 **donnees_evenement,
