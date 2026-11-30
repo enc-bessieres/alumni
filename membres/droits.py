@@ -77,21 +77,18 @@ GROUPES = {
         "pages_libres.view_page",
         "pages_libres.add_page",
         "pages_libres.change_page",
-        "pages_libres.delete_page"
-    
+        "pages_libres.delete_page",
         # Offres d'emploi et de stage (#67).
         "offres.view_offre",
         "offres.add_offre",
         "offres.change_offre",
         "offres.delete_offre",
         "offres.valider_offre",
-
         # Événements (#60).
         "evenements.view_evenement",
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
-
         # Blog (#43) : articles.
         "blog.view_article",
         "blog.add_article",
