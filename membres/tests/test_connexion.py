@@ -4,7 +4,6 @@ Mots de passe et adresses inventés (règle 1).
 """
 
 from allauth.account.models import EmailAddress
-from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.test import TestCase
 
 from membres.models import Membre
@@ -13,7 +12,7 @@ MOT_DE_PASSE = "motdepasse-de-test"
 
 
 def creer_membre(email, adresse_verifiee=True, **champs):
-    """Un membre avec son adresse, vérifiée comme le seront celles importées de Datalumni."""
+    """Un membre avec son adresse vérifiée : il peut se connecter tout de suite."""
     champs.setdefault("categorie", Membre.Categorie.ALUMNI)
     champs.setdefault("statut_inscription", Membre.StatutInscription.VALIDEE)
     membre = Membre.objects.create_user(email, MOT_DE_PASSE, prenom="Test", nom="Test", **champs)
@@ -72,30 +71,3 @@ class ConnexionTests(TestCase):
         se_connecter(self.client, "ines@exemple.test")
         self.client.post("/compte/logout/")
         self.assertNotIn("_auth_user_id", self.client.session)
-
-
-class MotsDePasseDatalumniTests(TestCase):
-    """
-    Authentik (la connexion de Datalumni) stocke les mots de passe au format Django pbkdf2_sha256.
-    On fabrique une empreinte dans ce format, avec un mot de passe inventé.
-    """
-
-    def setUp(self):
-        self.membre = creer_membre("importe@exemple.test")
-        # Même algorithme que Django 5.2, avec moins d'itérations : une empreinte plus ancienne.
-        empreinte = PBKDF2PasswordHasher().encode(
-            "ancien-mot-de-passe", "selfactice1234", iterations=260000
-        )
-        # Comme le fera le script d'import de Luc : l'empreinte est copiée telle quelle.
-        Membre.objects.filter(pk=self.membre.pk).update(password=empreinte)
-
-    def test_un_membre_importe_se_connecte_avec_son_ancien_mot_de_passe(self):
-        reponse = se_connecter(self.client, "importe@exemple.test", "ancien-mot-de-passe")
-        self.assertRedirects(reponse, "/")
-
-    def test_l_empreinte_est_renforcee_au_premier_login(self):
-        se_connecter(self.client, "importe@exemple.test", "ancien-mot-de-passe")
-        self.membre.refresh_from_db()
-        algorithme, iterations, *_ = self.membre.password.split("$")
-        self.assertEqual(algorithme, "pbkdf2_sha256")
-        self.assertEqual(int(iterations), PBKDF2PasswordHasher.iterations)
