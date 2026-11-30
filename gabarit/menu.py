@@ -22,7 +22,7 @@ MENU = [
     Entree("Mentorat", "gabarit:mentorat"),
     Entree("Groupes", "gabarit:groupes"),
     Entree("Actualités", "blog:liste"),
-    Entree("Événements", "gabarit:evenements"),
+    Entree("Événements", "evenements:liste"),
     Entree("Emplois & stages", "gabarit:emplois"),
     Entree("Ressources", "gabarit:ressources"),
 ]

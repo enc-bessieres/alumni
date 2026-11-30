@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block titre %}{{ evenement.titre }} — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>{{ evenement.titre }}</h1>
+<p>
+  <strong>Date :</strong>
+  {{ evenement.date_debut|date:"l j F Y" }} à {{ evenement.date_debut|date:"G \h i" }}
+  {% if evenement.date_fin %}
+    — {{ evenement.date_fin|date:"l j F Y" }} à {{ evenement.date_fin|date:"G \h i" }}
+  {% endif %}
+</p>
+{% if evenement.lieu %}
+  <p><strong>Lieu :</strong> {{ evenement.lieu }}</p>
+{% endif %}
+{% if evenement.organisateur %}
+  <p><strong>Organisateur :</strong> {{ evenement.organisateur }}</p>
+{% endif %}
+{% if evenement.description %}
+  {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
+  <div class="contenu-riche">{{ evenement.description|safe }}</div>
+{% endif %}
+<p><a href="{% url 'evenements:liste' %}">Tous les événements</a></p>
+{% endblock %}
