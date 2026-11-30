@@ -33,3 +33,17 @@ def supprimer(request, pk):
     post.delete()
     messages.success(request, "Votre post est supprimé.")
     return redirect("fil:fil")
+
+
+@reserve_aux_membres_valides
+def modifier(request, pk):
+    post = get_object_or_404(Post, pk=pk, auteur=request.user, retire=False)
+    if request.method == "POST":
+        formulaire = PostForm(request.POST, instance=post)
+        if formulaire.is_valid():
+            formulaire.save()
+            messages.success(request, "Votre post est modifié.")
+            return redirect("fil:fil")
+    else:
+        formulaire = PostForm(instance=post)
+    return render(request, "fil/modifier.html", {"formulaire": formulaire})

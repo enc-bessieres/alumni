@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -88,6 +90,28 @@ class FilTests(TestCase):
         self.client.force_login(self.membre)
         reponse = self.client.get(reverse("fil:supprimer", args=[post.pk]))
         self.assertEqual(reponse.status_code, 405)
+
+    def test_l_auteur_modifie_son_post(self):
+        post = Post.objects.create(auteur=self.membre, texte="Avant")
+        Post.objects.filter(pk=post.pk).update(cree_le=post.cree_le - timedelta(minutes=5))
+        self.client.force_login(self.membre)
+        self.client.post(reverse("fil:modifier", args=[post.pk]), {"texte": "Après"})
+        post.refresh_from_db()
+        self.assertEqual(post.texte, "Après")
+        self.assertTrue(post.est_modifie)
+
+    def test_on_ne_peut_pas_modifier_le_post_d_un_autre(self):
+        autre = get_user_model().objects.create_user(
+            "autre-modif@exemple.test", "motdepasse-factice", prenom="Autre", nom="Membre"
+        )
+        post = Post.objects.create(auteur=autre, texte="Pas à toi")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(reverse("fil:modifier", args=[post.pk]), {"texte": "Piraté"})
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_un_post_neuf_n_est_pas_marque_modifie(self):
+        post = Post.objects.create(auteur=self.membre, texte="Tout neuf")
+        self.assertFalse(post.est_modifie)
 
 
 class PostAdminTests(TestCase):

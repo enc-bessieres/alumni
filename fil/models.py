@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
@@ -21,3 +23,7 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post de {self.auteur} du {self.cree_le:%d/%m/%Y}"
+
+    @property
+    def est_modifie(self):
+        return self.modifie_le - self.cree_le > timedelta(seconds=1)

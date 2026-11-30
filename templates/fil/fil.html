@@ -14,10 +14,11 @@
 {% for post in page %}
   <article>
     <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
-      <small>{{ post.cree_le|date:"j F Y à H:i" }}</small></p>
+      <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
+      {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
     <p>{{ post.texte|linebreaksbr }}</p>
-
-        {% if post.auteur == user %}
+    {% if post.auteur == user %}
+      <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
       <form method="post" action="{% url 'fil:supprimer' post.pk %}">
         {% csrf_token %}
         <button type="submit">Supprimer</button>
