@@ -588,3 +588,14 @@ summary::-webkit-details-marker {
     transition-duration: 1ms !important;
   }
 }
+
+/* Images des articles du blog (issue #99) : jamais plus larges que la page. */
+.image-article {
+  max-width: 100%;
+  height: auto;
+}
+
+.vignette {
+  max-width: 12rem;
+  height: auto;
+}

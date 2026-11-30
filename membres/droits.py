@@ -83,6 +83,12 @@ GROUPES = {
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
+        # Offres d'emploi et de stage (#67).
+        "offres.view_offre",
+        "offres.add_offre",
+        "offres.change_offre",
+        "offres.delete_offre",
+        "offres.valider_offre",
         # Blog (#43) : articles.
         "blog.view_article",
         "blog.add_article",
@@ -94,6 +100,12 @@ GROUPES = {
         "mentorat.change_sujet",
         "mentorat.delete_sujet",
         "mentorat.view_profilmentorat",
+        # Liste noire (#43) : l'école ajoute des mots ; la suppression reste aux superutilisateurs.
+        "moderation.view_motinterdit",
+        "moderation.add_motinterdit",
+        # Fil d'actualité (#110) : posts des membres.
+        "fil.view_post",
+        "fil.change_post",
     ],
 }
 
