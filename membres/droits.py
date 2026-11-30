@@ -83,6 +83,12 @@ GROUPES = {
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
+        # Offres d'emploi et de stage (#67).
+        "offres.view_offre",
+        "offres.add_offre",
+        "offres.change_offre",
+        "offres.delete_offre",
+        "offres.valider_offre",
         # Blog (#43) : articles.
         "blog.view_article",
         "blog.add_article",

@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "referentiels",  # Luc : sites, niveaux, diplômes
     "pages_libres",
     "evenements",
+    "offres",
     "gabarit",  # Steeve : gabarit des pages, menu, application installable
     "django_prose_editor",
     "texte_riche",
