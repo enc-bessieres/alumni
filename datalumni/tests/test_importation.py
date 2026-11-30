@@ -12,6 +12,7 @@ from django.test import TestCase
 from datalumni.export_factice import COLONNES, ecrire_export_factice, generer_export_factice
 from datalumni.importation import FormatInattendu, importer, lire_csv
 from membres.models import Membre
+from referentiels.models import Diplome, Formation
 
 
 def ligne(**modifications):
@@ -176,7 +177,85 @@ class ImportTests(TestCase):
         )
         self.assertEqual(len(resume.a_verifier["sans prénom ou sans nom"]), 4)
         self.assertEqual(len(resume.homonymes), 128)
+        # Chaque diplôme cité devient une formation : les 20 noms sont ceux du référentiel.
+        diplomes = sum(len(ligne_["degree"].split(" / ")) for ligne_ in lignes if ligne_["degree"])
+        self.assertEqual((resume.formations, Formation.objects.count()), (diplomes, diplomes))
+        self.assertNotIn("diplôme inconnu", " ".join(resume.a_verifier))
+        self.assertEqual(
+            len(resume.a_verifier["plusieurs diplômes : l'année va au dernier cité"]), 121
+        )
+        self.assertEqual(len(resume.a_verifier["deux sites : site laissé vide"]), 52)
         self.assertFalse(Membre.objects.filter(password__startswith="pbkdf2").exists())
+
+
+class FormationsImporteesTests(TestCase):
+    """Les colonnes degree, campus et promotion_year deviennent des formations (#84, PR C)."""
+
+    def formations(self):
+        return sorted(
+            (f.diplome.nom, f.site.nom if f.site else None, f.promo)
+            for f in Formation.objects.select_related("diplome", "site")
+        )
+
+    def test_un_diplome_un_site_une_promo(self):
+        resume = importer([ligne(degree="BTS SIO", campus="ENC Bessières", promotion_year="2017")])
+
+        self.assertEqual(self.formations(), [("BTS SIO", "ENC Bessières", 2017)])
+        self.assertEqual((resume.formations, dict(resume.a_verifier)), (1, {}))
+
+    def test_plusieurs_diplomes_l_annee_va_au_dernier_cite(self):
+        donnees = ligne(degree="BTS CG / DCG", campus="ENC Bessières", promotion_year="2019")
+
+        resume = importer([donnees])
+
+        attendu = [("BTS CG", "ENC Bessières", None), ("DCG", "ENC Bessières", 2019)]
+        self.assertEqual(self.formations(), attendu)
+        raison = "plusieurs diplômes : l'année va au dernier cité"
+        self.assertEqual(resume.a_verifier[raison], [donnees["user_id"]])
+
+    def test_deux_sites_ou_aucun_le_site_reste_vide(self):
+        deux = ligne(degree="BTS SIO", campus="ENC Bessières / ENC Bessières Apprentissage")
+        aucun = ligne(degree="DCG", campus="", email="autre@exemple.test")
+
+        resume = importer([deux, aucun])
+
+        self.assertEqual(self.formations(), [("BTS SIO", None, None), ("DCG", None, None)])
+        self.assertEqual(resume.a_verifier["deux sites : site laissé vide"], [deux["user_id"]])
+
+    def test_un_diplome_inconnu_est_signale_et_pas_cree(self):
+        donnees = ligne(degree="BTS SIO / LICENCE PRO", promotion_year="2020")
+
+        resume = importer([donnees])
+
+        self.assertEqual(self.formations(), [("BTS SIO", None, None)])
+        self.assertEqual(resume.a_verifier["diplôme inconnu : LICENCE PRO"], [donnees["user_id"]])
+        self.assertEqual(Diplome.objects.count(), 20)  # rien n'est créé en silence
+
+    def test_le_nom_du_diplome_est_retrouve_sans_tenir_compte_des_majuscules(self):
+        importer([ligne(degree="bts sio", campus="enc bessières", promotion_year="2017")])
+
+        self.assertEqual(self.formations(), [("BTS SIO", "ENC Bessières", 2017)])
+
+    def test_une_promo_sans_diplome_ou_hors_bornes_est_signalee(self):
+        sans_diplome = ligne(promotion_year="2017")
+        hors_bornes = ligne(degree="DCG", promotion_year="1890", email="autre@exemple.test")
+
+        resume = importer([sans_diplome, hors_bornes])
+
+        self.assertEqual(self.formations(), [("DCG", None, None)])
+        self.assertEqual(resume.a_verifier["promo sans diplôme"], [sans_diplome["user_id"]])
+        self.assertEqual(
+            resume.a_verifier["promo hors de 1950-2100 : 1890"], [hors_bornes["user_id"]]
+        )
+
+    def test_relancer_met_la_promo_a_jour_sans_doublon(self):
+        donnees = ligne(degree="BTS SIO", campus="ENC Bessières", promotion_year="2017")
+        importer([donnees])
+        donnees["promotion_year"] = "2018"
+
+        importer([donnees])
+
+        self.assertEqual(self.formations(), [("BTS SIO", "ENC Bessières", 2018)])
 
 
 class LectureEtCommandeTests(TestCase):
