@@ -100,6 +100,9 @@ GROUPES = {
         "mentorat.change_sujet",
         "mentorat.delete_sujet",
         "mentorat.view_profilmentorat",
+        # Liste noire (#43) : l'école ajoute des mots ; la suppression reste aux superutilisateurs.
+        "moderation.view_motinterdit",
+        "moderation.add_motinterdit",
     ],
 }
 
