@@ -16,6 +16,13 @@
     <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
       <small>{{ post.cree_le|date:"j F Y à H:i" }}</small></p>
     <p>{{ post.texte|linebreaksbr }}</p>
+
+        {% if post.auteur == user %}
+      <form method="post" action="{% url 'fil:supprimer' post.pk %}">
+        {% csrf_token %}
+        <button type="submit">Supprimer</button>
+      </form>
+    {% endif %}
   </article>
 {% empty %}
   <p>Aucun post pour l'instant. Soyez le premier à écrire !</p>

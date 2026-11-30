@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from membres.droits import reserve_aux_membres_valides
 
@@ -23,3 +24,12 @@ def fil(request):
     posts = Post.objects.filter(retire=False).select_related("auteur")
     page = Paginator(posts, 20).get_page(request.GET.get("page"))
     return render(request, "fil/fil.html", {"formulaire": formulaire, "page": page})
+
+
+@require_POST
+@reserve_aux_membres_valides
+def supprimer(request, pk):
+    post = get_object_or_404(Post, pk=pk, auteur=request.user)
+    post.delete()
+    messages.success(request, "Votre post est supprimé.")
+    return redirect("fil:fil")

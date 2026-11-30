@@ -62,6 +62,33 @@ class FilTests(TestCase):
         self.assertEqual(len(page), 20)
         self.assertEqual(page.paginator.num_pages, 2)
 
+    def test_l_auteur_supprime_son_post(self):
+        post = Post.objects.create(auteur=self.membre, texte="À supprimer")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(reverse("fil:supprimer", args=[post.pk]))
+        self.assertRedirects(reponse, self.adresse)
+        self.assertFalse(Post.objects.exists())
+
+    def test_on_ne_peut_pas_supprimer_le_post_d_un_autre(self):
+        autre = get_user_model().objects.create_user(
+            "autre-fil@exemple.test",
+            "motdepasse-factice",
+            prenom="Autre",
+            nom="Membre",
+            statut_inscription=get_user_model().StatutInscription.VALIDEE,
+        )
+        post = Post.objects.create(auteur=autre, texte="Pas à toi")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(reverse("fil:supprimer", args=[post.pk]))
+        self.assertEqual(reponse.status_code, 404)
+        self.assertTrue(Post.objects.exists())
+
+    def test_supprimer_refuse_le_get(self):
+        post = Post.objects.create(auteur=self.membre, texte="Reste là")
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("fil:supprimer", args=[post.pk]))
+        self.assertEqual(reponse.status_code, 405)
+
 
 class PostAdminTests(TestCase):
     @classmethod
