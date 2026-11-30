@@ -38,7 +38,6 @@ def generer_evenements(reference=None):
                 "date_debut": date_debut,
                 "date_fin": date_fin,
                 "lieu": f"Campus Bessières — Salle {index}",
-                "places": 40 + index * 5,
                 "publie": True,
                 "est_faux_evenement": True,
             }
@@ -59,7 +58,6 @@ def generer_evenements(reference=None):
                 "date_debut": date_debut,
                 "date_fin": date_fin,
                 "lieu": "Paris — Espace Alumni",
-                "places": 30 + offset * 5,
                 "publie": True,
                 "est_faux_evenement": True,
             }
