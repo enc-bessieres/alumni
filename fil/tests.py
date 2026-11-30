@@ -1,1 +1,88 @@
-# Create your tests here.
+from django.contrib.admin.models import LogEntry
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Post
+
+
+class FilTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Membre = get_user_model()
+        cls.membre = Membre.objects.create_user(
+            "membre-fil@exemple.test",
+            "motdepasse-factice",
+            prenom="Test",
+            nom="Exemple",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        cls.adresse = reverse("fil:fil")
+
+    def test_un_visiteur_est_renvoye_vers_la_connexion(self):
+        reponse = self.client.get(self.adresse)
+        self.assertEqual(reponse.status_code, 302)
+
+    def test_un_membre_non_valide_n_a_pas_acces(self):
+        non_valide = get_user_model().objects.create_user(
+            "attente-fil@exemple.test", "motdepasse-factice", prenom="Test", nom="Exemple"
+        )
+        self.client.force_login(non_valide)
+        self.assertEqual(self.client.get(self.adresse).status_code, 403)
+
+    def test_un_membre_publie_un_post(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.post(self.adresse, {"texte": "Bonjour la promo !"})
+        self.assertRedirects(reponse, self.adresse)
+        post = Post.objects.get()
+        self.assertEqual(post.auteur, self.membre)
+        self.assertEqual(post.texte, "Bonjour la promo !")
+
+    def test_le_texte_est_echappe(self):
+        Post.objects.create(auteur=self.membre, texte="<b>test</b>")
+        self.client.force_login(self.membre)
+        reponse = self.client.get(self.adresse)
+        self.assertContains(reponse, "&lt;b&gt;test&lt;/b&gt;")
+        self.assertNotContains(reponse, "<b>test</b>")
+
+    def test_un_post_retire_n_apparait_pas(self):
+        Post.objects.create(auteur=self.membre, texte="Post visible")
+        Post.objects.create(auteur=self.membre, texte="Post retiré", retire=True)
+        self.client.force_login(self.membre)
+        reponse = self.client.get(self.adresse)
+        self.assertContains(reponse, "Post visible")
+        self.assertNotContains(reponse, "Post retiré")
+
+    def test_vingt_posts_par_page(self):
+        for numero in range(25):
+            Post.objects.create(auteur=self.membre, texte=f"Post {numero}")
+        self.client.force_login(self.membre)
+        page = self.client.get(self.adresse).context["page"]
+        self.assertEqual(len(page), 20)
+        self.assertEqual(page.paginator.num_pages, 2)
+
+
+class PostAdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Membre = get_user_model()
+        cls.administrateur = Membre.objects.create_user(
+            "admin-fil@exemple.test",
+            "motdepasse-factice",
+            prenom="Test",
+            nom="Exemple",
+            is_staff=True,
+        )
+        cls.administrateur.groups.add(Group.objects.get(name="Administrateur"))
+        cls.post = Post.objects.create(auteur=cls.administrateur, texte="À retirer")
+
+    def test_un_administrateur_retire_un_post(self):
+        self.client.force_login(self.administrateur)
+        self.client.post(
+            reverse("admin:fil_post_changelist"),
+            {"action": "retirer", "_selected_action": [self.post.pk]},
+        )
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.retire)
+        self.assertTrue(LogEntry.objects.filter(object_id=str(self.post.pk)).exists())
