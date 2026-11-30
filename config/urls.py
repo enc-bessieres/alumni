@@ -16,6 +16,7 @@ urlpatterns = [
     path("", include("accueil.urls")),
     path("blog/", include("blog.urls")),
     path("evenements/", include("evenements.urls")),
+    path("messages/", include("messagerie.urls")),
     path("", include("gabarit.urls")),
     path("fil/", include("fil.urls")),
 ]

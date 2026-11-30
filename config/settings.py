@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "mentorat",  # Steeve : mentorat
     "moderation",
     "fil",
+    "messagerie",  # Steeve : messagerie privée
 ]
 
 MIDDLEWARE = [
