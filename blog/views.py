@@ -1,16 +1,28 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
+from django.views.decorators.http import require_POST
 
 from membres.droits import est_membre_valide, reserve_aux_membres_valides
 
 from .forms import ArticleForm
-from .models import Article
+from .models import Article, Jaime
 
 
 def detail(request, slug):
     article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
-    return render(request, "blog/detail.html", {"article": article})
+    peut_aimer = est_membre_valide(request.user)
+    deja_aime = peut_aimer and article.jaimes.filter(membre=request.user).exists()
+    return render(
+        request,
+        "blog/detail.html",
+        {
+            "article": article,
+            "nb_jaimes": article.jaimes.count(),
+            "peut_aimer": peut_aimer,
+            "deja_aime": deja_aime,
+        },
+    )
 
 
 def liste(request):
@@ -45,3 +57,13 @@ def ecrire(request):
     else:
         formulaire = ArticleForm()
     return render(request, "blog/ecrire.html", {"formulaire": formulaire})
+
+
+@require_POST
+@reserve_aux_membres_valides
+def aimer(request, slug):
+    article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
+    jaime, cree = Jaime.objects.get_or_create(article=article, membre=request.user)
+    if not cree:
+        jaime.delete()
+    return redirect(article)
