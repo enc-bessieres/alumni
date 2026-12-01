@@ -237,3 +237,20 @@ class LimiteDeNouvellesConversationsTests(TestCase):
         self.assertRedirects(reponse, existante.get_absolute_url())
         self.assertEqual(existante.messages.last().texte, "Bonjour Bruno")
         self.assertEqual(Conversation.entre(self.ines, self.bruno), existante)
+
+
+class BoutonEcrireTests(TestCase):
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+
+    def test_la_fiche_d_un_membre_propose_de_lui_ecrire(self):
+        reponse = self.client.get(reverse("membres:fiche", args=[self.bruno.pk]))
+
+        self.assertContains(reponse, reverse("messagerie:ecrire", args=[self.bruno.pk]))
+
+    def test_sa_propre_fiche_ne_propose_pas_de_s_ecrire(self):
+        reponse = self.client.get(reverse("membres:fiche", args=[self.ines.pk]))
+
+        self.assertNotContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))

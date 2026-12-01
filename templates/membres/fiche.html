@@ -46,5 +46,7 @@
 
   {% if membre == user %}
     <p><a href="{% url 'membres:parametres' %}">Modifier ce que je montre</a></p>
+  {% else %}
+    <p><a class="bouton" href="{% url 'messagerie:ecrire' membre.pk %}">Écrire</a></p>
   {% endif %}
 {% endblock %}
