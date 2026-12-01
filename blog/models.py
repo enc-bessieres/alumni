@@ -30,6 +30,8 @@ class Article(models.Model):
         help_text="Décrivez l'image pour les personnes qui ne la voient pas.",
     )
 
+    vues = models.PositiveIntegerField("vues", default=0, editable=False)
+
     class Statut(models.TextChoices):
         BROUILLON = "brouillon", "Brouillon"
         EN_ATTENTE = "en_attente", "En attente de validation"
