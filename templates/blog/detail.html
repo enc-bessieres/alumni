@@ -10,7 +10,7 @@
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
 <div class="contenu-riche">{{ article.contenu|safe }}</div>
-{% if user.is_authenticated %}
+{% if peut_signaler %}
 <details>
   <summary>Signaler cet article</summary>
   <form method="post" action="{% url 'blog:signaler' article.slug %}">

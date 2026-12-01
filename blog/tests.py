@@ -298,6 +298,20 @@ class SignalementTests(TestCase):
         reponse = self.client.post(self.adresse, {"motif": "Hors sujet"})
         self.assertEqual(reponse.status_code, 404)
 
+    def test_un_membre_en_attente_ne_voit_pas_le_bouton(self):
+        attente = get_user_model().objects.create_user(
+            "attente-signal@exemple.test", "motdepasse-factice", prenom="Test", nom="Exemple"
+        )
+        self.client.force_login(attente)
+        reponse = self.client.get(self.article.get_absolute_url())
+        self.assertNotContains(reponse, "Signaler cet article")
+
+    def test_un_motif_trop_long_est_refuse_avec_un_message(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.post(self.adresse, {"motif": "x" * 201}, follow=True)
+        self.assertContains(reponse, "Le motif ne doit pas dépasser 200 caractères.")
+        self.assertFalse(Signalement.objects.exists())
+
 
 class SignalementAdminTests(TestCase):
     @classmethod

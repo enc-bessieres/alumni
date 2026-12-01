@@ -11,7 +11,10 @@ from .models import Article, Signalement
 
 def detail(request, slug):
     article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
-    return render(request, "blog/detail.html", {"article": article})
+    peut_signaler = est_membre_valide(request.user)
+    return render(
+        request, "blog/detail.html", {"article": article, "peut_signaler": peut_signaler}
+    )
 
 
 def liste(request):
@@ -63,4 +66,6 @@ def signaler(request, slug):
             messages.success(request, "Merci, l'équipe va vérifier cet article.")
         else:
             messages.info(request, "Vous avez déjà signalé cet article.")
+    else:
+        messages.error(request, "Le motif ne doit pas dépasser 200 caractères.")
     return redirect(article)
