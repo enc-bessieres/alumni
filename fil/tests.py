@@ -122,6 +122,17 @@ class FilTests(TestCase):
         self.assertContains(reponse, "Votre message contient un mot interdit : motinterdit.")
         self.assertFalse(Post.objects.exists())
 
+    def test_un_post_modifie_avec_un_mot_interdit_est_refuse(self):
+        MotInterdit.objects.create(mot="motinterdit")
+        post = Post.objects.create(auteur=self.membre, texte="Texte correct")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(
+            reverse("fil:modifier", args=[post.pk]), {"texte": "Un motinterdit ici"}
+        )
+        self.assertContains(reponse, "Votre message contient un mot interdit : motinterdit.")
+        post.refresh_from_db()
+        self.assertEqual(post.texte, "Texte correct")
+
 
 class PostAdminTests(TestCase):
     @classmethod
