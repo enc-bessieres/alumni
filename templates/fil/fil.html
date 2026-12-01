@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block titre %}Fil d'actualités — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>Fil d'actualités</h1>
+
+<form method="post">
+  {% csrf_token %}
+  {{ formulaire.as_div }}
+  <button type="submit">Publier</button>
+</form>
+
+{% for post in page %}
+  <article>
+    <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
+      <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
+      {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+    <p>{{ post.texte|linebreaksbr }}</p>
+    {% if post.auteur == user %}
+      <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
+      <form method="post" action="{% url 'fil:supprimer' post.pk %}">
+        {% csrf_token %}
+        <button type="submit">Supprimer</button>
+      </form>
+    {% endif %}
+  </article>
+{% empty %}
+  <p>Aucun post pour l'instant. Soyez le premier à écrire !</p>
+{% endfor %}
+
+{% if page.has_other_pages %}
+  <nav aria-label="Pages du fil">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Plus récents</a>{% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Plus anciens</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

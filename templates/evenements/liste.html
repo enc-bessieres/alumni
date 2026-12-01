@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block titre %}Événements — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>Événements</h1>
+
+<h2>Événements à venir</h2>
+{% for evenement in evenements_a_venir %}
+  <article>
+    <h3><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></h3>
+    <p>{{ evenement.date_debut|date:"l j F Y" }} à {{ evenement.date_debut|date:"G \h i" }}</p>
+    {% if evenement.lieu %}<p>{{ evenement.lieu }}</p>{% endif %}
+  </article>
+{% empty %}
+  <p>Aucun événement à venir.</p>
+{% endfor %}
+
+<h2>Événements passés</h2>
+{% for evenement in evenements_passes %}
+  <article>
+    <h3><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></h3>
+    <p>{{ evenement.date_debut|date:"l j F Y" }} à {{ evenement.date_debut|date:"G \h i" }}</p>
+    {% if evenement.lieu %}<p>{{ evenement.lieu }}</p>{% endif %}
+  </article>
+{% empty %}
+  <p>Aucun événement passé.</p>
+{% endfor %}
+{% endblock %}

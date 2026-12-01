@@ -25,17 +25,24 @@ INSTALLED_APPS = [
     # Connexion, mot de passe oublié, puis Google et LinkedIn (django-allauth)
     "allauth",
     "allauth.account",
-    "accueil",
-    "membres",  # Alex : comptes, profils, annuaire
-    "referentiels",  # Luc : sites, niveaux, diplômes
-    "pages_libres",
-    "offres",
-    "evenements",
-    "gabarit",  # Steeve : gabarit des pages, menu, application installable
+    # Éditeur de texte riche (docs/decisions/0002-editeur-de-texte.md)
     "django_prose_editor",
-    "texte_riche",
-    "datalumni",
+    # Les applications du projet, PAR ORDRE ALPHABÉTIQUE. Une nouvelle application s'insère à sa
+    # place, jamais à la fin : deux PR qui ajoutent chacune la leur n'entrent ainsi pas en conflit.
+    "accueil",
     "blog",
+    "datalumni",
+    "evenements",
+    "fil",
+    "gabarit",  # Steeve : gabarit des pages, menu, application installable
+    "membres",  # Alex : comptes, profils, annuaire
+    "mentorat",  # Steeve : mentorat
+    "messagerie",  # Steeve : messagerie privée
+    "moderation",
+    "offres",
+    "pages_libres",
+    "referentiels",  # Luc : sites, niveaux, diplômes
+    "texte_riche",
 ]
 
 MIDDLEWARE = [
@@ -95,7 +102,8 @@ DATABASES = {
 
 # Le compte de connexion est notre modèle Membre (membres/models.py). Il doit être déclaré
 # avant la première migration qui crée les tables de connexion : Django ne sait pas en changer
-# ensuite. Les mots de passe sont hachés en pbkdf2_sha256, le format de Datalumni.
+# ensuite. Datalumni ne fournit pas les mots de passe : chaque compte importé définit le sien
+# par un lien reçu par e-mail à sa première connexion (#85, docs/migration/export-reel.md).
 AUTH_USER_MODEL = "membres.Membre"
 
 # --- Connexion avec django-allauth -----------------------------------------------------------
@@ -114,6 +122,11 @@ ACCOUNT_SIGNUP_FORM_CLASS = "membres.inscription.InscriptionForm"
 # Un clic sur le lien de vérification connecte le nouveau membre (allauth ne le fait que dans
 # le navigateur qui a servi à s'inscrire). Une inscription refusée reste dehors (adapter.py).
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
+# Les limites d'allauth comptent par adresse IP. Derrière le proxy de l'hébergeur, Django ne
+# voit que l'adresse du proxy : sans ce réglage, tous les visiteurs auraient la même et la
+# limite d'inscriptions vaudrait pour tout le site. 0 en développement (pas de proxy) ; en
+# production, le nombre de proxys devant le site, à fixer dans .env avec l'hébergeur.
+ALLAUTH_TRUSTED_PROXY_COUNT = int(os.environ.get("ALLAUTH_TRUSTED_PROXY_COUNT", "0"))
 # Inscription ouverte à tous (décision 0005) : on limite le nombre de comptes créés depuis
 # une même adresse IP (allauth autorise 20 par minute par défaut).
 ACCOUNT_RATE_LIMITS = {"signup": "5/m/ip,20/h/ip"}

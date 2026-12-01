@@ -36,12 +36,49 @@ GROUPES = {
     ],
     # Gère les comptes, et donne ou retire les groupes.
     "Administrateur": [
+        # Un bloc par application, PAR ORDRE ALPHABÉTIQUE. Une nouvelle application insère son
+        # bloc à sa place, jamais à la fin : deux PR qui ajoutent chacune le leur n'entrent
+        # ainsi pas en conflit.
+        # Blog (#43) : articles.
+        "blog.view_article",
+        "blog.add_article",
+        "blog.change_article",
+        "blog.delete_article",
+        # Événements (#60).
+        "evenements.view_evenement",
+        "evenements.add_evenement",
+        "evenements.change_evenement",
+        "evenements.delete_evenement",
+        # Fil d'actualité (#110) : posts des membres.
+        "fil.view_post",
+        "fil.change_post",
+        # Membres : les comptes, la validation des inscriptions et les droits.
         "membres.view_membre",
         "membres.add_membre",
         "membres.change_membre",
         "membres.delete_membre",
         "membres.valider_inscription",
         "membres.gerer_les_droits",
+        # Mentorat (Steeve) : les sujets, et la consultation des profils de mentorat.
+        "mentorat.view_sujet",
+        "mentorat.add_sujet",
+        "mentorat.change_sujet",
+        "mentorat.delete_sujet",
+        "mentorat.view_profilmentorat",
+        # Liste noire (#43) : l'école ajoute des mots ; la suppression reste aux superutilisateurs.
+        "moderation.view_motinterdit",
+        "moderation.add_motinterdit",
+        # Offres d'emploi et de stage (#67).
+        "offres.view_offre",
+        "offres.add_offre",
+        "offres.change_offre",
+        "offres.delete_offre",
+        "offres.valider_offre",
+        # Pages libres (#23) : mentions légales, CGU…
+        "pages_libres.view_page",
+        "pages_libres.add_page",
+        "pages_libres.change_page",
+        "pages_libres.delete_page",
         # Référentiels (#18) : sites, niveaux et diplômes.
         "referentiels.view_site",
         "referentiels.add_site",
@@ -73,27 +110,6 @@ GROUPES = {
         "referentiels.add_tag",
         "referentiels.change_tag",
         "referentiels.delete_tag",
-        # Pages libres (#23) : mentions légales, CGU…
-        "pages_libres.view_page",
-        "pages_libres.add_page",
-        "pages_libres.change_page",
-        "pages_libres.delete_page",
-        # Offres d'emploi et de stage (#67).
-        "offres.view_offre",
-        "offres.add_offre",
-        "offres.change_offre",
-        "offres.delete_offre",
-        "offres.valider_offre",
-        # Événements (#60).
-        "evenements.view_evenement",
-        "evenements.add_evenement",
-        "evenements.change_evenement",
-        "evenements.delete_evenement",
-        # Blog (#43) : articles.
-        "blog.view_article",
-        "blog.add_article",
-        "blog.change_article",
-        "blog.delete_article",
     ],
 }
 
