@@ -12,9 +12,7 @@ from .models import Article, Signalement
 def detail(request, slug):
     article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
     peut_signaler = est_membre_valide(request.user)
-    return render(
-        request, "blog/detail.html", {"article": article, "peut_signaler": peut_signaler}
-    )
+    return render(request, "blog/detail.html", {"article": article, "peut_signaler": peut_signaler})
 
 
 def liste(request):
