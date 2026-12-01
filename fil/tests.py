@@ -5,6 +5,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from blog.models import Article
+from evenements.models import Evenement
 
 from .models import Post
 
@@ -137,3 +141,54 @@ class PostAdminTests(TestCase):
         self.post.refresh_from_db()
         self.assertTrue(self.post.retire)
         self.assertTrue(LogEntry.objects.filter(object_id=str(self.post.pk)).exists())
+
+
+class FilMelangeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Membre = get_user_model()
+        cls.membre = Membre.objects.create_user(
+            "lecteur-fil@exemple.test",
+            "motdepasse-factice",
+            prenom="Test",
+            nom="Exemple",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        maintenant = timezone.now()
+        Article.objects.create(
+            titre="Article publié",
+            slug="article-publie",
+            contenu="<p>A</p>",
+            statut=Article.Statut.PUBLIE,
+            publie_le=maintenant - timedelta(days=3),
+        )
+        Article.objects.create(titre="Article en brouillon", slug="brouillon", contenu="<p>B</p>")
+        post = Post.objects.create(auteur=cls.membre, texte="Un post")
+        Post.objects.filter(pk=post.pk).update(cree_le=maintenant - timedelta(days=2))
+        Evenement.objects.create(
+            titre="Événement publié",
+            slug="evenement-publie",
+            date_debut=maintenant + timedelta(days=10),
+            publie=True,
+        )
+        Evenement.objects.create(
+            titre="Événement caché",
+            slug="evenement-cache",
+            date_debut=maintenant + timedelta(days=10),
+        )
+
+    def types_dans_le_fil(self):
+        self.client.force_login(self.membre)
+        page = self.client.get(reverse("fil:fil")).context["page"]
+        return [element["type"] for element in page]
+
+    def test_le_fil_melange_les_trois_types_du_plus_recent_au_plus_ancien(self):
+        self.assertEqual(self.types_dans_le_fil(), ["evenement", "post", "article"])
+
+    def test_ce_qui_n_est_pas_publie_n_apparait_pas(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("fil:fil"))
+        self.assertContains(reponse, "Article publié")
+        self.assertContains(reponse, "Événement publié")
+        self.assertNotContains(reponse, "Article en brouillon")
+        self.assertNotContains(reponse, "Événement caché")
