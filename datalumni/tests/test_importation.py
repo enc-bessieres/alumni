@@ -248,6 +248,11 @@ class FormationsImporteesTests(TestCase):
             resume.a_verifier["promo hors de 1950-2100 : 1890"], [hors_bornes["user_id"]]
         )
 
+    def test_un_diplome_cite_deux_fois_ne_compte_qu_une_fois(self):
+        importer([ligne(degree="DCG / DCG", promotion_year="2020")])
+
+        self.assertEqual(self.formations(), [("DCG", None, 2020)])
+
     def test_relancer_met_la_promo_a_jour_sans_doublon(self):
         donnees = ligne(degree="BTS SIO", campus="ENC Bessières", promotion_year="2017")
         importer([donnees])

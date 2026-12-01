@@ -195,8 +195,13 @@ def importer(lignes):
     adresses = {a.user_id: a for a in EmailAddress.objects.filter(primary=True)}
     diplomes = {d.nom.casefold(): d for d in Diplome.objects.all()}
     sites = {s.nom.casefold(): s for s in Site.objects.all()}
-    nouvelles = []  # les formations des comptes créés, enregistrées en une fois à la fin
-    nouveaux = set()
+    # Les formations déjà en base des comptes importés : {(membre, diplôme) : formation}.
+    existantes = {
+        (f.membre_id, f.diplome_id): f
+        for f in Formation.objects.filter(membre__legacy_id__isnull=False)
+    }
+    # Écrites en une fois à la fin : quelques requêtes au lieu d'une ou deux par formation.
+    a_creer, a_modifier = {}, []
 
     for ligne in lignes:
         identifiant = ligne["user_id"]
@@ -231,15 +236,11 @@ def importer(lignes):
             if creation := moment(ligne["import_date"]) or moment(ligne["account_activation_date"]):
                 membre.cree_le = creation
             resume.crees += 1
-            cree = True
         else:
-            cree = False
             resume.mis_a_jour += 1
         for nom, valeur in champs.items():
             setattr(membre, nom, valeur)
         membre.save()
-        if cree:
-            nouveaux.add(membre.pk)
         proprietaire[membre.email] = identifiant
 
         # L'adresse vue par django-allauth. Non vérifiée : elle le sera quand le membre
@@ -255,15 +256,18 @@ def importer(lignes):
         for raison in a_regarder:
             resume.a_verifier[raison].append(identifiant)
         for diplome, site, promo in formations:
-            if membre.pk in nouveaux:
-                nouvelles.append(Formation(membre=membre, diplome=diplome, site=site, promo=promo))
-            else:
-                # Un diplôme ne compte qu'une fois par membre : la relance met à jour sans doublon.
-                Formation.objects.update_or_create(
-                    membre=membre, diplome=diplome, defaults={"site": site, "promo": promo}
-                )
+            cle = (membre.pk, diplome.pk)
+            formation = existantes.get(cle)
+            if formation is None:
+                # Un diplôme ne compte qu'une fois par membre, même cité deux fois sur la ligne.
+                a_creer[cle] = Formation(membre=membre, diplome=diplome, site=site, promo=promo)
+            elif (formation.site, formation.promo) != (site, promo):
+                # Relance : seulement les formations qui ont changé chez Datalumni.
+                formation.site, formation.promo = site, promo
+                a_modifier.append(formation)
         resume.formations += len(formations)
 
-    Formation.objects.bulk_create(nouvelles)  # 6138 comptes : une requête au lieu de 5700
+    Formation.objects.bulk_create(a_creer.values(), batch_size=1000)
+    Formation.objects.bulk_update(a_modifier, ["site", "promo"], batch_size=1000)
     reperer_homonymes(lignes, resume)
     return resume
