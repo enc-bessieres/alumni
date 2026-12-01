@@ -52,7 +52,7 @@ Chaque diplôme de la colonne `degree` devient une **formation** du membre (dipl
 | Diplôme ou site inconnu du référentiel | **Signalé, jamais créé** : le nom est comparé sans tenir compte des majuscules |
 | Une année sans diplôme, ou hors de 1950-2100 | Signalé ; l'année n'est pas reprise |
 
-Le site et la promo d'une formation sont donc **facultatifs** (migration `referentiels` 0006). L'annuaire, la page d'accueil et le back-office n'affichent ni promo ni site vides.
+Le site et la promo d'une formation sont donc **facultatifs** (migration `referentiels` 0006). L'annuaire, la fiche du membre, la page d'accueil et le back-office n'affichent ni promo ni site vides.
 
 Une relance met à jour la promo et le site sans doublon : un diplôme ne compte qu'une fois par membre. Une formation retirée chez Datalumni n'est pas supprimée ici.
 
