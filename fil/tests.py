@@ -6,6 +6,8 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
+from moderation.models import MotInterdit
+
 from .models import Post
 
 
@@ -112,6 +114,24 @@ class FilTests(TestCase):
     def test_un_post_neuf_n_est_pas_marque_modifie(self):
         post = Post.objects.create(auteur=self.membre, texte="Tout neuf")
         self.assertFalse(post.est_modifie)
+
+    def test_un_post_avec_un_mot_interdit_est_refuse(self):
+        MotInterdit.objects.create(mot="motinterdit")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(self.adresse, {"texte": "Un motinterdit ici"})
+        self.assertContains(reponse, "Votre message contient un mot interdit : motinterdit.")
+        self.assertFalse(Post.objects.exists())
+
+    def test_un_post_modifie_avec_un_mot_interdit_est_refuse(self):
+        MotInterdit.objects.create(mot="motinterdit")
+        post = Post.objects.create(auteur=self.membre, texte="Texte correct")
+        self.client.force_login(self.membre)
+        reponse = self.client.post(
+            reverse("fil:modifier", args=[post.pk]), {"texte": "Un motinterdit ici"}
+        )
+        self.assertContains(reponse, "Votre message contient un mot interdit : motinterdit.")
+        post.refresh_from_db()
+        self.assertEqual(post.texte, "Texte correct")
 
 
 class PostAdminTests(TestCase):
