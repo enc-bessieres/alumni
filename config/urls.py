@@ -13,6 +13,7 @@ urlpatterns = [
     # Une nouvelle application s'insère à sa place, jamais à la fin : deux PR qui ajoutent
     # chacune la leur n'entrent ainsi pas en conflit.
     path("blog/", include("blog.urls")),
+    path("emplois/", include("offres.urls")),
     path("evenements/", include("evenements.urls")),
     path("fil/", include("fil.urls")),
     path("mentorat/", include("mentorat.urls")),
