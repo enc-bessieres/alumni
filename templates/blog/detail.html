@@ -10,5 +10,34 @@
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
 <div class="contenu-riche">{{ article.contenu|safe }}</div>
+<section aria-labelledby="titre-commentaires">
+  <h2 id="titre-commentaires">{{ nb_commentaires }} commentaire{{ nb_commentaires|pluralize }}</h2>
+  {% if est_membre %}
+  {% for commentaire in commentaires %}
+  <article>
+    <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
+      <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}</small>
+      {% if commentaire.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+    <p>{{ commentaire.texte|linebreaksbr }}</p>
+    {% if commentaire.auteur == user %}
+    <a href="{% url 'blog:modifier_commentaire' commentaire.pk %}">Modifier</a>
+    <form method="post" action="{% url 'blog:supprimer_commentaire' commentaire.pk %}">
+      {% csrf_token %}
+      <button type="submit">Supprimer</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <form method="post" action="{% url 'blog:commenter' article.slug %}">
+    {% csrf_token %}
+    {{ formulaire_commentaire.as_div }}
+    <button type="submit">Commenter</button>
+  </form>
+  {% elif user.is_authenticated %}
+  <p>Les commentaires seront visibles une fois votre inscription validée.</p>
+  {% else %}
+  <p><a href="{{ url_connexion }}">Connectez-vous</a> pour lire et écrire des commentaires.</p>
+  {% endif %}
+</section>
 <p><a href="{% url 'blog:liste' %}">Tous les articles</a></p>
 {% endblock %}

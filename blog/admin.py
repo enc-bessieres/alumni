@@ -1,10 +1,11 @@
 from django import forms
 from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
+from django.utils.text import Truncator
 
 from images.outils import nettoyer_image, verifier_taille
 
-from .models import Article
+from .models import Article, Commentaire
 
 
 class ArticleAdminForm(forms.ModelForm):
@@ -49,3 +50,24 @@ class ArticleAdmin(admin.ModelAdmin):
         if obj.auteur is None:
             obj.auteur = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.action(description="Retirer les commentaires sélectionnés")
+def retirer_commentaires(modeladmin, request, queryset):
+    for commentaire in queryset:
+        commentaire.retire = True
+        commentaire.save()
+        modeladmin.log_change(request, commentaire, "Commentaire retiré.")
+
+
+@admin.register(Commentaire)
+class CommentaireAdmin(admin.ModelAdmin):
+    list_display = ["auteur", "extrait", "article", "retire", "cree_le"]
+    list_filter = ["retire"]
+    search_fields = ["texte"]
+    readonly_fields = ["article", "auteur", "texte", "cree_le", "modifie_le"]
+    actions = [retirer_commentaires]
+
+    @admin.display(description="texte")
+    def extrait(self, commentaire):
+        return Truncator(commentaire.texte).chars(60)

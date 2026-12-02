@@ -1,16 +1,29 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
+from django.views.decorators.http import require_POST
 
 from membres.droits import est_membre_valide, reserve_aux_membres_valides
 
-from .forms import ArticleForm
-from .models import Article
+from .forms import ArticleForm, CommentaireForm
+from .models import Article, Commentaire
 
 
 def detail(request, slug):
     article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
-    return render(request, "blog/detail.html", {"article": article})
+    commentaires = article.commentaires.filter(retire=False).select_related("auteur")
+    est_membre = est_membre_valide(request.user)
+    return render(
+        request,
+        "blog/detail.html",
+        {
+            "article": article,
+            "nb_commentaires": commentaires.count(),
+            "est_membre": est_membre,
+            "commentaires": commentaires if est_membre else None,
+            "formulaire_commentaire": CommentaireForm() if est_membre else None,
+        },
+    )
 
 
 def liste(request):
@@ -45,3 +58,47 @@ def ecrire(request):
     else:
         formulaire = ArticleForm()
     return render(request, "blog/ecrire.html", {"formulaire": formulaire})
+
+
+@require_POST
+@reserve_aux_membres_valides
+def commenter(request, slug):
+    article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
+    formulaire = CommentaireForm(request.POST)
+    if formulaire.is_valid():
+        commentaire = formulaire.save(commit=False)
+        commentaire.article = article
+        commentaire.auteur = request.user
+        commentaire.save()
+        messages.success(request, "Votre commentaire est publié.")
+    else:
+        messages.error(request, formulaire.errors["texte"][0])
+    return redirect(article)
+
+
+@reserve_aux_membres_valides
+def modifier_commentaire(request, pk):
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user, retire=False)
+    if request.method == "POST":
+        formulaire = CommentaireForm(request.POST, instance=commentaire)
+        if formulaire.is_valid():
+            formulaire.save()
+            messages.success(request, "Votre commentaire est modifié.")
+            return redirect(commentaire.article)
+    else:
+        formulaire = CommentaireForm(instance=commentaire)
+    return render(
+        request,
+        "blog/modifier_commentaire.html",
+        {"formulaire": formulaire, "commentaire": commentaire},
+    )
+
+
+@require_POST
+@reserve_aux_membres_valides
+def supprimer_commentaire(request, pk):
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user)
+    article = commentaire.article
+    commentaire.delete()
+    messages.success(request, "Votre commentaire est supprimé.")
+    return redirect(article)

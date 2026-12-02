@@ -1,8 +1,9 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
-from datetime import timedelta
 
 from images.outils import verifier_taille
 from texte_riche.champs import ChampTexteRiche
@@ -61,6 +62,7 @@ class Article(models.Model):
 
     def get_absolute_url(self):
         return reverse("blog:detail", args=[self.slug])
+
 
 class Commentaire(models.Model):
     article = models.ForeignKey(

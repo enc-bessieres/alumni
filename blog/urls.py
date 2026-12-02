@@ -7,5 +7,14 @@ app_name = "blog"
 urlpatterns = [
     path("", views.liste, name="liste"),
     path("ecrire/", views.ecrire, name="ecrire"),
+    path(
+        "commentaires/<int:pk>/modifier/", views.modifier_commentaire, name="modifier_commentaire"
+    ),
+    path(
+        "commentaires/<int:pk>/supprimer/",
+        views.supprimer_commentaire,
+        name="supprimer_commentaire",
+    ),
     path("<slug:slug>/", views.detail, name="detail"),
+    path("<slug:slug>/commenter/", views.commenter, name="commenter"),
 ]
