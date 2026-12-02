@@ -10,6 +10,15 @@
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
 <div class="contenu-riche">{{ article.contenu|safe }}</div>
+<p>{{ nb_jaimes }} J'aime</p>
+{% if peut_aimer %}
+  <form method="post" action="{% url 'blog:aimer' article.slug %}">
+    {% csrf_token %}
+    <button type="submit" aria-pressed="{% if deja_aime %}true{% else %}false{% endif %}">
+      {% if deja_aime %}Je n'aime plus{% else %}J'aime{% endif %}
+    </button>
+  </form>
+{% endif %}
 {% if peut_signaler %}
 <details>
   <summary>Signaler cet article</summary>

@@ -9,4 +9,5 @@ urlpatterns = [
     path("ecrire/", views.ecrire, name="ecrire"),
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/signaler/", views.signaler, name="signaler"),
+    path("<slug:slug>/aimer/", views.aimer, name="aimer"),
 ]

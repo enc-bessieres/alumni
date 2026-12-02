@@ -92,3 +92,26 @@ class Signalement(models.Model):
 
     def __str__(self):
         return f"Signalement de « {self.article} »"
+
+
+class Jaime(models.Model):
+    article = models.ForeignKey(
+        Article, on_delete=models.CASCADE, related_name="jaimes", verbose_name="article"
+    )
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="jaimes",
+        verbose_name="membre",
+    )
+    cree_le = models.DateTimeField("aimé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "J'aime"
+        verbose_name_plural = "J'aime"
+        constraints = [
+            models.UniqueConstraint(fields=["article", "membre"], name="un_jaime_par_membre")
+        ]
+
+    def __str__(self):
+        return f"{self.membre} aime « {self.article} »"
