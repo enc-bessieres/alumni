@@ -247,6 +247,35 @@ summary::-webkit-details-marker {
   cursor: pointer;
 }
 
+/* Messagerie : pastille des conversations non lues, conversations non lues en gras. */
+.pastille {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 1rem;
+  background: var(--erreur);
+  color: var(--sur-bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.conversations .non-lue a {
+  font-weight: 700;
+}
+
+/* Lu par les lecteurs d'écran, mais pas affiché. */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Menu principal en haut : caché sur mobile et tablette, où la barre du bas le remplace. */
 .menu-principal {
   display: none;
