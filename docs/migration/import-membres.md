@@ -7,9 +7,9 @@ docker compose exec web python manage.py generer_export_factice
 docker compose exec web python manage.py importer_datalumni exports/datalumni-factice-directory.csv
 ```
 
-→ « 6138 membres créés, 0 mis à jour, 0 ignorés, en … s. », puis la liste des comptes ignorés.
+→ « 6138 membres créés, 0 mis à jour, 0 ignorés, en … s. », puis le rapport des cas à regarder.
 
-Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis `sources/` (décision 0006). Ni ses lignes ni la liste des comptes ignorés ne se copient dans une issue, une PR, Slack ou une IA : on cite seulement des nombres, ou un identifiant Datalumni.
+Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis `sources/` (décision 0006). Ni ses lignes ni le rapport ne se copient dans une issue, une PR, Slack ou une IA : on cite seulement des nombres, ou un identifiant Datalumni.
 
 ## Rejouable, tout ou rien
 
@@ -38,14 +38,14 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 - `campus`, `degree`, `promotion_year` : prochaine PR (diplômes et promos) ;
 - `location`, `phone`, poste actuel, secteur, préférences, mentorat : ils attendent les champs du profil.
 
-## Les comptes ignorés
+## Lire le rapport
 
-Ils ne sont pas créés, et la commande les liste à la fin, **par leur identifiant Datalumni seulement**.
+À la fin, la commande liste les cas à regarder, **regroupés par cause**, avec l'identifiant Datalumni seulement. Pour retrouver un membre, collez son identifiant dans la recherche de l'administration des membres.
 
-| Cas | Pourquoi |
-|---|---|
-| Pas d'adresse e-mail | Elle est obligatoire pour se connecter |
-| Catégorie inconnue | Le format réel a peut-être changé : à vérifier |
-| Adresse déjà utilisée par un autre compte | On ne touche pas au compte existant. À trancher à la main : le rattacher à Datalumni, ou laisser la personne choisir |
-
-Les comptes sans catégorie ou sans nom sont importés. Le rapport des cas à vérifier (sans catégorie, sans nom, plusieurs catégories, homonymes) arrive dans la PR suivante.
+| Cas | Le compte est… | Que faire |
+|---|---|---|
+| Pas d'adresse e-mail, catégorie inconnue | **Ignoré** | Vérifier l'export : le format réel a peut-être changé |
+| Adresse déjà utilisée par un autre compte | **Ignoré** : on ne touche pas au compte existant | Trancher à la main : rattacher le compte à Datalumni, ou laisser la personne choisir |
+| Sans catégorie, sans prénom ou sans nom | Importé, à vérifier | Compléter dans le back-office |
+| Plusieurs catégories | Importé avec la première, à vérifier | Corriger dans le back-office si besoin |
+| Homonymes (même prénom et même nom, sans tenir compte des accents ni des majuscules) | Importés tous les deux | **Ne jamais fusionner sans preuve** : ce sont souvent deux personnes |

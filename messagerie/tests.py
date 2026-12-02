@@ -2,14 +2,17 @@
 La messagerie privée. Membres et messages inventés (règle 1).
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from membres.models import Membre
 
-from .models import Conversation, Message
+from .models import NB_MAX_NOUVELLES_CONVERSATIONS, Conversation, Lecture, Message
 
 LISTE = reverse("messagerie:liste")
 
@@ -123,3 +126,131 @@ class MessagerieTests(TestCase):
 
         self.assertEqual(reponse.status_code, 200)  # le formulaire est réaffiché
         self.assertEqual(conversation.messages.count(), 1)
+
+
+def pastille(nombre):
+    """La pastille de l'en-tête, avec son texte pour les lecteurs d'écran."""
+    s = "s" if nombre > 1 else ""
+    texte = f'<span class="visuellement-cache"> conversation{s} non lue{s}</span>'
+    return f'<span class="pastille">{nombre}{texte}</span>'
+
+
+class NonLusTests(TestCase):
+    """Ines est connectée ; Bruno et Chloé lui écrivent."""
+
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.chloe = creer_membre("Chloe")
+        self.client.force_login(self.ines)
+
+    def test_un_message_recu_allume_la_pastille_et_met_la_conversation_en_gras(self):
+        conversation_entre(self.bruno, self.ines)
+
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, pastille(1))
+        self.assertContains(reponse, '<li class="non-lue">', count=1)
+
+    def test_ouvrir_la_conversation_la_marque_comme_lue(self):
+        conversation = conversation_entre(self.bruno, self.ines)
+
+        self.client.get(conversation.get_absolute_url())
+        reponse = self.client.get(LISTE)
+
+        self.assertNotContains(reponse, "non lue")
+        self.assertNotContains(reponse, 'class="pastille"')
+
+    def test_ses_propres_messages_ne_sont_pas_non_lus(self):
+        conversation_entre(self.ines, self.bruno)
+
+        reponse = self.client.get(LISTE)
+
+        self.assertNotContains(reponse, 'class="pastille"')
+
+    def test_un_nouveau_message_apres_la_lecture_est_non_lu(self):
+        conversation = conversation_entre(self.bruno, self.ines)
+        avant = timezone.now() - timedelta(minutes=1)
+        Lecture.objects.create(conversation=conversation, membre=self.ines, lue_le=avant)
+        conversation.messages.update(envoye_le=avant - timedelta(minutes=1))
+        Message.objects.create(conversation=conversation, auteur=self.bruno, texte="Tu es là ?")
+
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, pastille(1))
+
+    def test_la_pastille_compte_les_conversations_pas_les_messages(self):
+        conversation_entre(self.bruno, self.ines, textes=["Un", "Deux", "Trois"])
+        conversation_entre(self.chloe, self.ines)
+
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, pastille(2))
+
+    def test_la_lecture_d_un_membre_ne_compte_pas_pour_l_autre(self):
+        conversation = conversation_entre(self.bruno, self.ines)
+        Message.objects.create(conversation=conversation, auteur=self.ines, texte="Réponse")
+        self.client.force_login(self.bruno)
+        self.client.get(conversation.get_absolute_url())
+
+        self.client.force_login(self.ines)
+        reponse = self.client.get(LISTE)
+
+        self.assertContains(reponse, pastille(1))
+
+
+class LimiteDeNouvellesConversationsTests(TestCase):
+    """Ines a déjà ouvert le maximum de conversations : elle ne peut plus qu'y répondre."""
+
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+        self.ouvertes = [
+            conversation_entre(self.ines, creer_membre(f"Membre{n}"))
+            for n in range(NB_MAX_NOUVELLES_CONVERSATIONS)
+        ]
+
+    def ecrire_a_bruno(self):
+        adresse = reverse("messagerie:ecrire", args=[self.bruno.pk])
+        return self.client.post(adresse, {"texte": "Bonjour Bruno"})
+
+    def test_au_dela_du_maximum_on_ne_peut_plus_ouvrir_de_conversation(self):
+        reponse = self.ecrire_a_bruno()
+
+        self.assertContains(reponse, "réessayez demain")
+        self.assertIsNone(Conversation.entre(self.ines, self.bruno))
+
+    def test_les_conversations_ouvertes_il_y_a_plus_de_24_heures_ne_comptent_plus(self):
+        Message.objects.update(envoye_le=timezone.now() - timedelta(hours=25))
+
+        reponse = self.ecrire_a_bruno()
+
+        self.assertRedirects(reponse, Conversation.entre(self.ines, self.bruno).get_absolute_url())
+
+    def test_une_conversation_deja_ouverte_recoit_le_message_meme_au_maximum(self):
+        # Bruno a écrit le premier, entre l'affichage du formulaire et l'envoi d'Ines.
+        existante = conversation_entre(self.bruno, self.ines)
+
+        reponse = self.ecrire_a_bruno()
+
+        self.assertRedirects(reponse, existante.get_absolute_url())
+        self.assertEqual(existante.messages.last().texte, "Bonjour Bruno")
+        self.assertEqual(Conversation.entre(self.ines, self.bruno), existante)
+
+
+class BoutonEcrireTests(TestCase):
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+
+    def test_la_fiche_d_un_membre_propose_de_lui_ecrire(self):
+        reponse = self.client.get(reverse("membres:fiche", args=[self.bruno.pk]))
+
+        self.assertContains(reponse, reverse("messagerie:ecrire", args=[self.bruno.pk]))
+
+    def test_sa_propre_fiche_ne_propose_pas_de_s_ecrire(self):
+        reponse = self.client.get(reverse("membres:fiche", args=[self.ines.pk]))
+
+        self.assertNotContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))
