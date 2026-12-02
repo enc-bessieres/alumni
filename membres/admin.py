@@ -41,7 +41,8 @@ class MembreAdmin(UserAdmin):
     # Les validateurs trouvent les inscriptions à valider avec les filtres « statut » (en attente)
     # et « créé le » (par exemple les 7 derniers jours) : décision 0005.
     list_filter = ["statut_inscription", "cree_le", "categorie", "groups", "is_staff"]
-    search_fields = ["nom", "prenom", "nom_de_naissance", "email"]
+    # legacy_id : retrouver un membre signalé par le rapport d'import (#84).
+    search_fields = ["nom", "prenom", "nom_de_naissance", "email", "legacy_id"]
     ordering = ["nom", "prenom"]
     # Les choix du membre (annuaire, e-mail, LinkedIn) : l'équipe les voit, sans les changer.
     readonly_fields = [
