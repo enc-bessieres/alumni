@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
@@ -11,6 +12,11 @@ from .models import Article, Signalement
 
 def detail(request, slug):
     article = get_object_or_404(Article, slug=slug, statut=Article.Statut.PUBLIE)
+    deja_vus = request.session.get("articles_vus", [])
+    if article.pk not in deja_vus:
+        Article.objects.filter(pk=article.pk).update(vues=F("vues") + 1)
+        article.vues += 1
+        request.session["articles_vus"] = deja_vus + [article.pk]
     peut_signaler = est_membre_valide(request.user)
     return render(request, "blog/detail.html", {"article": article, "peut_signaler": peut_signaler})
 
