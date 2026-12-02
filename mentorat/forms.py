@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import ProfilMentorat
+from .models import ProfilMentorat, Sujet
 
 # Le choix vide permet de ne pas participer, ou d'arrêter : le profil est alors supprimé.
 CHOIX_DU_ROLE = [
@@ -49,3 +49,11 @@ class PreferencesMentorat(forms.ModelForm):
             # Seul un mentor a un nombre maximum de mentorés : valeur par défaut pour les autres.
             donnees["nb_max_mentores"] = 1
         return donnees
+
+
+class FiltreDesMentors(forms.Form):
+    """Le filtre de la liste des mentors, dans l'adresse (?sujet=…) : il se partage par un lien."""
+
+    sujet = forms.ModelChoiceField(
+        label="Sujet", required=False, queryset=Sujet.objects.all(), empty_label="Tous"
+    )
