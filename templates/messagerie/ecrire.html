@@ -1,12 +1,20 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Écrire à {{ destinataire.prenom }} {{ destinataire.nom }} — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
-  <h1>Écrire à {{ destinataire.prenom }} {{ destinataire.nom }}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ formulaire.as_div }}
-    <button type="submit">Envoyer</button>
-  </form>
+  <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
+  <script src="{% static 'js/messagerie.js' %}" defer></script>
+  <div class="messagerie">
+    <section class="messagerie-panneau" aria-labelledby="titre-conversation">
+      <header class="panneau-entete">
+        <a class="panneau-retour" href="{% url 'messagerie:liste' %}" aria-label="Toutes les conversations">←</a>
+        <span class="avatar" aria-hidden="true">{{ destinataire.prenom|first|upper }}{{ destinataire.nom|first|upper }}</span>
+        <h2 id="titre-conversation">Écrire à {{ destinataire.prenom }} {{ destinataire.nom }}</h2>
+      </header>
+      <p class="fil fil--vide">Votre premier message ouvrira la conversation.</p>
+      {% include "messagerie/_ecrire.html" %}
+    </section>
+  </div>
 {% endblock %}

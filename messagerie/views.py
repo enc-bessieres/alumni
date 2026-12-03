@@ -28,6 +28,12 @@ def interlocuteurs(conversation, membre):
     return [p for p in conversation.participants.all() if p.pk != membre.pk]
 
 
+def jours():
+    """Les jours que le fil écrit « Aujourd'hui » et « Hier »."""
+    aujourdhui = timezone.localdate()
+    return {"aujourdhui": aujourdhui, "hier": aujourdhui - timedelta(days=1)}
+
+
 @require_GET
 @reserve_aux_membres_valides
 def liste(request):
@@ -64,6 +70,7 @@ def conversation(request, pk):
         "interlocuteurs": interlocuteurs(conversation, request.user),
         "messages_de_la_conversation": conversation.messages.select_related("auteur"),
         "formulaire": formulaire,
+        **jours(),
     }
     return render(request, "messagerie/conversation.html", contexte)
 
