@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block titre %}Connexion — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# Étape 1 de la connexion : l'adresse seule (membres/connexion.py, #85). #}
+  <h1>Connexion</h1>
+
+  <form method="post" action="{% url 'membres:connexion' %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <ul class="messages" role="alert">
+        {% for erreur in form.non_field_errors %}
+          <li class="message message--error">{{ erreur }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% include "account/_champ_inscription.html" with champ=form.email %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <p><button type="submit">Continuer</button></p>
+  </form>
+
+  <p>Pas encore de compte ? <a href="{% url 'account_signup' %}">Inscrivez-vous</a>.</p>
+{% endblock %}
