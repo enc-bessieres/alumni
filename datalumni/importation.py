@@ -123,6 +123,10 @@ def champs_du_membre(ligne):
         # Toujours True chez Datalumni ; une case vide suit la même règle.
         "visible_dans_annuaire": ligne["visibility_directory"] != "False",
         "last_login": moment(ligne["last_login"]),
+        # Activé chez Datalumni (1233 comptes) : visible dans l'annuaire dès l'import. Jamais
+        # activé (4905) : hors de l'annuaire jusqu'à sa première connexion ici (#85, accord sur
+        # #84). Un membre déjà venu sur le nouveau site n'est jamais touché par une relance.
+        "compte_active": ligne["account_status"] == "True",
     }
     return champs, a_regarder
 

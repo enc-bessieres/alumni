@@ -26,16 +26,16 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 | `email` | `email`, et l'adresse de django-allauth | En minuscules. Adresse **non vérifiée** : elle le sera quand le membre définira son mot de passe par le lien reçu (#85) |
 | — | Mot de passe | **Aucun mot de passe utilisable** : Datalumni ne les fournit pas |
 | — | `statut_inscription` | « Validée » : un compte activé chez Datalumni est considéré comme validé |
-| `first_name`, `last_name`, `birth_name` | `prenom`, `nom`, `nom_de_naissance` | **Gardés tels quels**, majuscules comprises (à confirmer par M. Robert) |
+| `first_name`, `last_name`, `birth_name` | `prenom`, `nom`, `nom_de_naissance` | **Gardés tels quels**, majuscules comprises (accord de M. Robert sur #84) |
 | `civility` | `civilite` | `Mme.` et `Madame` → madame ; `M.` et `Monsieur` → monsieur ; `Non renseigné` → vide |
-| `category` | `categorie` | Deux catégories : **la première est gardée** (à confirmer par M. Robert) |
+| `category` | `categorie` | Deux catégories : **la première est gardée** (accord de M. Robert sur #84) |
 | `visibility_directory` | `visible_dans_annuaire` | Toujours `True` chez Datalumni ; une case vide aussi |
 | `import_date`, sinon `account_activation_date` | `cree_le` | |
 | `last_login` | `last_login` | |
+| `account_status` | `compte_active` | `True` : visible dans l'annuaire dès l'import. `False` (jamais activé chez Datalumni) : **hors de l'annuaire** jusqu'à ce que le membre définisse son mot de passe (#85) |
 | `degree`, `campus`, `promotion_year` | `Formation` (diplôme, site, promo) | Voir « Diplômes et promos » ci-dessous |
 
 **Pas encore importés :**
-- `account_status` : il attend le champ `compte_active` (PR d'Alex) ;
 - `location`, `phone`, poste actuel, secteur, préférences, mentorat : ils attendent les champs du profil.
 
 ## Diplômes et promos

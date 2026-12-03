@@ -12,6 +12,7 @@ from django.test import TestCase
 from datalumni.export_factice import COLONNES, ecrire_export_factice, generer_export_factice
 from datalumni.importation import FormatInattendu, importer, lire_csv
 from membres.models import Membre
+from membres.views import membres_de_l_annuaire
 from referentiels.models import Diplome, Formation
 
 
@@ -55,6 +56,25 @@ class ImportTests(TestCase):
         self.assertEqual(
             (adresse.email, adresse.primary, adresse.verified), (membre.email, True, False)
         )
+
+    def test_un_compte_jamais_active_chez_datalumni_reste_hors_de_l_annuaire(self):
+        active = ligne()
+        jamais = ligne(account_status="False", email="jamais@exemple.test", first_name="Hugo")
+
+        importer([active, jamais])
+
+        self.assertTrue(Membre.objects.get(legacy_id=active["user_id"]).compte_active)
+        self.assertFalse(Membre.objects.get(legacy_id=jamais["user_id"]).compte_active)
+        self.assertEqual([m.prenom for m in membres_de_l_annuaire()], ["Inès"])
+
+    def test_relancer_met_compte_active_a_jour_tant_que_le_membre_n_est_pas_venu(self):
+        donnees = ligne(account_status="False")
+        importer([donnees])
+        donnees["account_status"] = "True"  # activé chez Datalumni entre deux exports
+
+        importer([donnees])
+
+        self.assertTrue(Membre.objects.get().compte_active)
 
     def test_relancer_met_a_jour_un_compte_pas_encore_venu_sans_doublon(self):
         donnees = ligne()
@@ -186,6 +206,8 @@ class ImportTests(TestCase):
         )
         self.assertEqual(len(resume.a_verifier["deux sites : site laissé vide"]), 52)
         self.assertFalse(Membre.objects.filter(password__startswith="pbkdf2").exists())
+        # 1233 comptes activés chez Datalumni : les seuls de l'annuaire juste après l'import.
+        self.assertEqual(Membre.objects.filter(compte_active=True).count(), 1233)
 
 
 class FormationsImporteesTests(TestCase):
