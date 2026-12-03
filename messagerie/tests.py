@@ -254,3 +254,26 @@ class BoutonEcrireTests(TestCase):
         reponse = self.client.get(reverse("membres:fiche", args=[self.ines.pk]))
 
         self.assertNotContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))
+
+
+class FilDeDiscussionTests(TestCase):
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+
+    def test_le_fil_separe_les_jours_et_distingue_les_messages_envoyes(self):
+        conversation = conversation_entre(self.bruno, self.ines, textes=["Salut Ines"])
+        Message.objects.create(conversation=conversation, auteur=self.ines, texte="Salut !")
+
+        reponse = self.client.get(conversation.get_absolute_url())
+
+        self.assertContains(reponse, "Aujourd&#x27;hui", count=1)
+        self.assertContains(reponse, 'class="bulle"', count=1)
+        self.assertContains(reponse, 'class="bulle bulle--envoyee"', count=1)
+
+    def test_la_zone_de_saisie_suit_la_conversation(self):
+        reponse = self.client.get(reverse("messagerie:ecrire", args=[self.bruno.pk]))
+
+        self.assertContains(reponse, 'class="composer"')
+        self.assertContains(reponse, "Votre premier message ouvrira la conversation.")

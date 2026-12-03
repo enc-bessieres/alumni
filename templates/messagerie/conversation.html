@@ -1,28 +1,22 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Messages — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
-  <p><a href="{% url 'messagerie:liste' %}">Toutes les conversations</a></p>
-  <h1>
-    {% for membre in interlocuteurs %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
-  </h1>
-
-  <ol class="fil-de-messages">
-    {% for message in messages_de_la_conversation %}
-      <li{% if message.auteur_id == user.pk %} class="message-envoye"{% endif %}>
-        <p class="message-auteur">
-          {% if message.auteur %}{{ message.auteur.prenom }}{% else %}Compte supprimé{% endif %},
-          <time datetime="{{ message.envoye_le|date:'c' }}">{{ message.envoye_le|date:"j F Y, H:i" }}</time>
-        </p>
-        <p>{{ message.texte|linebreaksbr }}</p>
-      </li>
-    {% endfor %}
-  </ol>
-
-  <form method="post">
-    {% csrf_token %}
-    {{ formulaire.as_div }}
-    <button type="submit">Envoyer</button>
-  </form>
+  <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
+  <script src="{% static 'js/messagerie.js' %}" defer></script>
+  <div class="messagerie">
+    <section class="messagerie-panneau" aria-labelledby="titre-conversation">
+      <header class="panneau-entete">
+        <a class="panneau-retour" href="{% url 'messagerie:liste' %}" aria-label="Toutes les conversations">←</a>
+        <span class="avatar" aria-hidden="true">{% for membre in interlocuteurs|slice:":1" %}{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}{% empty %}?{% endfor %}</span>
+        <h2 id="titre-conversation">
+          {% for membre in interlocuteurs %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
+        </h2>
+      </header>
+      {% include "messagerie/_fil.html" %}
+      {% include "messagerie/_ecrire.html" %}
+    </section>
+  </div>
 {% endblock %}

@@ -1,0 +1,15 @@
+{# Le fil des messages, séparés par jour. #}
+<ol id="fil" class="fil">
+  {% for message in messages_de_la_conversation %}
+    {% ifchanged message.envoye_le|date:"Ymd" %}
+      <li class="fil-jour">
+        {% if message.envoye_le|date:"Ymd" == aujourdhui|date:"Ymd" %}Aujourd'hui{% elif message.envoye_le|date:"Ymd" == hier|date:"Ymd" %}Hier{% else %}{{ message.envoye_le|date:"l j F Y" }}{% endif %}
+      </li>
+    {% endifchanged %}
+    <li class="bulle{% if message.auteur_id == user.pk %} bulle--envoyee{% endif %}">
+      <span class="visuellement-cache">{% if message.auteur_id == user.pk %}Vous{% elif message.auteur %}{{ message.auteur.prenom }}{% else %}Compte supprimé{% endif %} :</span>
+      <p>{{ message.texte|linebreaksbr }}</p>
+      <time datetime="{{ message.envoye_le|date:'c' }}">{{ message.envoye_le|date:"H:i" }}</time>
+    </li>
+  {% endfor %}
+</ol>

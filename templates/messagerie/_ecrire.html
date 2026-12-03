@@ -1,0 +1,9 @@
+{# La zone de saisie, en bas de la conversation. Entrée envoie, Maj + Entrée va à la ligne. #}
+<form class="composer" method="post">
+  {% csrf_token %}
+  {{ formulaire.non_field_errors }}
+  <label class="visuellement-cache" for="{{ formulaire.texte.id_for_label }}">Votre message</label>
+  {{ formulaire.texte }}
+  <button type="submit">Envoyer</button>
+  {{ formulaire.texte.errors }}
+</form>

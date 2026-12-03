@@ -1,0 +1,200 @@
+/* Messagerie : une conversation comme dans une application de discussion — en-tête, fil de
+   bulles, zone de saisie en bas. Chargée par les pages de la messagerie seulement.
+   Les sélecteurs de la zone de saisie commencent par #contenu pour passer devant le style
+   général des formulaires. */
+
+#contenu:has(.messagerie) {
+  padding-bottom: 0;
+}
+
+.messagerie {
+  display: flex;
+  max-width: 56rem;
+  margin: 0 auto;
+  /* La page entière moins l'en-tête et la barre du bas : seul le fil défile. */
+  height: calc(100dvh - var(--hauteur-barre-mobile) - 9rem);
+  min-height: 26rem;
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+/* Avatar : les initiales dans un rond. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+  font-size: var(--taille-petite);
+  font-weight: 700;
+}
+
+/* Conversation ouverte : en-tête, fil, zone de saisie. */
+.messagerie-panneau {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panneau-entete {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.panneau-entete h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panneau-retour {
+  padding: 0.25rem 0.5rem;
+  color: var(--texte);
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.fil {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--fond-page);
+  list-style: none;
+}
+
+.fil--vide {
+  justify-content: center;
+  max-width: none;
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+.fil-jour {
+  align-self: center;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--fond);
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+  font-weight: 600;
+}
+
+/* Les bulles : reçues à gauche en blanc, envoyées à droite en bordeaux. */
+.bulle {
+  align-self: flex-start;
+  max-width: min(36rem, 80%);
+  padding: 0.5rem 0.75rem 0.375rem;
+  border: 1px solid var(--bordure);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: var(--fond);
+}
+
+.bulle p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bulle time {
+  display: block;
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+  text-align: right;
+}
+
+.bulle--envoyee {
+  align-self: flex-end;
+  border-color: var(--bordeaux);
+  border-radius: 1rem 1rem 0.25rem;
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+}
+
+.bulle--envoyee time {
+  color: rgb(255 255 255 / 75%);
+}
+
+/* Zone de saisie, collée en bas. */
+#contenu .composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  max-width: none;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+  border-radius: 0;
+  background: var(--fond);
+  box-shadow: none;
+}
+
+#contenu .composer textarea {
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  max-height: 10rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 1.25rem;
+  font: inherit;
+  resize: none;
+}
+
+#contenu .composer button {
+  width: auto;
+  padding: 0.625rem 1.125rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+  cursor: pointer;
+  transform: none;
+}
+
+#contenu .composer button:hover {
+  background: var(--bordeaux-survol);
+}
+
+#contenu .composer .errorlist {
+  flex-basis: 100%;
+  order: -1;
+  margin: 0;
+  padding: 0;
+  color: var(--erreur);
+  font-size: var(--taille-petite);
+  list-style: none;
+}
+
+@media (min-width: 64rem) {
+  .messagerie {
+    height: calc(100dvh - 13rem);
+  }
+
+  .fil {
+    padding: 1.25rem 1.5rem;
+  }
+}
