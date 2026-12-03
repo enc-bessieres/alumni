@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -220,22 +221,22 @@ class EvenementVuesTests(TestCase):
         )
         lointain = Evenement.objects.create(
             titre="Événement lointain",
-            slug="evenement-lointain",
             date_debut=maintenant + timedelta(days=10),
-            lieu="Lyon",
+            slug="evenement-lointain",
+            lieu="Paris",
             publie=True,
         )
         passe_recent = Evenement.objects.create(
             titre="Événement passé récent",
             slug="evenement-passe-recent",
-            date_debut=maintenant - timedelta(days=1),
+            date_debut=maintenant - timedelta(days=2),
             lieu="Paris",
             publie=True,
         )
         passe_ancien = Evenement.objects.create(
             titre="Événement passé ancien",
             slug="evenement-passe-ancien",
-            date_debut=maintenant - timedelta(days=12),
+            date_debut=maintenant - timedelta(days=10),
             lieu="Paris",
             publie=True,
         )
@@ -390,7 +391,7 @@ class EvenementInscriptionTests(TestCase):
         self.client.force_login(self.membre_valide)
         reponse_detail = self.client.get(self.url_detail)
         self.assertContains(reponse_detail, "Cet événement est complet.")
-        self.assertNotContains(reponse_detail, "Je m&#x27;inscris")
+        self.assertNotContains(reponse_detail, "Je m'inscris")
 
         reponse_htmx = self.client.post(
             self.url_inscription,
@@ -419,3 +420,19 @@ class EvenementInscriptionTests(TestCase):
             reponse_htmx, "Cet événement a déjà commencé, les inscriptions sont closes."
         )
         self.assertEqual(Inscription.objects.count(), 0)
+
+    def test_inscription_en_double_ne_cree_qu_une_inscription(self):
+        self.client.force_login(self.membre_valide)
+        self.client.post(self.url_inscription)
+        self.assertEqual(
+            Inscription.objects.filter(
+                evenement=self.evenement,
+                membre=self.membre_valide,
+            ).count(),
+            1,
+        )
+        with self.assertRaises(IntegrityError):
+            Inscription.objects.create(
+                evenement=self.evenement,
+                membre=self.membre_valide,
+            )
