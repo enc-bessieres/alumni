@@ -81,7 +81,9 @@ class InscriptionTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, [EMAIL])
         # Tant que l'adresse n'est pas vérifiée, personne n'est connecté.
         self.assertNotIn("_auth_user_id", self.client.session)
-        self.assertRedirects(self.client.get(ANNUAIRE), f"{CONNEXION}?next={ANNUAIRE}")
+        self.assertRedirects(
+            self.client.get(ANNUAIRE), f"{reverse('membres:connexion')}?next={ANNUAIRE}"
+        )
 
     def test_le_lien_de_verification_connecte_le_membre_sans_ouvrir_l_annuaire(self):
         self.inscrire()

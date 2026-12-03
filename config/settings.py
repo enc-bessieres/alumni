@@ -107,7 +107,9 @@ DATABASES = {
 AUTH_USER_MODEL = "membres.Membre"
 
 # --- Connexion avec django-allauth -----------------------------------------------------------
-LOGIN_URL = "account_login"
+# La connexion commence par l'adresse e-mail seule, puis le mot de passe ou, pour un compte
+# importé de Datalumni, un lien reçu par e-mail (#85, membres/connexion.py).
+LOGIN_URL = "membres:connexion"
 LOGIN_REDIRECT_URL = "accueil:index"
 # ModelBackend : le back-office de Django ; celui d'allauth : la connexion par e-mail du site.
 AUTHENTICATION_BACKENDS = [
@@ -135,6 +137,8 @@ ACCOUNT_RATE_LIMITS = {"signup": "5/m/ip,20/h/ip"}
 # connexion (#85) qui la vérifie, avec le mot de passe.
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_ADAPTER = "membres.adapter.AdaptateurCompte"
+# La page du mot de passe, avec l'adresse saisie à l'étape 1 déjà remplie (#85).
+ACCOUNT_FORMS = {"login": "membres.connexion.FormulaireConnexion"}
 # Mot de passe oublié : aucun e-mail n'est envoyé à une adresse qui n'est pas celle d'un membre.
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 # Le lien reçu par e-mail est valable une heure (Django le garde 3 jours par défaut).

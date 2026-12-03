@@ -40,7 +40,7 @@ class AccesValidationTests(TestCase):
         reponse = self.client.get(VALIDATION)
 
         self.assertEqual(reponse.status_code, 302)
-        self.assertIn("/compte/login/", reponse["Location"])
+        self.assertIn("/connexion/", reponse["Location"])
 
     def test_un_membre_sans_le_droit_recoit_une_403(self):
         self.client.force_login(creer("Ines", "Membre"))

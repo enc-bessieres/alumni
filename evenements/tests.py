@@ -159,7 +159,7 @@ class EvenementVuesTests(TestCase):
             with self.subTest(url=url):
                 reponse = self.client.get(url)
                 self.assertEqual(reponse.status_code, 302)
-                self.assertIn("/compte/login/", reponse["Location"])
+                self.assertIn("/connexion/", reponse["Location"])
 
     def test_membre_non_valide_recoit_403(self):
         maintenant = timezone.now()
