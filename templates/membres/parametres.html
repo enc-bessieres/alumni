@@ -1,26 +1,106 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Paramètres — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/parametres.css' %}">
   <h1>Paramètres</h1>
+  <p class="parametres-intro">Votre compte, ce que les autres membres voient de vous, et vos accès.</p>
 
-  <form class="parametres" method="post" action="{% url 'membres:parametres' %}" novalidate>
-    {% csrf_token %}
-    <fieldset>
-      <legend>Annuaire</legend>
-      {% include "membres/_champ.html" with champ=formulaire.visible_dans_annuaire %}
-    </fieldset>
-    <fieldset>
-      <legend>Ma fiche</legend>
-      {% include "membres/_champ.html" with champ=formulaire.email_visible %}
-      {% include "membres/_champ.html" with champ=formulaire.linkedin %}
-    </fieldset>
-    <p><button type="submit">Enregistrer</button></p>
-  </form>
+  <div class="parametres-page">
+    <nav class="parametres-menu" aria-label="Rubriques des paramètres">
+      <ul>
+        <li><a href="#compte">Mon compte</a></li>
+        <li><a href="#visibilite">Visibilité</a></li>
+        <li><a href="#securite">Sécurité</a></li>
+        <li><a href="#mentorat">Mentorat</a></li>
+        <li><a href="#donnees">Mes données</a></li>
+      </ul>
+    </nav>
 
-  <p>
-    <a href="{% url 'membres:fiche' user.pk %}">Voir ma fiche</a> ·
-    <a href="{% url 'membres:annuaire' %}">Voir l'annuaire</a>
-  </p>
+    <div class="parametres-rubriques">
+      <section id="compte" class="rubrique" aria-labelledby="titre-compte">
+        <h2 id="titre-compte">Mon compte</h2>
+        <div class="compte-identite">
+          <span class="compte-avatar" aria-hidden="true">{{ user.prenom|first|upper }}{{ user.nom|first|upper }}</span>
+          <div>
+            <p class="compte-nom">{% if user.civilite %}{{ user.get_civilite_display }} {% endif %}{{ user.prenom }} {{ user.nom }}</p>
+            <p class="compte-detail">{{ user.get_categorie_display }} · membre depuis {{ user.cree_le|date:"F Y" }}</p>
+          </div>
+          <span class="badge badge--{{ user.statut_inscription }}">Inscription {{ user.get_statut_inscription_display|lower }}</span>
+        </div>
+        <dl class="compte-infos">
+          <div><dt>Adresse e-mail</dt><dd>{{ user.email }}</dd></div>
+          {% if user.nom_de_naissance %}<div><dt>Nom de naissance</dt><dd>{{ user.nom_de_naissance }}</dd></div>{% endif %}
+          <div>
+            <dt>Diplômes</dt>
+            <dd>
+              {% for formation in user.formations.all %}
+                {{ formation.diplome }}, promo {{ formation.promo }}{% if not forloop.last %}<br>{% endif %}
+              {% empty %}
+                Aucun diplôme renseigné.
+              {% endfor %}
+            </dd>
+          </div>
+        </dl>
+        <p class="rubrique-actions"><a class="bouton bouton--secondaire" href="{% url 'membres:fiche' user.pk %}">Voir ma fiche</a></p>
+      </section>
+
+      <section id="visibilite" class="rubrique" aria-labelledby="titre-visibilite">
+        <h2 id="titre-visibilite">Visibilité</h2>
+        <p class="rubrique-aide">Ce que les membres validés voient de vous dans l'annuaire et sur votre fiche.</p>
+        <form class="parametres" method="post" action="{% url 'membres:parametres' %}" novalidate>
+          {% csrf_token %}
+          <fieldset>
+            <legend>Annuaire</legend>
+            {% include "membres/_champ.html" with champ=formulaire.visible_dans_annuaire %}
+          </fieldset>
+          <fieldset>
+            <legend>Ma fiche</legend>
+            {% include "membres/_champ.html" with champ=formulaire.email_visible %}
+            {% include "membres/_champ.html" with champ=formulaire.linkedin %}
+          </fieldset>
+          <p><button type="submit">Enregistrer</button></p>
+        </form>
+      </section>
+
+      <section id="securite" class="rubrique" aria-labelledby="titre-securite">
+        <h2 id="titre-securite">Sécurité</h2>
+        <ul class="reglages">
+          <li>
+            <div><p class="reglage-titre">Mot de passe</p><p class="reglage-aide">Changez-le régulièrement, et ne le réutilisez pas ailleurs.</p></div>
+            <a class="bouton bouton--secondaire" href="{% url 'account_change_password' %}">Modifier</a>
+          </li>
+          <li>
+            <div><p class="reglage-titre">Adresse e-mail de connexion</p><p class="reglage-aide">{{ user.email }}</p></div>
+            <a class="bouton bouton--secondaire" href="{% url 'account_email' %}">Gérer</a>
+          </li>
+        </ul>
+      </section>
+
+      <section id="mentorat" class="rubrique" aria-labelledby="titre-mentorat">
+        <h2 id="titre-mentorat">Mentorat</h2>
+        <ul class="reglages">
+          <li>
+            <div>
+              <p class="reglage-titre">Ma participation</p>
+              <p class="reglage-aide">{% if user.profil_mentorat %}{{ user.profil_mentorat.get_role_display }}{% if user.profil_mentorat.sujets.all %} : {{ user.profil_mentorat.sujets.all|join:", " }}{% endif %}{% else %}Vous ne participez pas au mentorat.{% endif %}</p>
+            </div>
+            <a class="bouton bouton--secondaire" href="{% url 'mentorat:mes_preferences' %}">Modifier</a>
+          </li>
+        </ul>
+      </section>
+
+
+      <section id="donnees" class="rubrique" aria-labelledby="titre-donnees">
+        <h2 id="titre-donnees">Mes données</h2>
+        <p class="rubrique-aide">
+          Vous pouvez demander une copie de vos données ou la suppression de votre compte (RGPD).
+          À COMPLÉTER : adresse de contact de l'ENC pour ces demandes.
+        </p>
+        <p class="rubrique-actions"><a href="{% url 'pages_libres:detail' 'confidentialite' %}">Lire la politique de confidentialité</a></p>
+      </section>
+    </div>
+  </div>
 {% endblock %}
