@@ -54,6 +54,13 @@ class ChiffresClesTests(TestCase):
 
         self.assertEqual(self.chiffres()["membres"], 1)
 
+    def test_une_formation_sans_promo_n_ajoute_pas_de_promo(self):
+        # Import Datalumni (#84) : une formation peut ne pas avoir de promo.
+        Formation.objects.create(
+            membre=creer_membre("a@exemple.test"), diplome=Diplome.objects.first()
+        )
+        self.assertEqual(self.chiffres()["promos"], 0)
+
     def test_une_promo_n_est_comptee_qu_une_fois(self):
         diplome = Diplome.objects.first()
         site = Site.objects.first()

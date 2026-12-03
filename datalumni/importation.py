@@ -8,6 +8,9 @@ doublon, il remet à jour ce que l'export contient.
 Datalumni ne fournit pas les mots de passe : chaque compte est créé sans mot de passe
 utilisable, et le membre définit le sien par un lien reçu par e-mail (#85).
 
+Les colonnes `degree`, `campus` et `promotion_year` deviennent les formations du membre
+(diplôme, site, promo), rattachées aux référentiels par leur nom.
+
 Le résumé liste les cas à traiter à la main, par identifiant Datalumni seulement (jamais de
 nom ni d'e-mail : ce sont des données réelles). Rien n'est fusionné automatiquement.
 """
@@ -23,6 +26,7 @@ from django.db import transaction
 
 from datalumni.export_factice import COLONNES
 from membres.models import Membre
+from referentiels.models import Diplome, Formation, Site
 
 # Sépare deux valeurs dans `category`, `campus` et `degree` seulement : certains secteurs
 # contiennent eux-mêmes « / » (« Conseil / Audit »).
@@ -44,6 +48,7 @@ CIVILITES = {
     "Non renseigné": "",
     "": "",
 }
+PROMO_MIN, PROMO_MAX = 1950, 2100  # les bornes du champ Formation.promo
 
 
 class FormatInattendu(Exception):
@@ -58,6 +63,7 @@ class CompteIgnore(Exception):
 class Resume:
     crees: int = 0
     mis_a_jour: int = 0
+    formations: int = 0
     # Comptes dont le titulaire est déjà venu sur le nouveau site : une relance n'y touche pas.
     deja_venus: int = 0
     # (identifiant Datalumni, raison) : comptes non importés.
@@ -117,8 +123,54 @@ def champs_du_membre(ligne):
         # Toujours True chez Datalumni ; une case vide suit la même règle.
         "visible_dans_annuaire": ligne["visibility_directory"] != "False",
         "last_login": moment(ligne["last_login"]),
+        # Activé chez Datalumni (1233 comptes) : visible dans l'annuaire dès l'import. Jamais
+        # activé (4905) : hors de l'annuaire jusqu'à sa première connexion ici (#85, accord sur
+        # #84). Un membre déjà venu sur le nouveau site n'est jamais touché par une relance.
+        "compte_active": ligne["account_status"] == "True",
     }
     return champs, a_regarder
+
+
+def formations_du_compte(ligne, diplomes, sites):
+    """
+    Les formations d'une ligne, [(diplôme, site, promo)], et la liste des cas à regarder.
+    `diplomes` et `sites` : {nom en minuscules : objet du référentiel}.
+
+    Règles proposées à M. Robert sur #84 :
+    - plusieurs diplômes pour une seule année : l'année va au dernier cité, les autres n'ont
+      pas de promo ;
+    - deux sites, ou aucun : site vide (on ne sait pas lequel va avec quel diplôme) ;
+    - un nom inconnu des référentiels est signalé, jamais créé.
+    """
+    a_regarder = []
+    noms_sites = ligne["campus"].split(SEPARATEUR) if ligne["campus"] else []
+    site = None
+    if len(noms_sites) > 1:
+        a_regarder.append("deux sites : site laissé vide")
+    elif noms_sites:
+        site = sites.get(noms_sites[0].casefold())
+        if site is None:
+            a_regarder.append(f"site inconnu : {noms_sites[0]}")
+
+    noms = ligne["degree"].split(SEPARATEUR) if ligne["degree"] else []
+    promo = int(ligne["promotion_year"]) if ligne["promotion_year"] else None
+    if promo is not None and not PROMO_MIN <= promo <= PROMO_MAX:
+        a_regarder.append(f"promo hors de {PROMO_MIN}-{PROMO_MAX} : {promo}")
+        promo = None
+    if promo is not None and not noms:
+        a_regarder.append("promo sans diplôme")
+    if len(noms) > 1:
+        a_regarder.append("plusieurs diplômes : l'année va au dernier cité")
+
+    formations = []
+    for rang, nom in enumerate(noms):
+        diplome = diplomes.get(nom.casefold())
+        if diplome is None:
+            a_regarder.append(f"diplôme inconnu : {nom}")
+            continue
+        dernier = rang == len(noms) - 1
+        formations.append((diplome, site, promo if dernier else None))
+    return formations, a_regarder
 
 
 def cle_du_nom(ligne):
@@ -145,6 +197,15 @@ def importer(lignes):
     par_legacy_id = {str(m.legacy_id): m for m in Membre.objects.exclude(legacy_id=None)}
     proprietaire = {e.lower(): str(i) for e, i in Membre.objects.values_list("email", "legacy_id")}
     adresses = {a.user_id: a for a in EmailAddress.objects.filter(primary=True)}
+    diplomes = {d.nom.casefold(): d for d in Diplome.objects.all()}
+    sites = {s.nom.casefold(): s for s in Site.objects.all()}
+    # Les formations déjà en base des comptes importés : {(membre, diplôme) : formation}.
+    existantes = {
+        (f.membre_id, f.diplome_id): f
+        for f in Formation.objects.filter(membre__legacy_id__isnull=False)
+    }
+    # Écrites en une fois à la fin : quelques requêtes au lieu d'une ou deux par formation.
+    a_creer, a_modifier = {}, []
 
     for ligne in lignes:
         identifiant = ligne["user_id"]
@@ -195,5 +256,22 @@ def importer(lignes):
             adresse.email, adresse.verified = membre.email, False
             adresse.save()
 
+        formations, a_regarder = formations_du_compte(ligne, diplomes, sites)
+        for raison in a_regarder:
+            resume.a_verifier[raison].append(identifiant)
+        for diplome, site, promo in formations:
+            cle = (membre.pk, diplome.pk)
+            formation = existantes.get(cle)
+            if formation is None:
+                # Un diplôme ne compte qu'une fois par membre, même cité deux fois sur la ligne.
+                a_creer[cle] = Formation(membre=membre, diplome=diplome, site=site, promo=promo)
+            elif (formation.site, formation.promo) != (site, promo):
+                # Relance : seulement les formations qui ont changé chez Datalumni.
+                formation.site, formation.promo = site, promo
+                a_modifier.append(formation)
+        resume.formations += len(formations)
+
+    Formation.objects.bulk_create(a_creer.values(), batch_size=1000)
+    Formation.objects.bulk_update(a_modifier, ["site", "promo"], batch_size=1000)
     reperer_homonymes(lignes, resume)
     return resume

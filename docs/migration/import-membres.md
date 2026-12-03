@@ -26,17 +26,35 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 | `email` | `email`, et l'adresse de django-allauth | En minuscules. Adresse **non vérifiée** : elle le sera quand le membre définira son mot de passe par le lien reçu (#85) |
 | — | Mot de passe | **Aucun mot de passe utilisable** : Datalumni ne les fournit pas |
 | — | `statut_inscription` | « Validée » : un compte activé chez Datalumni est considéré comme validé |
-| `first_name`, `last_name`, `birth_name` | `prenom`, `nom`, `nom_de_naissance` | **Gardés tels quels**, majuscules comprises (à confirmer par M. Robert) |
+| `first_name`, `last_name`, `birth_name` | `prenom`, `nom`, `nom_de_naissance` | **Gardés tels quels**, majuscules comprises (accord de M. Robert sur #84) |
 | `civility` | `civilite` | `Mme.` et `Madame` → madame ; `M.` et `Monsieur` → monsieur ; `Non renseigné` → vide |
-| `category` | `categorie` | Deux catégories : **la première est gardée** (à confirmer par M. Robert) |
+| `category` | `categorie` | Deux catégories : **la première est gardée** (accord de M. Robert sur #84) |
 | `visibility_directory` | `visible_dans_annuaire` | Toujours `True` chez Datalumni ; une case vide aussi |
 | `import_date`, sinon `account_activation_date` | `cree_le` | |
 | `last_login` | `last_login` | |
+| `account_status` | `compte_active` | `True` : visible dans l'annuaire dès l'import. `False` (jamais activé chez Datalumni) : **hors de l'annuaire** jusqu'à ce que le membre définisse son mot de passe (#85) |
+| `degree`, `campus`, `promotion_year` | `Formation` (diplôme, site, promo) | Voir « Diplômes et promos » ci-dessous |
 
 **Pas encore importés :**
-- `account_status` : il attend le champ `compte_active` (PR d'Alex) ;
-- `campus`, `degree`, `promotion_year` : prochaine PR (diplômes et promos) ;
 - `location`, `phone`, poste actuel, secteur, préférences, mentorat : ils attendent les champs du profil.
+
+## Diplômes et promos
+
+Chaque diplôme de la colonne `degree` devient une **formation** du membre (diplôme, site, promo). Les règles ont été proposées à M. Robert sur #84 :
+
+| Cas (volumes de l'export réel) | Ce que fait l'import |
+|---|---|
+| Un diplôme, un site, une année | Une formation complète : « BTS SIO, promo 2017 — ENC Bessières » |
+| Plusieurs diplômes pour une seule année (`BTS CG / DCG`, 121 comptes) | Une formation par diplôme ; **l'année va au dernier cité**, les autres restent sans promo. Signalé dans le rapport |
+| Deux sites (52 comptes) | **Site vide** : on ne sait pas lequel va avec quel diplôme. Signalé |
+| Pas de site (1160 comptes) | Site vide, sans signalement : c'est normal chez Datalumni |
+| Pas de diplôme (437 comptes) | Pas de formation : surtout des recruteurs et des enseignants |
+| Diplôme ou site inconnu du référentiel | **Signalé, jamais créé** : le nom est comparé sans tenir compte des majuscules |
+| Une année sans diplôme, ou hors de 1950-2100 | Signalé ; l'année n'est pas reprise |
+
+Le site et la promo d'une formation sont donc **facultatifs** (migration `referentiels` 0006). L'annuaire, la fiche du membre, la page d'accueil et le back-office n'affichent ni promo ni site vides.
+
+Une relance met à jour la promo et le site sans doublon : un diplôme ne compte qu'une fois par membre. Une formation retirée chez Datalumni n'est pas supprimée ici.
 
 ## Lire le rapport
 
@@ -48,4 +66,5 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 | Adresse déjà utilisée par un autre compte | **Ignoré** : on ne touche pas au compte existant | Trancher à la main : rattacher le compte à Datalumni, ou laisser la personne choisir |
 | Sans catégorie, sans prénom ou sans nom | Importé, à vérifier | Compléter dans le back-office |
 | Plusieurs catégories | Importé avec la première, à vérifier | Corriger dans le back-office si besoin |
+| Plusieurs diplômes, deux sites, diplôme ou site inconnu, promo sans diplôme | Importé, à vérifier | Compléter ou corriger la formation dans le back-office |
 | Homonymes (même prénom et même nom, sans tenir compte des accents ni des majuscules) | Importés tous les deux | **Ne jamais fusionner sans preuve** : ce sont souvent deux personnes |

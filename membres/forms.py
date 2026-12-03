@@ -28,7 +28,13 @@ class FiltresAnnuaire(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Seulement les promos qui existent, de la plus récente à la plus ancienne.
-        promos = Formation.objects.order_by("-promo").values_list("promo", flat=True).distinct()
+        # Une formation importée peut ne pas avoir de promo (#84) : pas d'option vide en double.
+        promos = (
+            Formation.objects.exclude(promo=None)
+            .order_by("-promo")
+            .values_list("promo", flat=True)
+            .distinct()
+        )
         self.fields["promo"].choices = [("", "Toutes")] + [(p, p) for p in promos]
 
 
