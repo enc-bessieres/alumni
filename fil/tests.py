@@ -9,7 +9,6 @@ from django.utils import timezone
 
 from blog.models import Article
 from evenements.models import Evenement
-
 from moderation.models import MotInterdit
 
 from .models import Post
