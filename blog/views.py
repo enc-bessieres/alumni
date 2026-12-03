@@ -108,7 +108,7 @@ def modifier_commentaire(request, pk):
 @require_POST
 @reserve_aux_membres_valides
 def supprimer_commentaire(request, pk):
-    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user)
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user, retire=False)
     article = commentaire.article
     commentaire.delete()
     messages.success(request, "Votre commentaire est supprimé.")

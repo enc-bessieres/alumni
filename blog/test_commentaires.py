@@ -113,6 +113,15 @@ class CommentaireTests(TestCase):
         self.assertEqual(reponse.status_code, 404)
         self.assertTrue(Commentaire.objects.exists())
 
+    def test_on_ne_peut_pas_supprimer_un_commentaire_retire(self):
+        commentaire = Commentaire.objects.create(
+            article=self.article, auteur=self.membre, texte="Retiré", retire=True
+        )
+        self.client.force_login(self.membre)
+        reponse = self.client.post(reverse("blog:supprimer_commentaire", args=[commentaire.pk]))
+        self.assertEqual(reponse.status_code, 404)
+        self.assertTrue(Commentaire.objects.exists())
+
 
 class CommentaireAdminTests(TestCase):
     @classmethod
