@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block titre %}Post de {{ post.auteur.prenom }} {{ post.auteur.nom }} — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<p><a href="{% url 'fil:fil' %}">Retour au fil</a></p>
+
+<h1>Post de {{ post.auteur.prenom }} {{ post.auteur.nom }}</h1>
+<p><small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
+  {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+<p>{{ post.texte|linebreaksbr }}</p>
+
+<section aria-labelledby="titre-commentaires">
+  <h2 id="titre-commentaires">{{ commentaires|length }} commentaire{{ commentaires|length|pluralize }}</h2>
+  {% for commentaire in commentaires %}
+  <article>
+    <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
+      <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}</small>
+      {% if commentaire.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+    <p>{{ commentaire.texte|linebreaksbr }}</p>
+    {% if commentaire.auteur == user %}
+    <a href="{% url 'fil:modifier_commentaire' commentaire.pk %}">Modifier</a>
+    <form method="post" action="{% url 'fil:supprimer_commentaire' commentaire.pk %}">
+      {% csrf_token %}
+      <button type="submit">Supprimer</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <form method="post" action="{% url 'fil:commenter' post.pk %}">
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <button type="submit">Commenter</button>
+  </form>
+</section>
+{% endblock %}
