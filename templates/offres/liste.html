@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block titre %}Emplois & stages – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Emplois &amp; stages</h1>
+
+  {% for offre in page %}
+    <article class="offre">
+      <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
+      <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
+      <p>{{ offre.type_de_contrat }}{% if offre.secteur %} · {{ offre.secteur }}{% endif %}</p>
+    </article>
+  {% empty %}
+    <p>Aucune offre pour le moment.</p>
+  {% endfor %}
+
+  {% if page.has_other_pages %}
+    <nav aria-label="Pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Page précédente</a>{% endif %}
+      <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Page suivante</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

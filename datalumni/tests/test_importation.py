@@ -96,18 +96,26 @@ class ImportTests(TestCase):
         obtenues = [Membre.objects.get(email=f"{i}@exemple.test").civilite for i in range(5)]
         self.assertEqual(obtenues, ["madame", "madame", "monsieur", "monsieur", ""])
 
-    def test_deux_categories_la_premiere_est_gardee(self):
-        importer([ligne(category="Enseignant / Équipe administrative")])
+    def test_deux_categories_la_premiere_est_gardee_et_signalee(self):
+        donnees = ligne(category="Enseignant / Équipe administrative")
+
+        resume = importer([donnees])
 
         self.assertEqual(Membre.objects.get().categorie, Membre.Categorie.ENSEIGNANT)
+        self.assertEqual(
+            resume.a_verifier,
+            {"plusieurs catégories : la première est gardée": [donnees["user_id"]]},
+        )
 
-    def test_sans_categorie_ou_sans_nom_le_compte_est_importe(self):
+    def test_sans_categorie_ou_sans_nom_le_compte_est_importe_et_signale(self):
         sans_categorie = ligne(category="")
         sans_nom = ligne(first_name="", last_name="", email="sans.nom@exemple.test")
 
         resume = importer([sans_categorie, sans_nom])
 
-        self.assertEqual((resume.crees, resume.ignores), (2, []))
+        self.assertEqual(resume.crees, 2)
+        self.assertEqual(resume.a_verifier["sans catégorie"], [sans_categorie["user_id"]])
+        self.assertEqual(resume.a_verifier["sans prénom ou sans nom"], [sans_nom["user_id"]])
 
     def test_une_categorie_inconnue_est_ignoree(self):
         resume = importer([ligne(category="Parent d'élève")])
@@ -136,6 +144,16 @@ class ImportTests(TestCase):
         self.assertEqual(Membre.objects.get().legacy_id, uuid.UUID(premiere["user_id"]))
         self.assertEqual(resume.ignores[0][0], seconde["user_id"])
 
+    def test_les_homonymes_sont_signales_et_pas_fusionnes(self):
+        une = ligne()
+        autre = ligne(first_name="Ines", last_name="Martin ", email="autre@exemple.test")
+        differente = ligne(first_name="Hugo", email="hugo@exemple.test")
+
+        resume = importer([une, autre, differente])
+
+        self.assertEqual(resume.homonymes, [[une["user_id"], autre["user_id"]]])
+        self.assertEqual(Membre.objects.count(), 3)
+
     def test_tout_ou_rien(self):
         abimee = ligne(email="autre@exemple.test")
         del abimee["category"]  # un fichier abîmé : l'erreur doit tout annuler
@@ -152,8 +170,12 @@ class ImportTests(TestCase):
         resume = importer(lignes)
 
         self.assertEqual((resume.crees, resume.ignores), (6138, []))
-        visibles = sum(1 for donnees in lignes if donnees["visibility_directory"] != "False")
-        self.assertEqual(Membre.objects.filter(visible_dans_annuaire=True).count(), visibles)
+        self.assertEqual(len(resume.a_verifier["sans catégorie"]), 5)
+        self.assertEqual(
+            len(resume.a_verifier["plusieurs catégories : la première est gardée"]), 12
+        )
+        self.assertEqual(len(resume.a_verifier["sans prénom ou sans nom"]), 4)
+        self.assertEqual(len(resume.homonymes), 128)
         self.assertFalse(Membre.objects.filter(password__startswith="pbkdf2").exists())
 
 
@@ -173,16 +195,25 @@ class LectureEtCommandeTests(TestCase):
             with self.assertRaises(FormatInattendu):
                 lire_csv(autre)
 
-    def test_la_commande_affiche_le_resume_sans_donnee_personnelle(self):
-        sans_email = ligne(email="")
+    def test_la_commande_affiche_le_rapport_sans_donnee_personnelle(self):
+        sans_email, deux = (
+            ligne(email=""),
+            ligne(category="Alumni / Recruteur", email="b@exemple.test"),
+        )
         with tempfile.TemporaryDirectory() as dossier:
-            chemin = self.ecrire(dossier, [ligne(), sans_email])
+            chemin = self.ecrire(dossier, [ligne(), sans_email, deux])
             sortie = StringIO()
             call_command("importer_datalumni", str(chemin), stdout=sortie)
 
         texte = sortie.getvalue()
-        self.assertIn("1 membres créés, 0 mis à jour, 1 ignorés", texte)
-        self.assertIn(f"ignoré {sans_email['user_id']} : pas d'adresse e-mail", texte)
+        self.assertIn("2 membres créés, 0 mis à jour, 1 ignorés", texte)
+        self.assertIn(
+            f"pas d'adresse e-mail (elle est obligatoire) (1) :\n  {sans_email['user_id']}",
+            texte,
+        )
+        self.assertIn(
+            f"plusieurs catégories : la première est gardée (1) :\n  {deux['user_id']}", texte
+        )
         self.assertNotIn("MARTIN", texte)  # ni nom ni e-mail dans le terminal
         self.assertNotIn("exemple.test", texte)
 
@@ -207,3 +238,12 @@ class LectureEtCommandeTests(TestCase):
             autre.write_text("nom\nMartin\n", encoding="utf-8")
             with self.assertRaises(CommandError):
                 call_command("importer_datalumni", str(autre))
+
+    def test_un_identifiant_du_rapport_se_retrouve_dans_l_administration(self):
+        donnees = ligne()
+        importer([donnees])
+        self.client.force_login(Membre.objects.create_superuser("admin@exemple.test", "x"))
+
+        trouve = self.client.get("/admin/membres/membre/", {"q": donnees["user_id"]})
+
+        self.assertEqual([m.email for m in trouve.context["cl"].result_list], [donnees["email"]])

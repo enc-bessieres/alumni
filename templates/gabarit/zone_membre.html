@@ -1,14 +1,23 @@
+{% load messagerie %}
 {% if user.is_authenticated %}
+  {% conversations_non_lues user as nb_non_lues %}
   <details class="zone-membre">
     <summary>
       {# À COMPLÉTER : la photo du profil, quand le domaine « comptes » l'aura (#9). #}
       <span class="initiales" aria-hidden="true">{{ initiales }}</span>
       <span>{{ user.get_short_name|default:user.get_username }}</span>
+      {% if nb_non_lues %}
+        <span class="pastille">{{ nb_non_lues }}<span class="visuellement-cache"> conversation{{ nb_non_lues|pluralize }} non lue{{ nb_non_lues|pluralize }}</span></span>
+      {% endif %}
     </summary>
     <ul>
       <li><a href="{% url 'gabarit:profil' %}">Profil</a></li>
       <li><a href="{% url 'membres:parametres' %}">Paramètres</a></li>
-      <li><a href="{% url 'messagerie:liste' %}">Messages</a></li>
+      <li>
+        <a href="{% url 'messagerie:liste' %}">
+          Messages{% if nb_non_lues %} <span class="pastille">{{ nb_non_lues }}</span>{% endif %}
+        </a>
+      </li>
       {% if url_deconnexion %}
         <li>
           <form method="post" action="{{ url_deconnexion }}">
