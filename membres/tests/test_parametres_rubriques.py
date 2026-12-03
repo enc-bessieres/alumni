@@ -1,0 +1,30 @@
+"""La page des paramètres en rubriques (#144). Membres inventés (règle 1)."""
+
+from django.test import TestCase
+from django.urls import reverse
+
+from membres.models import Membre
+
+PARAMETRES = reverse("membres:parametres")
+
+
+class RubriquesDesParametresTests(TestCase):
+    def setUp(self):
+        self.membre = Membre.objects.create_user(
+            "lea.martin@exemple.test",
+            "motdepasse-de-test",
+            prenom="Léa",
+            nom="Martin",
+            categorie=Membre.Categorie.ALUMNI,
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        self.client.force_login(self.membre)
+
+    def test_la_page_montre_le_compte_et_mene_aux_reglages(self):
+        reponse = self.client.get(PARAMETRES)
+
+        self.assertContains(reponse, "lea.martin@exemple.test")
+        self.assertContains(reponse, "Inscription validée")
+        for adresse in ("account_change_password", "account_email", "mentorat:mes_preferences"):
+            with self.subTest(adresse=adresse):
+                self.assertContains(reponse, reverse(adresse))
