@@ -32,7 +32,7 @@
   {% elif element.type == "article" %}
     {% with article=element.objet %}
       <article>
-        <p><small>Article · {{ article.publie_le|date:"j F Y" }}</small></p>
+        <p><small>Article · {{ element.date|date:"j F Y" }}</small></p>
         <h2><a href="{{ article.get_absolute_url }}">{{ article.titre }}</a></h2>
         {% if article.resume %}<p>{{ article.resume }}</p>{% endif %}
       </article>

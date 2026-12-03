@@ -211,3 +211,9 @@ class FilMelangeTests(TestCase):
         self.assertContains(reponse, "Événement publié")
         self.assertNotContains(reponse, "Article en brouillon")
         self.assertNotContains(reponse, "Événement caché")
+
+    def test_un_article_sans_date_de_publication_ne_casse_pas_le_fil(self):
+        Article.objects.filter(slug="article-publie").update(publie_le=None)
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("fil:fil"))
+        self.assertContains(reponse, "Article publié")

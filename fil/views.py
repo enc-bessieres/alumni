@@ -18,7 +18,10 @@ def elements_du_fil():
     evenements = Evenement.objects.filter(publie=True)
     elements = (
         [{"type": "post", "date": post.cree_le, "objet": post} for post in posts]
-        + [{"type": "article", "date": article.publie_le, "objet": article} for article in articles]
+        + [
+            {"type": "article", "date": article.publie_le or article.cree_le, "objet": article}
+            for article in articles
+        ]
         + [
             {"type": "evenement", "date": evenement.cree_le, "objet": evenement}
             for evenement in evenements
