@@ -24,6 +24,7 @@ class PostAdmin(admin.ModelAdmin):
     def extrait(self, post):
         return Truncator(post.texte).chars(60)
 
+
 @admin.action(description="Retirer les commentaires sélectionnés")
 def retirer_commentaires(modeladmin, request, queryset):
     for commentaire in queryset:
