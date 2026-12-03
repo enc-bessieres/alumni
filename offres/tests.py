@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from referentiels.models import TypeDeContrat
 
@@ -91,4 +94,14 @@ class OffreVuesTests(TestCase):
     def test_une_offre_en_attente_renvoie_404(self):
         self.client.force_login(self.membre)
         reponse = self.client.get(reverse("offres:detail", args=[self.en_attente.pk]))
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_une_offre_dont_la_date_limite_est_passee_disparait(self):
+        Offre.objects.filter(pk=self.publiee.pk).update(
+            date_limite=timezone.localdate() - timedelta(days=1)
+        )
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("offres:liste"))
+        self.assertNotContains(reponse, "Offre publiée")
+        reponse = self.client.get(reverse("offres:detail", args=[self.publiee.pk]))
         self.assertEqual(reponse.status_code, 404)
