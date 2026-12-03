@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titre %}Solliciter {{ profil.membre.prenom }} {{ profil.membre.nom }} — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <p><a href="{% url 'mentorat:liste' %}">← Mentorat</a></p>
+  <h1>Solliciter {{ profil.membre.prenom }} {{ profil.membre.nom }}</h1>
+
+  {% if profil.sujets.all %}
+    <p>Sujets : {{ profil.sujets.all|join:", " }}</p>
+  {% endif %}
+
+  <p>
+    Votre message lui est transmis ; il accepte ou refuse votre demande.
+    <a href="{% url 'pages_libres:detail' 'charte-du-mentorat' %}">Lire la charte du mentorat</a>
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <p><button type="submit">Envoyer ma demande</button></p>
+  </form>
+{% endblock %}
