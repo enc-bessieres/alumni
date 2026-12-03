@@ -22,11 +22,15 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from accueil.fausses_donnees import NOMBRE_PAR_DEFAUT, generer_membres
-from referentiels.models import Diplome, Formation, Site
+from accueil.fausses_offres import generer_offres
+from offres.models import Offre
+from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
 
 # Les adresses que fabrique fausses_donnees.py, et seulement elles : « admin@exemple.test »
 # n'a pas de numéro, il n'est donc jamais effacé.
 FAUSSES_ADRESSES = r"^[a-z0-9]+\.[a-z0-9]+\.[0-9]+@exemple\.test$"
+# Les fausses offres : leur adresse de contact est en @exemple.test, et rien d'autre.
+FAUSSES_OFFRES = r"@exemple\.test$"
 
 
 class Command(BaseCommand):
@@ -53,6 +57,9 @@ class Command(BaseCommand):
         Membre = get_user_model()  # notre modèle Membre (AUTH_USER_MODEL)
         # On les reconnaît à leur adresse seulement : la même adresse est recréée juste après,
         # donc un faux compte oublié ici ferait échouer la création (e-mail déjà pris).
+        fausses_offres = Offre.objects.filter(email_contact__regex=FAUSSES_OFFRES)
+        offres_supprimees = fausses_offres.count()
+        fausses_offres.delete()
         faux = Membre.objects.filter(email__regex=FAUSSES_ADRESSES)
         supprimes = faux.count()
         faux.delete()  # leurs formations et leurs adresses partent avec eux (CASCADE)
@@ -88,10 +95,26 @@ class Command(BaseCommand):
                 EmailAddress(user=membre, email=membre.email, verified=True, primary=True)
             )
         EmailAddress.objects.bulk_create(adresses)  # une seule requête pour toutes les adresses
-
+        # Les fausses offres : vrais types de contrat et secteurs, auteurs parmi les faux membres.
+        contrats = {c.nom: c for c in TypeDeContrat.objects.all()}
+        secteurs = list(Secteur.objects.all())
+        auteurs = list(Membre.objects.filter(email__regex=FAUSSES_ADRESSES)[:5])
+        nouvelles_offres = []
+        for i, donnees in enumerate(generer_offres()):
+            numero = donnees.pop("secteur_numero")
+            nouvelles_offres.append(
+                Offre(
+                    type_de_contrat=contrats[donnees.pop("type_de_contrat")],
+                    secteur=secteurs[numero % len(secteurs)] if secteurs else None,
+                    auteur=auteurs[i % len(auteurs)] if auteurs and i % 2 == 0 else None,
+                    **donnees,
+                )
+            )
+        Offre.objects.bulk_create(nouvelles_offres)
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
+                f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )
