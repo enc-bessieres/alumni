@@ -51,7 +51,9 @@ GROUPES = {
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
-        # Fil d'actualité (#110) : posts des membres.
+        # Fil d'actualité (#110, #142) : posts des membres et leurs commentaires.
+        "fil.view_commentaire",
+        "fil.change_commentaire",
         "fil.view_post",
         "fil.change_post",
         # Membres : les comptes, la validation des inscriptions et les droits.
