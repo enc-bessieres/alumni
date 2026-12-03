@@ -105,3 +105,73 @@ class OffreVuesTests(TestCase):
         self.assertNotContains(reponse, "Offre publiée")
         reponse = self.client.get(reverse("offres:detail", args=[self.publiee.pk]))
         self.assertEqual(reponse.status_code, 404)
+
+
+class OffreFiltresTests(TestCase):
+    def setUp(self):
+        Membre = get_user_model()
+        self.membre = Membre.objects.create_user(
+            email="filtres@example.org",
+            password="mot-de-passe-de-test",
+            prenom="Test",
+            nom="Filtres",
+            categorie=Membre.Categorie.ALUMNI,
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        self.cdi = TypeDeContrat.objects.create(nom="CDI de test")
+        self.alternance = TypeDeContrat.objects.create(nom="Alternance de test")
+        self.client.force_login(self.membre)
+
+    def creer(self, titre, contrat, lieu, **champs):
+        return Offre.objects.create(
+            titre=titre,
+            organisation=champs.pop("organisation", "Entreprise de test"),
+            type_de_contrat=contrat,
+            lieu=lieu,
+            description="<p>Description</p>",
+            email_contact="contact@example.org",
+            statut=champs.pop("statut", Offre.Statut.PUBLIEE),
+            **champs,
+        )
+
+    def liste(self, **parametres):
+        return self.client.get(reverse("offres:liste"), parametres)
+
+    def test_developpeur_trouve_developpeur_web(self):
+        self.creer("Développeur web", self.cdi, "Paris")
+        self.creer("Comptable", self.cdi, "Paris")
+        reponse = self.liste(q="developpeur")
+        self.assertContains(reponse, "Développeur web")
+        self.assertNotContains(reponse, "Comptable")
+
+    def test_le_mot_cle_cherche_aussi_dans_l_organisation(self):
+        self.creer("Poste A", self.cdi, "Paris", organisation="Atelier Numérique")
+        self.creer("Poste B", self.cdi, "Paris", organisation="Autre société")
+        reponse = self.liste(q="atelier numerique")
+        self.assertContains(reponse, "Poste A")
+        self.assertNotContains(reponse, "Poste B")
+
+    def test_type_de_contrat_et_lieu_se_combinent(self):
+        self.creer("Alternance à Paris", self.alternance, "Paris")
+        self.creer("Alternance à Lyon", self.alternance, "Lyon")
+        self.creer("CDI à Paris", self.cdi, "Paris")
+        reponse = self.liste(contrat=self.alternance.pk, lieu="paris")
+        self.assertContains(reponse, "Alternance à Paris")
+        self.assertNotContains(reponse, "Alternance à Lyon")
+        self.assertNotContains(reponse, "CDI à Paris")
+
+    def test_une_valeur_invalide_ne_provoque_pas_d_erreur(self):
+        self.creer("Offre visible", self.cdi, "Paris")
+        reponse = self.liste(contrat="abc", q="x" * 300, page="zzz")
+        self.assertEqual(reponse.status_code, 200)
+
+    def test_une_offre_non_publiee_n_apparait_jamais(self):
+        self.creer("Développeur caché", self.cdi, "Paris", statut=Offre.Statut.EN_ATTENTE)
+        reponse = self.liste(q="developpeur")
+        self.assertNotContains(reponse, "Développeur caché")
+
+    def test_htmx_renvoie_seulement_la_liste(self):
+        self.creer("Offre HTMX", self.cdi, "Paris")
+        reponse = self.client.get(reverse("offres:liste"), headers={"HX-Request": "true"})
+        self.assertContains(reponse, "Offre HTMX")
+        self.assertNotContains(reponse, "<h1>")
