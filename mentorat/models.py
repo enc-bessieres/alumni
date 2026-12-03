@@ -8,9 +8,11 @@ les sujets et le nombre maximum de mentorés ne sont pas dans l'export.
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import F, Q
 
 # À confirmer avec l'ENC : combien de mentorés un mentor peut-il suivre en même temps ?
 NB_MAX_MENTORES = 10
+LONGUEUR_MAX_DEMANDE = 1000
 
 
 class Sujet(models.Model):
@@ -69,3 +71,53 @@ class ProfilMentorat(models.Model):
     def accompagne(self):
         """Vrai pour un mentor, y compris un membre à la fois mentor et mentoré."""
         return self.role in (self.Role.MENTOR, self.Role.LES_DEUX)
+
+
+class Relation(models.Model):
+    """
+    Un membre sollicite un mentor, qui accepte ou refuse.
+    """
+
+    class Statut(models.TextChoices):
+        EN_ATTENTE = "en_attente", "En attente"
+        ACCEPTEE = "acceptee", "Acceptée"
+        REFUSEE = "refusee", "Refusée"
+
+    EN_COURS = (Statut.EN_ATTENTE, Statut.ACCEPTEE)
+
+    # Une relation disparaît avec le compte de l'un ou de l'autre (suppression RGPD).
+    mentor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="relations_comme_mentor",
+        verbose_name="mentor",
+    )
+    mentore = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="relations_comme_mentore",
+        verbose_name="mentoré",
+    )
+    message = models.TextField("message", max_length=LONGUEUR_MAX_DEMANDE)
+    statut = models.CharField(
+        "statut", max_length=20, choices=Statut.choices, default=Statut.EN_ATTENTE
+    )
+    demandee_le = models.DateTimeField("demandée le", auto_now_add=True)
+    repondue_le = models.DateTimeField("répondue le", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "relation de mentorat"
+        verbose_name_plural = "relations de mentorat"
+        ordering = ["-demandee_le", "-pk"]
+        constraints = [
+            # Une seule demande en attente ou relation en cours entre deux mêmes membres.
+            models.UniqueConstraint(
+                fields=["mentor", "mentore"],
+                condition=Q(statut__in=["en_attente", "acceptee"]),
+                name="une_seule_relation_en_cours",
+            ),
+            models.CheckConstraint(condition=~Q(mentor=F("mentore")), name="pas_son_propre_mentor"),
+        ]
+
+    def __str__(self):
+        return f"{self.mentore} → {self.mentor} ({self.get_statut_display()})"
