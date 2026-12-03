@@ -7,8 +7,8 @@ from blog.models import Article
 from evenements.models import Evenement
 from membres.droits import reserve_aux_membres_valides
 
-from .forms import PostForm
-from .models import Post
+from .forms import CommentaireForm, PostForm
+from .models import Commentaire, Post
 
 
 def elements_du_fil():
@@ -46,6 +46,17 @@ def fil(request):
     return render(request, "fil/fil.html", {"formulaire": formulaire, "page": page})
 
 
+@reserve_aux_membres_valides
+def detail(request, pk):
+    post = get_object_or_404(Post.objects.select_related("auteur"), pk=pk, retire=False)
+    commentaires = post.commentaires.filter(retire=False).select_related("auteur")
+    return render(
+        request,
+        "fil/detail.html",
+        {"post": post, "commentaires": commentaires, "formulaire": CommentaireForm()},
+    )
+
+
 @require_POST
 @reserve_aux_membres_valides
 def supprimer(request, pk):
@@ -67,3 +78,47 @@ def modifier(request, pk):
     else:
         formulaire = PostForm(instance=post)
     return render(request, "fil/modifier.html", {"formulaire": formulaire})
+
+
+@require_POST
+@reserve_aux_membres_valides
+def commenter(request, pk):
+    post = get_object_or_404(Post, pk=pk, retire=False)
+    formulaire = CommentaireForm(request.POST)
+    if formulaire.is_valid():
+        commentaire = formulaire.save(commit=False)
+        commentaire.post = post
+        commentaire.auteur = request.user
+        commentaire.save()
+        messages.success(request, "Votre commentaire est publié.")
+    else:
+        messages.error(request, formulaire.errors["texte"][0])
+    return redirect("fil:detail", pk=post.pk)
+
+
+@reserve_aux_membres_valides
+def modifier_commentaire(request, pk):
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user, retire=False)
+    if request.method == "POST":
+        formulaire = CommentaireForm(request.POST, instance=commentaire)
+        if formulaire.is_valid():
+            formulaire.save()
+            messages.success(request, "Votre commentaire est modifié.")
+            return redirect("fil:detail", pk=commentaire.post.pk)
+    else:
+        formulaire = CommentaireForm(instance=commentaire)
+    return render(
+        request,
+        "fil/modifier_commentaire.html",
+        {"formulaire": formulaire, "commentaire": commentaire},
+    )
+
+
+@require_POST
+@reserve_aux_membres_valides
+def supprimer_commentaire(request, pk):
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user)
+    post_pk = commentaire.post.pk
+    commentaire.delete()
+    messages.success(request, "Votre commentaire est supprimé.")
+    return redirect("fil:detail", pk=post_pk)
