@@ -633,8 +633,9 @@ summary::-webkit-details-marker {
 }
 
 /* Formulaires des pages (connexion, mot de passe, préférences…) : une carte blanche, un champ
-   sous l'autre. Les filtres de l'annuaire gardent leur propre mise en page, sur une ligne. */
-.contenu form:not(.filtres) {
+   sous l'autre. Les filtres de l'annuaire gardent leur propre mise en page, sur une ligne, et
+   un formulaire d'un seul bouton (J'aime, Supprimer…) reste un simple bouton, sans carte. */
+.contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea) {
   max-width: 32rem;
   padding: 1.5rem;
   border: 1px solid var(--bordure);
@@ -716,7 +717,7 @@ summary::-webkit-details-marker {
   font-weight: 500;
 }
 
-/* Une option à choisir (rôle, sujets…) : une ligne cliquable, entourée quand elle est cochée. */
+/* Une option à choisir (rôle, sujets…) : une ligne cliquable, entourée une fois cochée. */
 .contenu form:not(.filtres) label:has(> input:is([type="checkbox"], [type="radio"])) {
   display: flex;
   align-items: center;
@@ -772,11 +773,16 @@ summary::-webkit-details-marker {
   border-color: var(--erreur);
 }
 
-/* Le bouton d'envoi prend toute la largeur sur téléphone. */
-.contenu form:not(.filtres) button[type="submit"] {
-  width: 100%;
+.contenu form:not(.filtres) button {
   border: 0;
   cursor: pointer;
+}
+
+/* Le bouton d'envoi d'une carte prend toute la largeur sur téléphone. */
+.contenu
+  form:not(.filtres):has(input:not([type="hidden"]), select, textarea)
+  button[type="submit"] {
+  width: 100%;
 }
 
 .contenu form button:disabled {
@@ -986,11 +992,13 @@ summary::-webkit-details-marker {
     padding: 2.5rem 2.25rem;
   }
 
-  .contenu form:not(.filtres) {
+  .contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea) {
     padding: 2rem;
   }
 
-  .contenu form:not(.filtres) button[type="submit"] {
+  .contenu
+    form:not(.filtres):has(input:not([type="hidden"]), select, textarea)
+    button[type="submit"] {
     width: auto;
   }
 
