@@ -65,7 +65,7 @@ def detail(request, pk):
 @require_POST
 @reserve_aux_membres_valides
 def supprimer(request, pk):
-    post = get_object_or_404(Post, pk=pk, auteur=request.user)
+    post = get_object_or_404(Post, pk=pk, auteur=request.user, retire=False)
     post.delete()
     messages.success(request, "Votre post est supprimé.")
     return redirect("fil:fil")
@@ -122,7 +122,7 @@ def modifier_commentaire(request, pk):
 @require_POST
 @reserve_aux_membres_valides
 def supprimer_commentaire(request, pk):
-    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user)
+    commentaire = get_object_or_404(Commentaire, pk=pk, auteur=request.user, retire=False)
     post_pk = commentaire.post.pk
     commentaire.delete()
     messages.success(request, "Votre commentaire est supprimé.")

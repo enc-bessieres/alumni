@@ -11,8 +11,7 @@
 <p>{{ post.texte|linebreaksbr }}</p>
 
 <section aria-labelledby="titre-commentaires">
-  <h2 id="titre-commentaires">{{ commentaires|length }} commentaire{{ commentaires|length|pluralize }}</h2>
-  {% for commentaire in commentaires %}
+  <h2 id="titre-commentaires">{{ commentaires|length }} commentaire{% if commentaires|length > 1 %}s{% endif %}</h2>  {% for commentaire in commentaires %}
   <article>
     <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
       <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}</small>
