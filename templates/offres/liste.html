@@ -5,21 +5,21 @@
 {% block contenu %}
   <h1>Emplois &amp; stages</h1>
 
-  {% for offre in page %}
-    <article class="offre">
-      <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
-      <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
-      <p>{{ offre.type_de_contrat }}{% if offre.secteur %} · {{ offre.secteur }}{% endif %}</p>
-    </article>
-  {% empty %}
-    <p>Aucune offre pour le moment.</p>
-  {% endfor %}
+  {# Sans JavaScript, c'est un formulaire GET ordinaire (bouton « Rechercher »). #}
+  {# Avec HTMX, la liste se met à jour pendant la saisie, et l'adresse suit les filtres. #}
+  <form class="filtres" method="get" action="{% url 'offres:liste' %}" role="search"
+        hx-get="{% url 'offres:liste' %}" hx-trigger="input delay:300ms, submit"
+        hx-target="#resultats" hx-push-url="true" hx-sync="this:replace">
+    {% for champ in formulaire %}
+      <p class="filtre filtre--{{ champ.name }}">
+        {{ champ.label_tag }}
+        {{ champ }}
+      </p>
+    {% endfor %}
+    <p><button type="submit">Rechercher</button></p>
+  </form>
 
-  {% if page.has_other_pages %}
-    <nav aria-label="Pagination">
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Page précédente</a>{% endif %}
-      <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Page suivante</a>{% endif %}
-    </nav>
-  {% endif %}
+  <div id="resultats">
+    {% include "offres/_resultats.html" %}
+  </div>
 {% endblock %}

@@ -1,0 +1,30 @@
+{# La liste des offres : incluse dans la page, ou renvoyée seule à HTMX. #}
+<p class="nombre-de-resultats" aria-live="polite">
+  {% with total=page.paginator.count %}{{ total }} offre{{ total|pluralize }}{% endwith %}
+</p>
+
+{% for offre in page.object_list %}
+  <article class="offre">
+    <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
+    <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
+    <p>{{ offre.type_de_contrat }}{% if offre.secteur %} · {{ offre.secteur }}{% endif %}</p>
+  </article>
+{% empty %}
+  <p>Aucune offre ne correspond à votre recherche.</p>
+{% endfor %}
+
+{% if page.has_other_pages %}
+  <nav class="pagination" aria-label="Pages des offres">
+    {% if page.has_previous %}
+      <a href="{{ lien_page }}{{ page.previous_page_number }}"
+         hx-get="{{ lien_page }}{{ page.previous_page_number }}"
+         hx-target="#resultats" hx-push-url="true">Page précédente</a>
+    {% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a href="{{ lien_page }}{{ page.next_page_number }}"
+         hx-get="{{ lien_page }}{{ page.next_page_number }}"
+         hx-target="#resultats" hx-push-url="true">Page suivante</a>
+    {% endif %}
+  </nav>
+{% endif %}
