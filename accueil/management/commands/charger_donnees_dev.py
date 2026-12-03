@@ -55,11 +55,13 @@ class Command(BaseCommand):
             raise CommandError("Commande réservée au développement (DJANGO_DEBUG=1 dans .env).")
 
         Membre = get_user_model()  # notre modèle Membre (AUTH_USER_MODEL)
-        # On les reconnaît à leur adresse seulement : la même adresse est recréée juste après,
-        # donc un faux compte oublié ici ferait échouer la création (e-mail déjà pris).
+
         fausses_offres = Offre.objects.filter(email_contact__regex=FAUSSES_OFFRES)
         offres_supprimees = fausses_offres.count()
         fausses_offres.delete()
+
+        # On les reconnaît à leur adresse seulement : la même adresse est recréée juste après,
+        # donc un faux compte oublié ici ferait échouer la création (e-mail déjà pris).
         faux = Membre.objects.filter(email__regex=FAUSSES_ADRESSES)
         supprimes = faux.count()
         faux.delete()  # leurs formations et leurs adresses partent avec eux (CASCADE)
@@ -95,6 +97,7 @@ class Command(BaseCommand):
                 EmailAddress(user=membre, email=membre.email, verified=True, primary=True)
             )
         EmailAddress.objects.bulk_create(adresses)  # une seule requête pour toutes les adresses
+
         # Les fausses offres : vrais types de contrat et secteurs, auteurs parmi les faux membres.
         contrats = {c.nom: c for c in TypeDeContrat.objects.all()}
         secteurs = list(Secteur.objects.all())
@@ -111,6 +114,7 @@ class Command(BaseCommand):
                 )
             )
         Offre.objects.bulk_create(nouvelles_offres)
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
