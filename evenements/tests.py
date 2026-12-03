@@ -1,10 +1,12 @@
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
+from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -330,7 +332,8 @@ class EvenementInscriptionTests(TestCase):
     def test_visiteur_anonyme_ou_non_valide_ne_peut_pas_sinscrire(self):
         reponse_anonyme = self.client.post(self.url_inscription)
         self.assertEqual(reponse_anonyme.status_code, 302)
-        self.assertIn("/compte/login/", reponse_anonyme["Location"])
+        # L'adresse de connexion vient des réglages : elle a changé avec #135 (/connexion/).
+        self.assertIn(resolve_url(settings.LOGIN_URL), reponse_anonyme["Location"])
 
         membre_attente = self.user_model.objects.create_user(
             email="attente@exemple.test",
