@@ -19,6 +19,7 @@
           <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
           {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
         <p>{{ post.texte|linebreaksbr }}</p>
+        <p><a href="{% url 'fil:detail' post.pk %}">{{ post.nb_commentaires }} commentaire{% if post.nb_commentaires > 1 %}s{% endif %}</a></p>
         {% if post.auteur == user %}
           <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
           <form method="post" action="{% url 'fil:supprimer' post.pk %}">

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block titre %}Modifier mon commentaire — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>Modifier mon commentaire</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ formulaire.as_div }}
+  <button type="submit">Enregistrer</button>
+  <a href="{% url 'fil:detail' commentaire.post.pk %}">Annuler</a>
+</form>
+{% endblock %}
