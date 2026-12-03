@@ -11,22 +11,43 @@
   <button type="submit">Publier</button>
 </form>
 
-{% for post in page %}
-  <article>
-    <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
-      <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
-      {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
-    <p>{{ post.texte|linebreaksbr }}</p>
-    {% if post.auteur == user %}
-      <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
-      <form method="post" action="{% url 'fil:supprimer' post.pk %}">
-        {% csrf_token %}
-        <button type="submit">Supprimer</button>
-      </form>
-    {% endif %}
-  </article>
+{% for element in page %}
+  {% if element.type == "post" %}
+    {% with post=element.objet %}
+      <article>
+        <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
+          <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
+          {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+        <p>{{ post.texte|linebreaksbr }}</p>
+        {% if post.auteur == user %}
+          <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
+          <form method="post" action="{% url 'fil:supprimer' post.pk %}">
+            {% csrf_token %}
+            <button type="submit">Supprimer</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endwith %}
+
+  {% elif element.type == "article" %}
+    {% with article=element.objet %}
+      <article>
+        <p><small>Article · {{ element.date|date:"j F Y" }}</small></p>
+        <h2><a href="{{ article.get_absolute_url }}">{{ article.titre }}</a></h2>
+        {% if article.resume %}<p>{{ article.resume }}</p>{% endif %}
+      </article>
+    {% endwith %}
+
+  {% elif element.type == "evenement" %}
+    {% with evenement=element.objet %}
+      <article>
+        <p><small>Événement · le {{ evenement.date_debut|date:"j F Y à H:i" }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</small></p>
+        <h2><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></h2>
+      </article>
+    {% endwith %}
+  {% endif %}
 {% empty %}
-  <p>Aucun post pour l'instant. Soyez le premier à écrire !</p>
+  <p>Rien dans le fil pour l'instant. Soyez le premier à écrire !</p>
 {% endfor %}
 
 {% if page.has_other_pages %}
