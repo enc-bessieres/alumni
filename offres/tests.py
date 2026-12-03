@@ -47,3 +47,48 @@ class OffreAdminTests(TestCase):
         self.client.force_login(membre)
         reponse = self.client.get(reverse("admin:offres_offre_add"))
         self.assertEqual(reponse.status_code, 403)
+
+
+class OffreVuesTests(TestCase):
+    def setUp(self):
+        Membre = get_user_model()
+        self.membre = Membre.objects.create_user(
+            email="membre@example.org",
+            password="mot-de-passe-de-test",
+            prenom="Test",
+            nom="Membre",
+            categorie=Membre.Categorie.ALUMNI,
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        contrat = TypeDeContrat.objects.create(nom="Contrat de test")
+        champs = dict(
+            organisation="Entreprise de test",
+            type_de_contrat=contrat,
+            lieu="Paris",
+            description="<p>Description</p>",
+            email_contact="contact@example.org",
+        )
+        self.publiee = Offre.objects.create(
+            titre="Offre publiée", statut=Offre.Statut.PUBLIEE, **champs
+        )
+        self.en_attente = Offre.objects.create(titre="Offre en attente", **champs)
+
+    def test_un_visiteur_est_renvoye_vers_la_connexion(self):
+        reponse = self.client.get(reverse("offres:liste"))
+        self.assertEqual(reponse.status_code, 302)
+
+    def test_la_liste_montre_seulement_les_offres_publiees(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("offres:liste"))
+        self.assertContains(reponse, "Offre publiée")
+        self.assertNotContains(reponse, "Offre en attente")
+
+    def test_la_page_d_une_offre_publiee_s_affiche(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("offres:detail", args=[self.publiee.pk]))
+        self.assertEqual(reponse.status_code, 200)
+
+    def test_une_offre_en_attente_renvoie_404(self):
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("offres:detail", args=[self.en_attente.pk]))
+        self.assertEqual(reponse.status_code, 404)

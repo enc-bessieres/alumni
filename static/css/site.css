@@ -1,13 +1,16 @@
 /* Feuille de style du site.
    Mobile d'abord : les règles de base visent le téléphone,
-   celles pour tablette et ordinateur sont dans les @media en fin de fichier. */
+   celles pour tablette et ordinateur sont dans les @media en fin de fichier.
+   Inspirée du clone du site alumni réalisé l'an dernier : en-tête blanc, menu en
+   majuscules, cartes blanches arrondies, boutons bordeaux. */
 
 /* Couleurs, typographie et mouvements : définis ici, une seule fois. */
 :root {
   /* Relevés sur le logo du site enc-bessieres.org ; à confirmer avec la charte graphique. */
   --bordeaux: #55001f;
+  --bordeaux-survol: #750030;
   --bordeaux-fonce: #370028;
-  --bordeaux-clair: #f5e6ea;
+  --bordeaux-clair: #f7e9ed;
   --orange-enc: #f39200;
 
   --succes: #1e7b34;
@@ -15,24 +18,28 @@
   --erreur: #b3261e;
   --erreur-clair: #fdecea;
 
-  --texte: #1d2433;
-  --texte-doux: #5b6272;
+  --texte: #1f2430;
+  --texte-doux: #5f6573;
   --fond: #ffffff;
-  --sur-bordeaux: #ffffff;
-  --bordure: #e2e4ea;
+  --fond-page: #f7f6f7;
+  --bordure: #e8e4e6;
   --bordure-forte: #cfc6ca;
+  --sur-bordeaux: #ffffff;
   --ombre-carte: 0 1px 2px rgb(31 36 48 / 6%);
+  --ombre-bouton: 0 4px 12px -4px rgb(85 0 31 / 45%);
   --ombre: 0 18px 40px -12px rgb(55 0 40 / 28%);
 
   --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --taille-texte: 1rem;
   --taille-petite: 0.875rem;
   --taille-menu: 0.8125rem;
-  --taille-mini: 0.8rem;
-  --interligne: 1.5;
+  --taille-mini: 0.75rem;
+  --interligne: 1.6;
+  --largeur-lecture: 46rem;
   --largeur-site: 80rem;
 
-  --rayon: 0.5rem;
+  --rayon: 0.75rem;
+  --rayon-grand: 1.5rem;
   --hauteur-barre-mobile: 3.75rem;
   --duree: 200ms;
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
@@ -42,7 +49,17 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
+  /* Le pied de page reste en bas de l'écran, même quand la page est courte. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   /* Laisse la place à la barre du bas sur mobile, et à la barre d'accueil de l'iPhone. */
   padding-bottom: calc(var(--hauteur-barre-mobile) + env(safe-area-inset-bottom));
@@ -50,18 +67,44 @@ body {
   font-size: var(--taille-texte);
   line-height: var(--interligne);
   color: var(--texte);
-  background: var(--fond);
+  background: var(--fond-page);
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  line-height: 1.2;
-  color: var(--bordeaux-fonce);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0.25rem 0 1rem;
+  color: var(--bordeaux);
+  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 2.75rem);
+  font-weight: 900;
+}
+
+h2 {
+  margin: 2rem 0 0.75rem;
+  color: var(--texte);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+p {
+  max-width: var(--largeur-lecture);
 }
 
 a {
   color: var(--bordeaux);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
 /* Contour visible pour la navigation au clavier. */
@@ -108,16 +151,38 @@ summary::-webkit-details-marker {
   top: 1rem;
 }
 
-/* « Se connecter » : un bouton bordeaux, lisible sur l'en-tête blanc. */
+/* Bouton principal : bordeaux, arrondi, en majuscules. Il se soulève au survol. */
+.bouton,
 .se-connecter {
-  padding: 0.5rem 0.875rem;
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
   border-radius: var(--rayon);
   background: var(--bordeaux);
   color: var(--sur-bordeaux);
-  font-weight: 600;
+  font-size: var(--taille-mini);
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-decoration: none;
-  /* Ne jamais couper « Se connecter » sur deux lignes, même sur un petit écran. */
+  text-transform: uppercase;
+  box-shadow: var(--ombre-bouton);
+  /* Ne jamais couper un bouton sur deux lignes, même sur un petit écran. */
   white-space: nowrap;
+  transition:
+    background-color var(--duree),
+    box-shadow var(--duree),
+    transform var(--duree) var(--courbe);
+}
+
+.bouton:hover,
+.se-connecter:hover {
+  background: var(--bordeaux-survol);
+  transform: translateY(-2px);
+  box-shadow: var(--ombre);
+}
+
+.bouton:active,
+.se-connecter:active {
+  transform: scale(0.96);
 }
 
 /* En-tête blanc : reste visible pendant le défilement. */
@@ -184,6 +249,11 @@ summary::-webkit-details-marker {
   letter-spacing: 0;
 }
 
+.se-connecter {
+  flex: none;
+  padding: 0.625rem 1rem;
+}
+
 /* Zone membre */
 .zone-membre {
   position: relative;
@@ -247,6 +317,35 @@ summary::-webkit-details-marker {
   cursor: pointer;
 }
 
+/* Messagerie : pastille des conversations non lues, conversations non lues en gras. */
+.pastille {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 1rem;
+  background: var(--erreur);
+  color: var(--sur-bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.conversations .non-lue a {
+  font-weight: 700;
+}
+
+/* Lu par les lecteurs d'écran, mais pas affiché. */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Menu principal en haut : caché sur mobile et tablette, où la barre du bas le remplace. */
 .menu-principal {
   display: none;
@@ -263,16 +362,42 @@ summary::-webkit-details-marker {
 
 /* Messages de Django (connexion réussie, déconnexion…) */
 .messages {
-  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
   padding: 0;
   list-style: none;
 }
 
 .messages li {
-  padding: 0.75rem 1rem;
+  max-width: var(--largeur-lecture);
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bordure);
   border-left: 4px solid var(--bordeaux);
   border-radius: var(--rayon);
-  background: var(--bordeaux-clair);
+  background: var(--fond);
+  color: var(--texte);
+  font-weight: 600;
+  box-shadow: var(--ombre-carte);
+}
+
+/* Page « Bientôt disponible » : une carte blanche et un bouton pour revenir à l'accueil. */
+.bientot {
+  max-width: var(--largeur-lecture);
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-grand);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.bientot h1 {
+  margin-top: 0;
+}
+
+.bientot p:first-of-type {
+  color: var(--texte-doux);
+  font-weight: 500;
 }
 
 /* Le niveau du message se voit : vert pour un succès, rouge pour une erreur.
@@ -285,6 +410,10 @@ summary::-webkit-details-marker {
 .messages .message--error {
   border-left-color: var(--erreur);
   background: var(--erreur-clair);
+}
+
+.bientot .bouton {
+  margin-top: 0.5rem;
 }
 
 /* Texte riche des pages libres (éditeur de texte, issue #12).
@@ -341,12 +470,25 @@ summary::-webkit-details-marker {
   text-underline-offset: 0.15em;
 }
 
-/* Pied de page */
+/* Pied de page : blanc et centré. */
 .pied {
-  padding: 1rem;
+  padding: 2rem 1rem 1.5rem;
   border-top: 1px solid var(--bordure);
+  background: var(--fond);
   color: var(--texte-doux);
   font-size: var(--taille-petite);
+  text-align: center;
+}
+
+.pied > * {
+  max-width: 48rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.pied strong {
+  color: var(--texte);
+  font-weight: 800;
 }
 
 .sites {
@@ -354,10 +496,32 @@ summary::-webkit-details-marker {
   gap: 1rem;
 }
 
+.sites p {
+  margin: 0;
+}
+
+.liens-du-pied {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bordure);
+}
+
 .liens-du-pied ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.liens-du-pied a {
+  color: var(--texte-doux);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--duree);
+}
+
+.liens-du-pied a:hover {
+  color: var(--bordeaux);
 }
 
 /* Annuaire (membres) : filtres, puis une fiche par membre. */
@@ -389,15 +553,22 @@ summary::-webkit-details-marker {
 .filtres button {
   width: 100%;
   padding: 0.5rem;
-  border: 1px solid var(--bordure);
+  border: 1px solid var(--bordure-forte);
   border-radius: var(--rayon);
+  background: var(--fond);
   font: inherit;
 }
 
+/* Le bouton « Rechercher » a l'allure des autres boutons du site. */
 .filtres button {
   border-color: var(--bordeaux);
   color: var(--sur-bordeaux);
   background: var(--bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
 .nombre-de-resultats {
@@ -411,10 +582,13 @@ summary::-webkit-details-marker {
   list-style: none;
 }
 
+/* Une carte blanche par membre, comme les autres cartes du site. */
 .fiche {
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
 }
 
 .fiche p {
@@ -422,7 +596,8 @@ summary::-webkit-details-marker {
 }
 
 .fiche-nom {
-  font-weight: 700;
+  color: var(--bordeaux);
+  font-weight: 800;
 }
 
 .fiche-categorie,
@@ -490,7 +665,15 @@ summary::-webkit-details-marker {
   }
 
   .contenu {
-    padding: 2rem 1.5rem 3rem;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .bientot {
+    padding: 2.5rem 2.25rem;
+  }
+
+  .pied {
+    padding: 2.5rem 1.5rem 2rem;
   }
 
   .sites {

@@ -17,4 +17,6 @@ urlpatterns = [
     ),
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/commenter/", views.commenter, name="commenter"),
+    path("<slug:slug>/signaler/", views.signaler, name="signaler"),
+    path("<slug:slug>/aimer/", views.aimer, name="aimer"),
 ]

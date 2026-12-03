@@ -7,8 +7,9 @@
   {% if lignes %}
     <ul class="conversations">
       {% for conversation, autres in lignes %}
-        <li>
+        <li{% if conversation.non_lue %} class="non-lue"{% endif %}>
           <a href="{{ conversation.get_absolute_url }}">
+            {% if conversation.non_lue %}<span class="visuellement-cache">Non lue : </span>{% endif %}
             {% for membre in autres %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
           </a>
           <p>{{ conversation.dernier_message|truncatechars:80 }}</p>

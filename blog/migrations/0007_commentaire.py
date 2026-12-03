@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blog', '0003_article_image_article_texte_alternatif'),
+        ('blog', '0006_jaime'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -1,0 +1,26 @@
+{# La liste des mentors : incluse dans la page, ou renvoyée seule à HTMX. #}
+<p class="nombre-de-resultats" aria-live="polite">
+  {% with total=mentors|length %}{{ total }} mentor{{ total|pluralize }}{% endwith %}
+</p>
+
+{% if mentors %}
+  <ul class="annuaire">
+    {% for profil in mentors %}
+      <li class="fiche">
+        <p class="fiche-nom">
+          <a href="{% url 'membres:fiche' profil.membre.pk %}">{{ profil.membre.prenom }} {{ profil.membre.nom }}</a>
+        </p>
+        <p class="fiche-categorie">{{ profil.membre.get_categorie_display }}</p>
+        {% if profil.sujets.all %}
+          <p>Sujets : {{ profil.sujets.all|join:", " }}</p>
+        {% endif %}
+        <p>Peut accompagner {{ profil.nb_max_mentores }} membre{{ profil.nb_max_mentores|pluralize }}.</p>
+        {% if profil.membre != user %}
+          <p><a class="bouton" href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a></p>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Aucun mentor ne correspond pour le moment.</p>
+{% endif %}
