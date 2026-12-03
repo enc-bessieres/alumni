@@ -27,7 +27,6 @@
   --bordure-forte: #cfc6ca;
   --sur-bordeaux: #ffffff;
   --ombre-carte: 0 1px 2px rgb(31 36 48 / 6%);
-  --ombre-bouton: 0 4px 12px -4px rgb(85 0 31 / 45%);
   --ombre: 0 18px 40px -12px rgb(55 0 40 / 28%);
   /* Halo autour du champ en cours de saisie. */
   --anneau: 0 0 0 4px rgb(85 0 31 / 14%);
@@ -41,8 +40,8 @@
   --largeur-lecture: 46rem;
   --largeur-site: 80rem;
 
-  --rayon: 0.75rem;
-  --rayon-grand: 1.5rem;
+  --rayon: 0.5rem;
+  --rayon-grand: 0.75rem;
   --hauteur-barre-mobile: 4rem;
   --duree: 200ms;
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
@@ -77,16 +76,16 @@ body {
 h1,
 h2,
 h3 {
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 h1 {
   margin: 0.25rem 0 1rem;
   color: var(--bordeaux);
-  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 2.75rem);
-  font-weight: 900;
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
+  font-weight: 700;
 }
 
 h2 {
@@ -154,7 +153,7 @@ summary::-webkit-details-marker {
   top: 1rem;
 }
 
-/* Bouton principal : bordeaux, arrondi, en majuscules. Il se soulève au survol. */
+/* Bouton principal : bordeaux, sobre, en minuscules comme sur les sites des grandes écoles. */
 .bouton,
 .se-connecter,
 .contenu form:not(.filtres) button:not([type="button"]) {
@@ -163,32 +162,18 @@ summary::-webkit-details-marker {
   border-radius: var(--rayon);
   background: var(--bordeaux);
   color: var(--sur-bordeaux);
-  font-size: var(--taille-mini);
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--taille-petite);
+  font-weight: 600;
   text-decoration: none;
-  text-transform: uppercase;
-  box-shadow: var(--ombre-bouton);
   /* Ne jamais couper un bouton sur deux lignes, même sur un petit écran. */
   white-space: nowrap;
-  transition:
-    background-color var(--duree),
-    box-shadow var(--duree),
-    transform var(--duree) var(--courbe);
+  transition: background-color var(--duree);
 }
 
 .bouton:hover,
 .se-connecter:hover,
 .contenu form:not(.filtres) button:not([type="button"]):hover {
   background: var(--bordeaux-survol);
-  transform: translateY(-2px);
-  box-shadow: var(--ombre);
-}
-
-.bouton:active,
-.se-connecter:active,
-.contenu form:not(.filtres) button:not([type="button"]):active {
-  transform: scale(0.96);
 }
 
 /* En-tête blanc : reste visible pendant le défilement. */
@@ -227,15 +212,10 @@ summary::-webkit-details-marker {
   min-width: 0;
   color: var(--bordeaux);
   font-size: 1.125rem;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   text-decoration: none;
-  transition: transform var(--duree) var(--courbe);
-}
-
-.marque:active {
-  transform: scale(0.98);
 }
 
 /* Sur un petit écran, le nom passe sous le logo plutôt que d'être coupé en plusieurs lignes. */
@@ -273,9 +253,8 @@ summary::-webkit-details-marker {
   padding: 0.25rem 0.75rem 0.25rem 0.25rem;
   border-radius: var(--rayon);
   color: var(--texte);
-  font-size: var(--taille-menu);
-  font-weight: 900;
-  text-transform: uppercase;
+  font-size: var(--taille-petite);
+  font-weight: 600;
   white-space: nowrap;
   transition: background-color var(--duree);
 }
@@ -444,27 +423,14 @@ summary::-webkit-details-marker {
   padding: 1.75rem 1rem 3rem;
 }
 
-/* Arrivée de la page : le contenu monte en fondu, un bloc après l'autre. */
-.contenu > * {
-  animation: monter 550ms var(--courbe) both;
+/* Arrivée de la page : un fondu bref, sans mouvement. */
+.contenu {
+  animation: apparaitre 180ms ease-out both;
 }
 
-.contenu > :nth-child(2) {
-  animation-delay: 70ms;
-}
-
-.contenu > :nth-child(3) {
-  animation-delay: 140ms;
-}
-
-.contenu > :nth-child(n + 4) {
-  animation-delay: 210ms;
-}
-
-@keyframes monter {
+@keyframes apparaitre {
   from {
     opacity: 0;
-    transform: translateY(1.25rem);
   }
 }
 
@@ -830,10 +796,8 @@ summary::-webkit-details-marker {
   border-color: var(--bordeaux);
   color: var(--sur-bordeaux);
   background: var(--bordeaux);
-  font-size: var(--taille-mini);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--taille-petite);
+  font-weight: 600;
   cursor: pointer;
 }
 
