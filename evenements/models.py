@@ -48,3 +48,39 @@ class Evenement(models.Model):
             raise ValidationError(
                 {"date_fin": "La date de fin ne peut pas précéder la date de début."}
             )
+
+
+class Inscription(models.Model):
+    """Inscription d'un membre à un événement."""
+
+    evenement = models.ForeignKey(
+        Evenement,
+        on_delete=models.CASCADE,
+        related_name="inscriptions",
+        verbose_name="événement",
+    )
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="inscriptions_evenements",
+        verbose_name="membre",
+    )
+    inscrit_le = models.DateTimeField("inscrit le", auto_now_add=True)
+    visible_dans_liste = models.BooleanField(
+        "apparaître dans la liste des participants",
+        default=False,
+    )
+
+    class Meta:
+        ordering = ["-inscrit_le"]
+        verbose_name = "inscription"
+        verbose_name_plural = "inscriptions"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["evenement", "membre"],
+                name="unique_inscription_evenement_membre",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.membre} — {self.evenement}"
