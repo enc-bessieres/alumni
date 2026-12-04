@@ -107,3 +107,51 @@ class ParametresTests(TestCase):
 
         autre.refresh_from_db()
         self.assertTrue(autre.visible_dans_annuaire)
+
+
+class MembreEnAttenteTests(TestCase):
+    """Décision 0005, précisée le 1er décembre : Paramètres s'ouvre dès l'inscription."""
+
+    def setUp(self):
+        self.lea = creer(statut_inscription=Membre.StatutInscription.EN_ATTENTE)
+        self.client.force_login(self.lea)
+
+    def test_un_membre_en_attente_ouvre_ses_parametres(self):
+        self.assertContains(self.client.get(PARAMETRES), "Apparaître dans l&#x27;annuaire")
+
+    def test_un_membre_en_attente_enregistre_ses_choix(self):
+        reponse = self.client.post(
+            PARAMETRES,
+            {
+                "visible_dans_annuaire": "on",
+                "email_visible": "on",
+                "linkedin": "https://www.linkedin.com/in/lea-martin/",
+            },
+        )
+
+        self.assertRedirects(reponse, PARAMETRES)
+        self.lea.refresh_from_db()
+        self.assertTrue(self.lea.email_visible)
+        self.assertEqual(self.lea.linkedin, "https://www.linkedin.com/in/lea-martin/")
+
+    def test_l_annuaire_et_les_fiches_restent_fermes(self):
+        autre = creer(prenom="Inès", nom="Dupont")
+        for url in (ANNUAIRE, reverse("membres:fiche", args=[autre.pk])):
+            reponse = self.client.get(url)
+            self.assertEqual(reponse.status_code, 403)
+            self.assertContains(reponse, "en attente de validation", status_code=403)
+
+    def test_la_page_d_attente_mene_aux_parametres(self):
+        reponse = self.client.get(ANNUAIRE)
+        self.assertContains(reponse, f'href="{PARAMETRES}"', status_code=403)
+
+    def test_il_n_apparait_pas_dans_l_annuaire_pour_autant(self):
+        self.client.post(PARAMETRES, {"visible_dans_annuaire": "on"})
+        self.client.force_login(creer(prenom="Inès", nom="Dupont"))
+        self.assertNotContains(self.client.get(ANNUAIRE, {"q": "Martin"}), "Léa")
+
+    def test_un_compte_desactive_n_ouvre_pas_ses_parametres(self):
+        self.lea.is_active = False
+        self.lea.save()
+        # Un compte désactivé est déconnecté par Django : il repasse par la connexion.
+        self.assertEqual(self.client.get(PARAMETRES).status_code, 302)
