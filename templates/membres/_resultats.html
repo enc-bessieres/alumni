@@ -14,7 +14,8 @@
         {% if membre.formations.all %}
           <ul class="fiche-formations">
             {% for formation in membre.formations.all %}
-              <li>{{ formation.diplome }}, promo {{ formation.promo }} — {{ formation.site }}</li>
+              {# La promo et le site peuvent manquer pour un compte importé de Datalumni (#84). #}
+              <li>{{ formation.diplome }}{% if formation.promo %}, promo {{ formation.promo }}{% endif %}{% if formation.site %} — {{ formation.site }}{% endif %}</li>
             {% endfor %}
           </ul>
         {% endif %}

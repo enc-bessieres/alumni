@@ -93,6 +93,8 @@ class Formation(models.Model):
     """Le parcours d'un membre : un diplôme, sur un site, avec sa promo (année de sortie).
 
     Un membre peut avoir plusieurs diplômes, donc plusieurs formations, et donc plusieurs promos.
+    Le site et la promo peuvent manquer : chez Datalumni, 1160 comptes n'ont pas de site, et une
+    seule année est donnée pour plusieurs diplômes (#84, docs/migration/import-membres.md).
     """
 
     # CASCADE : si un membre supprime son compte, son parcours part avec lui (RGPD).
@@ -107,11 +109,18 @@ class Formation(models.Model):
         Diplome, on_delete=models.PROTECT, related_name="formations", verbose_name="diplôme"
     )
     site = models.ForeignKey(
-        Site, on_delete=models.PROTECT, related_name="formations", verbose_name="site"
+        Site,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="formations",
+        verbose_name="site",
     )
     promo = models.PositiveSmallIntegerField(
         "promo",
-        help_text="Année de sortie, par exemple 2024.",
+        null=True,
+        blank=True,
+        help_text="Année de sortie, par exemple 2024. Vide si elle n'est pas connue.",
         validators=[MinValueValidator(1950), MaxValueValidator(2100)],
     )
     # Même rôle que pour les référentiels : import Datalumni rejouable sans doublon.
@@ -122,7 +131,8 @@ class Formation(models.Model):
     class Meta:
         verbose_name = "formation"
         verbose_name_plural = "formations"
-        ordering = ["-promo", "diplome__nom"]
+        # Les promos inconnues en dernier (PostgreSQL les mettrait sinon en premier).
+        ordering = [models.F("promo").desc(nulls_last=True), "diplome__nom"]
         constraints = [
             # Un même diplôme ne compte qu'une fois dans le parcours d'un membre.
             models.UniqueConstraint(
@@ -131,4 +141,6 @@ class Formation(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.diplome} {self.promo} ({self.site})"
+        """« BTS SIO 2017 (ENC Bessières) », sans la promo ni le site quand ils manquent."""
+        texte = f"{self.diplome} {self.promo}" if self.promo else str(self.diplome)
+        return f"{texte} ({self.site})" if self.site else texte

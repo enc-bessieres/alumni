@@ -13,7 +13,8 @@ from referentiels.models import Diplome, Formation
 def index(request):
     """Page d'accueil du site."""
     chiffres = {
-        "promos": Formation.objects.values("promo").distinct().count(),
+        # Une formation importée peut ne pas avoir de promo (#84) : le vide n'est pas une promo.
+        "promos": Formation.objects.exclude(promo=None).values("promo").distinct().count(),
         "diplomes": Diplome.objects.count(),
         # Un compte importé jamais activé (#85) n'est pas encore un membre du réseau.
         "membres": Membre.objects.filter(

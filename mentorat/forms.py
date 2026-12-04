@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import ProfilMentorat, Sujet
+from .models import LONGUEUR_MAX_DEMANDE, ProfilMentorat, Sujet
 
 # Le choix vide permet de ne pas participer, ou d'arrêter : le profil est alors supprimé.
 CHOIX_DU_ROLE = [
@@ -56,4 +56,13 @@ class FiltreDesMentors(forms.Form):
 
     sujet = forms.ModelChoiceField(
         label="Sujet", required=False, queryset=Sujet.objects.all(), empty_label="Tous"
+    )
+
+
+class Sollicitation(forms.Form):
+    message = forms.CharField(
+        label="Votre message au mentor",
+        max_length=LONGUEUR_MAX_DEMANDE,
+        widget=forms.Textarea(attrs={"rows": 5}),
+        help_text="Présentez-vous et dites ce que vous attendez de ce mentorat.",
     )

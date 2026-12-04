@@ -99,6 +99,15 @@ class ContenuFicheTests(TestCase):
         self.assertContains(reponse, "Alumni")
         self.assertContains(reponse, "BTS SIO, promo 2020 — ENC Bessières")
 
+    def test_une_formation_sans_promo_ni_site_s_affiche_sans_vide(self):
+        # Import Datalumni (#84) : la promo et le site peuvent manquer.
+        Formation.objects.create(membre=self.lea, diplome=Diplome.objects.get(nom="DCG"))
+
+        reponse = self.client.get(fiche(self.lea))
+
+        self.assertContains(reponse, "<li>DCG</li>", html=True)
+        self.assertNotContains(reponse, "None")
+
     def test_l_e_mail_est_cache_par_defaut(self):
         reponse = self.client.get(fiche(self.lea))
 
