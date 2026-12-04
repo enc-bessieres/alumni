@@ -109,7 +109,7 @@ class ConnexionParAdresseTests(TestCase):
         for _ in range(5):  # « reset_password » d'allauth : 5 par minute pour une adresse
             self.continuer("ancien@exemple.test")
         reponse = self.continuer("ancien@exemple.test")
-        self.assertContains(reponse, "Trop de demandes pour cette adresse.")
+        self.assertContains(reponse, "Trop de demandes. Réessayez dans quelques minutes.")
         self.assertEqual(len(mail.outbox), 5)
 
     def test_un_membre_deja_connecte_va_a_l_accueil(self):

@@ -12,7 +12,23 @@
     <h1>Bienvenue !</h1>
     <p>Pour activer votre compte, définissez votre mot de passe. Nous venons de vous envoyer un lien à cette adresse.</p>
   {% endif %}
+  {% if renvoye %}
+    <ul class="messages" role="status">
+      <li class="message message--success">Un nouveau lien vient de partir.</li>
+    </ul>
+  {% endif %}
   <p><strong>{{ adresse }}</strong></p>
-  <p>Le lien est valable une heure. Pensez à regarder dans vos courriers indésirables.</p>
+  <p>Le lien est valable {{ duree }} minutes et ne sert qu'une fois. Pensez à regarder dans vos courriers indésirables.</p>
+
+  {# « Renvoyer le lien » refait l'étape 1 avec la même adresse : mêmes limites d'envoi. #}
+  <form method="post" action="{% url 'membres:connexion' %}">
+    {% csrf_token %}
+    <input type="hidden" name="email" value="{{ adresse }}">
+    <p>
+      Rien reçu au bout de quelques minutes ?
+      <button type="submit" name="renvoyer">Renvoyer le lien</button>
+    </p>
+  </form>
+
   <p><a href="{% url 'membres:connexion' %}">Revenir à la connexion</a></p>
 {% endblock %}

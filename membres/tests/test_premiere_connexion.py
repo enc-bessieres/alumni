@@ -7,6 +7,7 @@ import re
 from unittest import mock
 
 from allauth.account.models import EmailAddress
+from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
@@ -18,7 +19,9 @@ from .test_connexion_par_adresse import importer
 NOUVEAU = "un-nouveau-mot-de-passe-2026"
 
 
-class PremiereConnexionTests(TestCase):
+class OutilsLien:
+    """Demander le lien de la première connexion, puis définir le mot de passe."""
+
     def setUp(self):
         cache.clear()  # les limites d'envoi d'allauth comptent dans le cache
 
@@ -33,6 +36,8 @@ class PremiereConnexionTests(TestCase):
             {"new_password1": mot_de_passe, "new_password2": confirmation or mot_de_passe},
         )
 
+
+class PremiereConnexionTests(OutilsLien, TestCase):
     def test_l_e_mail_et_la_page_disent_modifier_pour_un_inscrit_chez_datalumni(self):
         importer("ancien@exemple.test", compte_active=True)
         lien = self.demander_lien("ancien@exemple.test")
@@ -144,3 +149,47 @@ class MotDePasseOublieTests(TestCase):
         self.assertTrue(membre.check_password(NOUVEAU))
         self.assertTrue(membre.compte_active)
         self.assertTrue(EmailAddress.objects.get(user=membre).verified)
+
+
+class ProtectionsTests(OutilsLien, TestCase):
+    """#85, partie 4 : renvoyer le lien, et les limites (docs/migration/export-reel.md)."""
+
+    def test_renvoyer_le_lien_en_envoie_un_nouveau(self):
+        importer("ancien@exemple.test", compte_active=True)
+        self.client.post("/connexion/", {"email": "ancien@exemple.test"})
+        reponse = self.client.post("/connexion/", {"email": "ancien@exemple.test", "renvoyer": ""})
+        self.assertContains(reponse, "Un nouveau lien vient de partir.")
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_la_page_propose_de_renvoyer_le_lien(self):
+        importer("ancien@exemple.test", compte_active=True)
+        reponse = self.client.post("/connexion/", {"email": "ancien@exemple.test"})
+        self.assertContains(reponse, 'name="renvoyer"')
+        self.assertContains(reponse, 'value="ancien@exemple.test"')
+        self.assertNotContains(reponse, "Un nouveau lien vient de partir.")
+
+    def test_un_lien_utilise_rend_les_autres_inutilisables(self):
+        importer("ancien@exemple.test", compte_active=True)
+        premier = self.demander_lien("ancien@exemple.test")
+        second = self.demander_lien("ancien@exemple.test")
+        self.definir(second)
+        self.client.logout()
+        self.assertContains(self.client.get(premier), "Ce lien n'est plus valable")
+
+    def test_l_etape_1_est_limitee_par_adresse_ip(self):
+        # « login » d'allauth : 30 par minute pour une IP, quelle que soit l'adresse tapée.
+        for i in range(30):
+            self.client.post("/connexion/", {"email": f"essai{i}@exemple.test"})
+        reponse = self.client.post("/connexion/", {"email": "encore@exemple.test"})
+        self.assertContains(reponse, "Trop de demandes. Réessayez dans quelques minutes.")
+
+    def test_les_envois_sont_plafonnes_par_heure_pour_une_adresse(self):
+        self.assertIn("/h/key", settings.ACCOUNT_RATE_LIMITS["reset_password"])
+        importer("ancien@exemple.test", compte_active=True)
+        limites = {"reset_password": "100/m/ip,100/m/key,3/h/key"}
+        with self.settings(ACCOUNT_RATE_LIMITS=limites):
+            for _ in range(3):
+                self.client.post("/connexion/", {"email": "ancien@exemple.test"})
+            reponse = self.client.post("/connexion/", {"email": "ancien@exemple.test"})
+        self.assertContains(reponse, "Trop de demandes.")
+        self.assertEqual(len(mail.outbox), 3)
