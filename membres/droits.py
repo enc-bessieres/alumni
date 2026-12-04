@@ -221,3 +221,36 @@ def reserve_aux_membres_valides(vue):
         return vue(request, *args, **kwargs)
 
     return vue_protegee
+
+
+def est_membre_connecte(utilisateur):
+    """
+    Peut-on régler son propre compte (Paramètres, puis le profil #59) ? Il faut être connecté,
+    avec un compte actif et une inscription validée ou en attente : un membre en attente
+    complète déjà son compte sans attendre le validateur (décision 0005, 1er décembre).
+    """
+    return (
+        utilisateur.is_authenticated
+        and utilisateur.is_active
+        and utilisateur.statut_inscription
+        in (Membre.StatutInscription.VALIDEE, Membre.StatutInscription.EN_ATTENTE)
+    )
+
+
+def reserve_aux_membres_connectes(vue):
+    """
+    Décorateur des pages du membre sur son propre compte, ouvertes dès l'inscription :
+    - visiteur non connecté : page de connexion, puis retour à la page demandée ;
+    - connecté mais refusé ou désactivé après sa connexion : page 403.
+    L'annuaire et les fiches des autres restent derrière reserve_aux_membres_valides.
+    """
+
+    @wraps(vue)
+    def vue_protegee(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not est_membre_connecte(request.user):
+            raise PermissionDenied
+        return vue(request, *args, **kwargs)
+
+    return vue_protegee
