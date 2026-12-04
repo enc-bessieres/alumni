@@ -147,7 +147,8 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
                 f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
-                f"{evenements_supprimes} faux événements supprimés, {len(nouveaux_evenements)} créés. "
+                f"{evenements_supprimes} faux événements supprimés, "
+                f"{len(nouveaux_evenements)} créés. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )
