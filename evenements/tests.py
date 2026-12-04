@@ -1,5 +1,7 @@
 import uuid
+from datetime import datetime as dt_datetime
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -10,6 +12,8 @@ from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from membres.models import Membre
 
 from .models import Evenement, Inscription
 
@@ -439,3 +443,51 @@ class EvenementInscriptionTests(TestCase):
                 evenement=self.evenement,
                 membre=self.membre_valide,
             )
+
+
+class AgendaIcsTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.membre = self.user_model.objects.create_user(
+            email="membre_ics@exemple.test",
+            password="motdepasse-test-123",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        self.client.force_login(self.membre)
+        fuseau_paris = ZoneInfo("Europe/Paris")
+        self.evenement = Evenement.objects.create(
+            titre="Conférence d'hiver",
+            slug="conference-hiver",
+            date_debut=dt_datetime(2026, 12, 10, 18, 30, 0, tzinfo=fuseau_paris),
+            date_fin=dt_datetime(2026, 12, 10, 20, 0, 0, tzinfo=fuseau_paris),
+            lieu="Amphi A, 80 rue de la Roquette",
+            publie=True,
+        )
+
+    def test_telechargement_ics_type_mime_et_crlf(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        self.assertEqual(reponse.status_code, 200)
+        self.assertTrue(reponse["Content-Type"].startswith("text/calendar"))
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("\r\n", contenu)
+        self.assertIn("BEGIN:VCALENDAR\r\n", contenu)
+        self.assertIn("END:VCALENDAR\r\n", contenu)
+
+    def test_heure_paris_decembre_convertie_en_utc(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("DTSTART:20261210T173000Z", contenu)
+        for ligne in contenu.split("\r\n"):
+            if ligne.startswith("DTSTART:"):
+                self.assertTrue(ligne.endswith("173000Z"))
+
+    def test_lieu_avec_virgule_est_echappe(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("LOCATION:Amphi A\\, 80 rue de la Roquette", contenu)
