@@ -439,3 +439,110 @@ class EvenementInscriptionTests(TestCase):
                 evenement=self.evenement,
                 membre=self.membre_valide,
             )
+
+
+class ListeParticipantsEvenementTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        maintenant = timezone.now()
+        self.organisateur = user_model.objects.create_user(
+            email="orga.secret@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Claire",
+            nom="Organisatrice",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.membre_ordinaire = user_model.objects.create_user(
+            email="membre.ordinaire@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Camille",
+            nom="Membre",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.inscrit_visible = user_model.objects.create_user(
+            email="visible.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Alice",
+            nom="Martin",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.inscrit_masque = user_model.objects.create_user(
+            email="masque.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Benoit",
+            nom="Durand",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.admin_membre = user_model.objects.create_user(
+            email="admin.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Diane",
+            nom="Admin",
+            statut_inscription="validee",
+            is_active=True,
+            is_staff=True,
+        )
+        self.admin_membre.groups.add(Group.objects.get(name="Administrateur"))
+
+        self.evenement = Evenement.objects.create(
+            titre="Atelier Alumni",
+            slug="atelier-alumni",
+            date_debut=maintenant + timedelta(days=3),
+            organisateur=self.organisateur,
+            publie=True,
+        )
+        Inscription.objects.create(
+            evenement=self.evenement,
+            membre=self.inscrit_visible,
+            visible_dans_liste=True,
+        )
+        Inscription.objects.create(
+            evenement=self.evenement,
+            membre=self.inscrit_masque,
+            visible_dans_liste=False,
+        )
+        self.url_detail = reverse("evenements:detail", kwargs={"slug": self.evenement.slug})
+
+    def test_membre_ordinaire_voit_uniquement_les_inscrits_visibles_sans_email(self):
+        self.client.force_login(self.membre_ordinaire)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "2 inscrits")
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertNotContains(reponse, "Benoit")
+        self.assertNotContains(reponse, "Durand")
+        self.assertNotContains(reponse, self.inscrit_visible.email)
+        self.assertNotContains(reponse, self.inscrit_masque.email)
+        self.assertNotContains(reponse, self.organisateur.email)
+
+    def test_organisateur_voit_tous_les_inscrits(self):
+        self.client.force_login(self.organisateur)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertContains(reponse, "Benoit")
+        self.assertContains(reponse, "Durand")
+
+    def test_administrateur_avec_permission_voit_tous_les_inscrits(self):
+        self.assertTrue(self.admin_membre.has_perm("evenements.voir_les_inscrits"))
+        self.client.force_login(self.admin_membre)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertContains(reponse, "Benoit")
+        self.assertContains(reponse, "Durand")
+
+    def test_inscriptions_visibles_sur_la_fiche_evenement_dans_admin(self):
+        self.client.force_login(self.admin_membre)
+        url_admin = reverse("admin:evenements_evenement_change", args=[self.evenement.pk])
+        reponse = self.client.get(url_admin)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Benoit")

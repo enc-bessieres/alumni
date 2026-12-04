@@ -81,6 +81,9 @@ class Inscription(models.Model):
                 name="unique_inscription_evenement_membre",
             )
         ]
+        permissions = [
+            ("voir_les_inscrits", "Peut voir la liste complète des inscrits"),
+        ]
 
     def __str__(self):
         return f"{self.membre} — {self.evenement}"
