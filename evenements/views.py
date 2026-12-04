@@ -1,4 +1,9 @@
+from datetime import timedelta
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
+
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -114,12 +119,6 @@ def inscription(request, slug):
     return redirect("evenements:detail", slug=evenement.slug)
 
 
-from datetime import timedelta, timezone as dt_timezone
-from zoneinfo import ZoneInfo
-
-from django.http import HttpResponse
-
-
 def _echapper_ics(texte):
     if not texte:
         return ""
@@ -152,11 +151,13 @@ def _generer_ics(evenement, url_absolue):
     ]
     if evenement.lieu:
         lignes.append(f"LOCATION:{_echapper_ics(evenement.lieu)}")
-    lignes.extend([
-        f"URL:{_echapper_ics(url_absolue)}",
-        "END:VEVENT",
-        "END:VCALENDAR",
-    ])
+    lignes.extend(
+        [
+            f"URL:{_echapper_ics(url_absolue)}",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ]
+    )
     return "\r\n".join(lignes) + "\r\n"
 
 

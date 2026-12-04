@@ -1,5 +1,7 @@
 import uuid
+from datetime import datetime as dt_datetime
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -441,10 +443,6 @@ class EvenementInscriptionTests(TestCase):
                 evenement=self.evenement,
                 membre=self.membre_valide,
             )
-
-
-from datetime import datetime as dt_datetime
-from zoneinfo import ZoneInfo
 
 
 class AgendaIcsTests(TestCase):
