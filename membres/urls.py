@@ -20,4 +20,9 @@ urlpatterns += [
 # La connexion commence par l'adresse e-mail seule (#85). Ajoutée à part, comme la validation.
 urlpatterns += [
     path("connexion/", connexion.connexion, name="connexion"),
+    path(
+        "connexion/<uidb64>/<jeton>/",
+        connexion.definir_mot_de_passe,
+        name="definir_mot_de_passe",
+    ),
 ]
