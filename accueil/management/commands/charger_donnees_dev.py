@@ -1,13 +1,22 @@
 """
-Charge les fausses données de développement (issue #10 et événements). Jamais de données réelles.
+Charge les fausses données de développement (issue #10). Jamais de données réelles.
 
 Les sites, niveaux et diplômes sont déjà dans la base : la migration 0002 de `referentiels`
-les crée. Cette commande ajoute des faux membres, leur parcours (diplômes et promos)
-ainsi que des faux événements (6 à venir et 6 passés) organisés par de faux membres.
+les crée. Cette commande ajoute des faux membres et leur parcours (diplômes et promos).
 
 Elle est rejouable : la relancer remet la base dans le même état. Elle efface d'abord les
-faux membres et les faux événements (slugs factices), puis les recrée. Les comptes et les
-événements créés à la main ne sont jamais touchés.
+faux membres (adresse de la forme prenom.nom.12@exemple.test), puis les recrée. Les comptes
+créés à la main (createsuperuser, back-office) ne sont jamais touchés. Un faux membre passé
+dans l'équipe est effacé comme les autres : les droits se donnent à un compte créé à la main.
+
+Tous les faux membres ont le même mot de passe, connu de l'équipe : le réglage
+MOT_DE_PASSE_DONNEES_DEV de config/settings.py, lu dans le fichier .env (voir .env.example).
+Leur adresse est marquée vérifiée : ils se connectent directement par /compte/login/.
+
+Sauf deux sur dix, pour essayer la première connexion après la bascule (#85) : ils sont
+« importés de Datalumni », sans mot de passe et avec une adresse non vérifiée, comme le fera
+l'import. Le 9ᵉ de chaque dizaine était inscrit chez Datalumni (compte activé), le 10ᵉ ne
+l'était pas (compte non activé, absent de l'annuaire).
 """
 
 from allauth.account.models import EmailAddress
@@ -18,12 +27,20 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from accueil.fausses_donnees import NOMBRE_PAR_DEFAUT, generer_membres
-from evenements.fausses_donnees import generer_evenements
+from accueil.fausses_offres import generer_offres
+from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
 from evenements.models import Evenement
-from referentiels.models import Diplome, Formation, Site
+from offres.models import Offre
+from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
 
+# Première connexion (#85) : rang du faux membre dans sa dizaine -> compte activé chez Datalumni.
+IMPORTES_SANS_MOT_DE_PASSE = {8: True, 9: False}
+
+# Les adresses que fabrique fausses_donnees.py, et seulement elles : « admin@exemple.test »
+# n'a pas de numéro, il n'est donc jamais effacé.
 FAUSSES_ADRESSES = r"^[a-z0-9]+\.[a-z0-9]+\.[0-9]+@exemple\.test$"
-PREFIXES_FAUX_EVENEMENTS = ("soiree-alumni-exemple-", "atelier-alumni-exemple-")
+# Les fausses offres : leur adresse de contact est en @exemple.test, et rien d'autre.
+FAUSSES_OFFRES = r"@exemple\.test$"
 
 
 class Command(BaseCommand):
@@ -40,31 +57,48 @@ class Command(BaseCommand):
             "--graine", type=int, default=2026, help="graine du tirage (2026 par défaut)"
         )
 
-    @transaction.atomic
+    @transaction.atomic  # tout ou rien : une erreur au 40ᵉ membre n'en laisse pas 39 en base
     def handle(self, *args, **options):
+        # Garde-fou : en recette ou en production, cette commande effacerait des comptes et
+        # créerait des comptes au mot de passe connu de tous.
         if not settings.DEBUG:
             raise CommandError("Commande réservée au développement (DJANGO_DEBUG=1 dans .env).")
 
-        Membre = get_user_model()
+        Membre = get_user_model()  # notre modèle Membre (AUTH_USER_MODEL)
+
+        fausses_offres = Offre.objects.filter(email_contact__regex=FAUSSES_OFFRES)
+        offres_supprimees = fausses_offres.count()
+        fausses_offres.delete()
+
+        faux_evenements = Evenement.objects.filter(titre__regex=FAUX_EVENEMENTS)
+        evenements_supprimes = faux_evenements.count()
+        faux_evenements.delete()
+
+        # On les reconnaît à leur adresse seulement : la même adresse est recréée juste après,
+        # donc un faux compte oublié ici ferait échouer la création (e-mail déjà pris).
         faux = Membre.objects.filter(email__regex=FAUSSES_ADRESSES)
         supprimes = faux.count()
-        faux.delete()
+        faux.delete()  # leurs formations et leurs adresses partent avec eux (CASCADE)
 
+        # Le hachage est volontairement lent (~0,5 s) : on le calcule une seule fois et on
+        # donne la même empreinte à tous les faux membres, au lieu d'attendre 10 minutes.
         empreinte = make_password(settings.MOT_DE_PASSE_DONNEES_DEV)
+        sans_mot_de_passe = make_password(None)  # inutilisable : aucun mot de passe n'y mène
 
+        # Une seule requête pour chaque référentiel, au lieu d'une par formation créée.
         diplomes = {d.nom: d for d in Diplome.objects.all()}
         sites = {s.nom: s for s in Site.objects.all()}
         membres = generer_membres(options["nombre"], options["graine"])
-        membres_crees = []
         adresses = []
-        for donnees in membres:
-            parcours = donnees.pop("parcours")
+        for rang, donnees in enumerate(membres):
+            parcours = donnees.pop("parcours")  # ce n'est pas un champ du Membre
+            importe = rang % 10 in IMPORTES_SANS_MOT_DE_PASSE
             membre = Membre.objects.create(
-                password=empreinte,
+                password=sans_mot_de_passe if importe else empreinte,
                 statut_inscription=Membre.StatutInscription.VALIDEE,
+                compte_active=IMPORTES_SANS_MOT_DE_PASSE.get(rang % 10, True),
                 **donnees,
             )
-            membres_crees.append(membre)
             Formation.objects.bulk_create(
                 Formation(
                     membre=membre,
@@ -74,31 +108,46 @@ class Command(BaseCommand):
                 )
                 for etape in parcours
             )
+            # La connexion (django-allauth) demande une adresse vérifiée : sans cette ligne,
+            # le faux membre serait renvoyé vers « vérifiez votre adresse ». Un compte importé
+            # attend, lui, le lien de sa première connexion pour la vérifier.
             adresses.append(
-                EmailAddress(user=membre, email=membre.email, verified=True, primary=True)
+                EmailAddress(user=membre, email=membre.email, verified=not importe, primary=True)
             )
-        EmailAddress.objects.bulk_create(adresses)
+        EmailAddress.objects.bulk_create(adresses)  # une seule requête pour toutes les adresses
 
-        faux_evenements_existants = Evenement.objects.filter(
-            slug__regex=r"^(soiree-alumni-exemple-|atelier-alumni-exemple-)"
-        )
-        evenements_supprimes = faux_evenements_existants.count()
-        faux_evenements_existants.delete()
-
-        evenements_donnees = generer_evenements()
-        for index, donnees_evenement in enumerate(evenements_donnees):
-            donnees_evenement.pop("est_faux_evenement", None)
-            organisateur = membres_crees[index % len(membres_crees)] if membres_crees else None
-            Evenement.objects.create(
-                organisateur=organisateur,
-                **donnees_evenement,
+        # Les fausses offres : vrais types de contrat et secteurs, auteurs parmi les faux membres.
+        contrats = {c.nom: c for c in TypeDeContrat.objects.all()}
+        secteurs = list(Secteur.objects.all())
+        auteurs = list(Membre.objects.filter(email__regex=FAUSSES_ADRESSES)[:5])
+        nouvelles_offres = []
+        for i, donnees in enumerate(generer_offres()):
+            numero = donnees.pop("secteur_numero")
+            nouvelles_offres.append(
+                Offre(
+                    type_de_contrat=contrats[donnees.pop("type_de_contrat")],
+                    secteur=secteurs[numero % len(secteurs)] if secteurs else None,
+                    auteur=auteurs[i % len(auteurs)] if auteurs and i % 2 == 0 else None,
+                    **donnees,
+                )
             )
+        Offre.objects.bulk_create(nouvelles_offres)
+
+        # Les faux événements : auteurs parmi les faux membres.
+        nouveaux_evenements = [
+            Evenement(
+                organisateur=auteurs[i % len(auteurs)] if auteurs else None,
+                **donnees,
+            )
+            for i, donnees in enumerate(generer_evenements())
+        ]
+        Evenement.objects.bulk_create(nouveaux_evenements)
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"{supprimes} faux membres supprimés, {len(membres)} créés ; "
-                f"{evenements_supprimes} faux événements supprimés, "
-                f"{len(evenements_donnees)} créés. "
+                f"{supprimes} faux membres supprimés, {len(membres)} créés. "
+                f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
+                f"{evenements_supprimes} faux événements supprimés, {len(nouveaux_evenements)} créés. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )

@@ -14,6 +14,7 @@ from django.utils.text import slugify
 NOMBRE_A_VENIR = 6
 NOMBRE_PASSES = 6
 NOMBRE_EVENEMENTS_PAR_DEFAUT = NOMBRE_A_VENIR + NOMBRE_PASSES
+FAUX_EVENEMENTS = r"\(exemple [0-9]+\)$"
 
 
 def generer_evenements(reference=None):
@@ -39,7 +40,6 @@ def generer_evenements(reference=None):
                 "date_fin": date_fin,
                 "lieu": f"Campus Bessières — Salle {index}",
                 "publie": True,
-                "est_faux_evenement": True,
             }
         )
 
@@ -59,7 +59,6 @@ def generer_evenements(reference=None):
                 "date_fin": date_fin,
                 "lieu": "Paris — Espace Alumni",
                 "publie": True,
-                "est_faux_evenement": True,
             }
         )
 
