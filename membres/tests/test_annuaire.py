@@ -97,6 +97,29 @@ class AnnuaireTests(TestCase):
 
         self.assertEqual(self.membres_affiches(), {"Léa Martin", "Hugo Lefèvre", "Zoé Dupont"})
 
+    def test_un_compte_importe_jamais_active_reste_cache_jusqu_a_son_activation(self):
+        # #85 : caché quel que soit visible_dans_annuaire, tant qu'il n'a pas de mot de passe.
+        jamais_active = creer("Jamais", "Active", compte_active=False)
+        self.assertNotIn("Jamais Active", self.membres_affiches())
+
+        jamais_active.compte_active = True  # ce que fera sa première connexion
+        jamais_active.save()
+
+        self.assertIn("Jamais Active", self.membres_affiches())
+
+    def test_une_formation_sans_promo_ni_site_s_affiche_sans_vide(self):
+        # Import Datalumni (#84) : la promo et le site peuvent manquer.
+        membre = creer("Sans", "Promo")
+        Formation.objects.create(membre=membre, diplome=Diplome.objects.get(nom="DCG"))
+
+        reponse = self.client.get(ANNUAIRE, {"q": "Promo"})
+
+        self.assertContains(reponse, "<li>DCG</li>", html=True)
+        self.assertNotContains(reponse, "None")
+        self.assertNotIn(
+            None, [valeur for valeur, _ in reponse.context["formulaire"].fields["promo"].choices]
+        )
+
     def test_n_affiche_jamais_l_adresse_e_mail(self):
         reponse = self.client.get(ANNUAIRE)
 

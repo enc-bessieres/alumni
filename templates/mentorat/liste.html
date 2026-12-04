@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block titre %}Mentorat — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mentorat</h1>
+  <p>
+    Des membres proposent d'accompagner d'autres membres.
+    <a href="{% url 'mentorat:mes_preferences' %}">Devenir mentor ou trouver un mentor</a> ·
+    <a href="{% url 'mentorat:mes_relations' %}">Mes relations de mentorat</a> ·
+    <a href="{% url 'pages_libres:detail' 'charte-du-mentorat' %}">Charte du mentorat</a>
+  </p>
+
+  {# Sans JavaScript, un formulaire GET ordinaire ; avec HTMX, la liste suit le choix du sujet. #}
+  <form class="filtres" method="get" action="{% url 'mentorat:liste' %}" role="search"
+        hx-get="{% url 'mentorat:liste' %}" hx-trigger="change, submit"
+        hx-target="#mentors" hx-push-url="true" hx-sync="this:replace">
+    <p class="filtre">{{ filtre.sujet.label_tag }} {{ filtre.sujet }}</p>
+    <p><button type="submit">Filtrer</button></p>
+  </form>
+
+  <div id="mentors">
+    {% include "mentorat/_mentors.html" %}
+  </div>
+{% endblock %}

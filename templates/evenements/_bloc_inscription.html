@@ -1,0 +1,40 @@
+<section id="bloc-inscription" class="bloc-inscription">
+  <p>
+    <strong>{{ nb_inscrits }} inscrit{{ nb_inscrits|pluralize }}</strong>
+    {% if places_restantes is not None %}
+      , {{ places_restantes }} place{{ places_restantes|pluralize }} restante{{ places_restantes|pluralize }}
+    {% endif %}
+  </p>
+
+  {% if erreur_inscription %}
+    <p class="message message--error" role="alert">{{ erreur_inscription }}</p>
+  {% endif %}
+
+  {% if est_inscrit %}
+    <form
+      method="post"
+      action="{% url 'evenements:inscription' evenement.slug %}"
+      hx-post="{% url 'evenements:inscription' evenement.slug %}"
+      hx-target="#bloc-inscription"
+      hx-swap="outerHTML"
+    >
+      {% csrf_token %}
+      <button type="submit">Je me désinscris</button>
+    </form>
+  {% elif est_commence %}
+    <p>Cet événement a déjà commencé, les inscriptions sont closes.</p>
+  {% elif est_complet %}
+    <p>Cet événement est complet.</p>
+  {% else %}
+    <form
+      method="post"
+      action="{% url 'evenements:inscription' evenement.slug %}"
+      hx-post="{% url 'evenements:inscription' evenement.slug %}"
+      hx-target="#bloc-inscription"
+      hx-swap="outerHTML"
+    >
+      {% csrf_token %}
+      <button type="submit">Je m'inscris</button>
+    </form>
+  {% endif %}
+</section>

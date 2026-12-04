@@ -2,6 +2,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from blog.models import Article
 from membres.droits import est_membre_valide
 from membres.models import Membre
 from membres.views import membres_de_l_annuaire
@@ -12,19 +13,24 @@ from referentiels.models import Diplome, Formation
 def index(request):
     """Page d'accueil du site."""
     chiffres = {
-        "promos": Formation.objects.values("promo").distinct().count(),
+        # Une formation importée peut ne pas avoir de promo (#84) : le vide n'est pas une promo.
+        "promos": Formation.objects.exclude(promo=None).values("promo").distinct().count(),
         "diplomes": Diplome.objects.count(),
+        # Un compte importé jamais activé (#85) n'est pas encore un membre du réseau.
         "membres": Membre.objects.filter(
-            statut_inscription=Membre.StatutInscription.VALIDEE, is_active=True
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+            is_active=True,
+            compte_active=True,
         ).count(),
     }
+    a_la_une = Article.objects.filter(statut=Article.Statut.PUBLIE).order_by("-publie_le")[:3]
     derniers_inscrits = []
     if est_membre_valide(request.user):
         derniers_inscrits = membres_de_l_annuaire().order_by("-cree_le")[:6]
     return render(
         request,
         "accueil/index.html",
-        {"chiffres": chiffres, "derniers_inscrits": derniers_inscrits},
+        {"chiffres": chiffres, "a_la_une": a_la_une, "derniers_inscrits": derniers_inscrits},
     )
 
 

@@ -27,6 +27,19 @@ class GabaritCommunTests(TestCase):
         self.assertContains(reponse, '<a class="marque" href="/">')
         self.assertContains(reponse, "Alumni ENC Bessières")
 
+    def test_le_menu_d_ordinateur_est_dans_l_en_tete(self):
+        reponse = self.client.get("/")
+        html = reponse.content.decode()
+        entete = html[html.index('<header class="entete">') : html.index("</header>")]
+        self.assertIn('<nav class="menu-principal" aria-label="Menu principal">', entete)
+        self.assertIn("Ressources", entete)
+
+    def test_un_lien_permet_d_aller_directement_au_contenu(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertContains(reponse, '<a class="evitement" href="#contenu">Aller au contenu</a>')
+        self.assertContains(reponse, '<main id="contenu" class="contenu">')
+
     def test_le_pied_de_page_cite_les_deux_sites(self):
         reponse = self.client.get(reverse("accueil:index"))
 
@@ -50,10 +63,10 @@ class MenuTests(TestCase):
 
     def test_l_entree_de_la_page_courante_est_active(self):
         # Une page provisoire publique : l'annuaire, lui, demande d'être connecté.
-        reponse = self.client.get(reverse("gabarit:mentorat"))
+        reponse = self.client.get(reverse("gabarit:groupes"))
 
         actives = [e["libelle"] for e in reponse.context["menu"] if e["actif"]]
-        self.assertEqual(actives, ["Mentorat"])
+        self.assertEqual(actives, ["Groupes"])
         self.assertContains(reponse, 'aria-current="page"')
 
     def test_seules_les_listes_des_menus_perdent_leurs_puces(self):
@@ -71,6 +84,7 @@ class MenuTests(TestCase):
                 reponse = self.client.get(reverse(f"gabarit:{page.name}"))
 
                 self.assertContains(reponse, "Bientôt disponible.")
+                self.assertContains(reponse, "Revenir à l'accueil")
 
 
 class FauxMembre:
@@ -116,6 +130,7 @@ class ZoneMembreTests(SimpleTestCase):
         self.assertIn(">CP<", html)
         self.assertIn("Profil", html)
         self.assertIn("Paramètres", html)
+        self.assertIn("Messages", html)
         self.assertNotIn("Se connecter", html)
 
     def test_sans_nom_l_initiale_vient_de_l_identifiant(self):
