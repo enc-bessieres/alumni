@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour {{ membre.prenom }},
+
+À la suite d'une demande « Je n'ai plus accès à cette adresse », l'équipe de l'ENC Bessières a remplacé {{ ancienne }} par une nouvelle adresse sur votre compte du réseau des anciens.
+
+Si vous êtes à l'origine de cette demande, vous n'avez rien à faire.
+
+Si ce n'est pas vous, prévenez l'équipe de l'ENC Bessières au plus vite : elle remettra votre adresse.
+
+L'équipe de l'ENC Bessières
+{% endautoescape %}

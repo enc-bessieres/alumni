@@ -3,12 +3,17 @@
 Adresses et noms inventés (règle 1).
 """
 
+import re
+
+from allauth.account.models import EmailAddress
+from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
 
 from membres.models import DemandeAdresse, Membre
 
 from .test_droits import creer
+from .test_premiere_connexion import NOUVEAU
 
 FORMULAIRE = "/adresse-perdue/"
 TRANSMISE = "/adresse-perdue/transmise/"
@@ -144,3 +149,135 @@ class BackOfficeTests(TestCase):
         )
         self.assertEqual([d.prenom for d in DemandeAdresse.objects.all()], ["Léa", "Inès"])
         self.assertEqual(Membre.objects.count(), 0)
+
+
+class ChangerAdresseTests(TestCase):
+    """#153, partie 2 : l'administrateur change l'adresse d'un clic, après vérification."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = creer("admin@exemple.test", groupe="Administrateur")
+        self.client.force_login(self.admin)
+
+    def demande_pour(self, membre, **champs):
+        champs.setdefault("nouvelle_adresse", "lea.nouvelle@exemple.test")
+        return DemandeAdresse.objects.create(
+            prenom="Léa",
+            nom="Martin",
+            ancienne_adresse=membre.email if membre else "personne@exemple.test",
+            membre=membre,
+            **champs,
+        )
+
+    def lea_importee(self):
+        """Un compte importé de Datalumni, sans mot de passe, avec son adresse de l'école."""
+        lea = creer("lea.martin@enc-exemple.test", compte_active=True)
+        lea.set_unusable_password()
+        lea.save()
+        EmailAddress.objects.create(user=lea, email=lea.email, primary=True, verified=False)
+        return lea
+
+    def changer(self, demande):
+        return self.client.post(f"{LISTE}{demande.pk}/changer-adresse/", follow=True)
+
+    def test_le_bouton_s_affiche_pour_une_demande_reliee_a_un_compte(self):
+        demande = self.demande_pour(self.lea_importee())
+        page = self.client.get(f"{LISTE}{demande.pk}/change/")
+        self.assertContains(page, "Changer l'adresse et envoyer le lien")
+
+    def test_pas_de_bouton_sans_compte_ni_pour_une_demande_traitee(self):
+        sans_compte = self.demande_pour(None)
+        traitee = self.demande_pour(self.lea_importee(), statut=DemandeAdresse.Statut.TRAITEE)
+        for demande in (sans_compte, traitee):
+            page = self.client.get(f"{LISTE}{demande.pk}/change/")
+            self.assertNotContains(page, "Changer l'adresse et envoyer le lien")
+
+    def test_l_adresse_change_et_le_lien_part_a_la_nouvelle(self):
+        lea = self.lea_importee()
+        demande = self.demande_pour(lea)
+
+        reponse = self.changer(demande)
+
+        self.assertContains(reponse, "L&#x27;adresse du compte est maintenant lea.nouvelle@")
+        lea.refresh_from_db()
+        demande.refresh_from_db()
+        self.assertEqual(lea.email, "lea.nouvelle@exemple.test")
+        self.assertEqual(demande.statut, DemandeAdresse.Statut.TRAITEE)
+        adresse = EmailAddress.objects.get(user=lea)
+        self.assertEqual((adresse.email, adresse.verified), ("lea.nouvelle@exemple.test", False))
+
+        lien, avertissement = mail.outbox
+        self.assertEqual(lien.to, ["lea.nouvelle@exemple.test"])
+        self.assertIn("/connexion/", lien.body)
+        self.assertEqual(avertissement.to, ["lea.martin@enc-exemple.test"])
+        self.assertIn("lea.martin@enc-exemple.test", avertissement.body)
+
+    def test_le_lien_recu_active_le_compte_a_la_nouvelle_adresse(self):
+        lea = self.lea_importee()
+        self.changer(self.demande_pour(lea))
+        self.client.logout()
+
+        lien = re.search(r"http://testserver(/connexion/\S+/)", mail.outbox[0].body).group(1)
+        self.client.post(lien, {"new_password1": NOUVEAU, "new_password2": NOUVEAU})
+
+        lea.refresh_from_db()
+        self.assertTrue(lea.check_password(NOUVEAU))
+        self.assertTrue(EmailAddress.objects.get(user=lea).verified)
+
+    def test_un_compte_qui_a_deja_un_mot_de_passe_est_prevenu_sans_lien(self):
+        ines = creer("ines@enc-exemple.test")  # déjà venue sur le nouveau site
+        self.changer(self.demande_pour(ines, nouvelle_adresse="ines@exemple.test"))
+
+        prevenue, avertissement = mail.outbox
+        self.assertEqual(prevenue.to, ["ines@exemple.test"])
+        self.assertIn("votre mot de passe habituel", prevenue.body)
+        self.assertNotIn("/connexion/", prevenue.body)
+        self.assertEqual(avertissement.to, ["ines@enc-exemple.test"])
+
+    def test_une_adresse_deja_prise_ne_change_rien(self):
+        creer("lea.nouvelle@exemple.test")
+        lea = self.lea_importee()
+        demande = self.demande_pour(lea)
+
+        reponse = self.changer(demande)
+
+        self.assertContains(reponse, "Un autre compte utilise déjà la nouvelle adresse")
+        lea.refresh_from_db()
+        demande.refresh_from_db()
+        self.assertEqual(lea.email, "lea.martin@enc-exemple.test")
+        self.assertEqual(demande.statut, DemandeAdresse.Statut.A_TRAITER)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_une_demande_deja_traitee_ne_change_rien(self):
+        lea = self.lea_importee()
+        demande = self.demande_pour(lea, statut=DemandeAdresse.Statut.REFUSEE)
+        self.assertContains(self.changer(demande), "Cette demande est déjà traitée.")
+        lea.refresh_from_db()
+        self.assertEqual(lea.email, "lea.martin@enc-exemple.test")
+
+    def test_seulement_en_post(self):
+        demande = self.demande_pour(self.lea_importee())
+        reponse = self.client.get(f"{LISTE}{demande.pk}/changer-adresse/")
+        self.assertEqual(reponse.status_code, 405)
+
+    def test_un_validateur_ne_peut_pas_changer_l_adresse(self):
+        demande = self.demande_pour(self.lea_importee())
+        self.client.force_login(creer("valid@exemple.test", groupe="Validateur"))
+        reponse = self.client.post(f"{LISTE}{demande.pk}/changer-adresse/")
+        self.assertEqual(reponse.status_code, 403)
+        demande.refresh_from_db()
+        self.assertEqual(demande.membre.email, "lea.martin@enc-exemple.test")
+
+    def test_un_administrateur_ne_change_pas_l_adresse_d_un_superutilisateur(self):
+        chef = creer("chef@enc-exemple.test", is_superuser=True, is_staff=True)
+        demande = self.demande_pour(chef)
+        reponse = self.client.post(f"{LISTE}{demande.pk}/changer-adresse/")
+        self.assertEqual(reponse.status_code, 403)
+        chef.refresh_from_db()
+        self.assertEqual(chef.email, "chef@enc-exemple.test")
+
+    def test_la_page_lien_envoye_mene_au_formulaire(self):
+        self.client.logout()
+        self.lea_importee()
+        reponse = self.client.post("/connexion/", {"email": "lea.martin@enc-exemple.test"})
+        self.assertContains(reponse, f'href="{FORMULAIRE}"')
