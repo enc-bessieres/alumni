@@ -298,3 +298,19 @@ class PiedDePageTests(TestCase):
             with self.subTest(page=lien.slug):
                 self.assertContains(reponse, f'<a href="/page/{lien.slug}/">{lien.libelle}</a>')
         self.assertNotContains(reponse, "À COMPLÉTER : liens vers les mentions légales")
+
+
+class BoutonsDesOutilsTests(SimpleTestCase):
+    """
+    Les boutons d'outils (type="button", comme la barre de l'éditeur d'article) gardent leur
+    propre style : seuls les boutons d'envoi prennent celui du bouton principal.
+    """
+
+    def test_le_style_du_bouton_principal_ne_vise_que_les_boutons_d_envoi(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        selecteurs = re.findall(r"\.contenu form:not\(\.filtres\) button[^,{]*", css)
+        self.assertTrue(selecteurs)
+        for selecteur in selecteurs:
+            with self.subTest(selecteur=selecteur):
+                self.assertIn(':not([type="button"])', selecteur)

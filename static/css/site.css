@@ -157,7 +157,7 @@ summary::-webkit-details-marker {
 /* Bouton principal : bordeaux, arrondi, en majuscules. Il se soulève au survol. */
 .bouton,
 .se-connecter,
-.contenu form:not(.filtres) button {
+.contenu form:not(.filtres) button:not([type="button"]) {
   display: inline-block;
   padding: 0.75rem 1.5rem;
   border-radius: var(--rayon);
@@ -179,7 +179,7 @@ summary::-webkit-details-marker {
 
 .bouton:hover,
 .se-connecter:hover,
-.contenu form:not(.filtres) button:hover {
+.contenu form:not(.filtres) button:not([type="button"]):hover {
   background: var(--bordeaux-survol);
   transform: translateY(-2px);
   box-shadow: var(--ombre);
@@ -187,7 +187,7 @@ summary::-webkit-details-marker {
 
 .bouton:active,
 .se-connecter:active,
-.contenu form:not(.filtres) button:active {
+.contenu form:not(.filtres) button:not([type="button"]):active {
   transform: scale(0.96);
 }
 
@@ -773,7 +773,7 @@ summary::-webkit-details-marker {
   border-color: var(--erreur);
 }
 
-.contenu form:not(.filtres) button {
+.contenu form:not(.filtres) button:not([type="button"]) {
   border: 0;
   cursor: pointer;
 }
