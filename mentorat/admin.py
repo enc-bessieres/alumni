@@ -1,7 +1,7 @@
 # Droits : permissions du groupe Administrateur, dans membres/droits.py (règle 3).
 from django.contrib import admin
 
-from .models import ProfilMentorat, Sujet
+from .models import ProfilMentorat, Relation, Sujet
 
 
 @admin.register(Sujet)
@@ -17,3 +17,13 @@ class ProfilMentoratAdmin(admin.ModelAdmin):
     search_fields = ["membre__nom", "membre__prenom", "membre__email"]
     autocomplete_fields = ["membre"]
     filter_horizontal = ["sujets"]
+
+
+@admin.register(Relation)
+class RelationAdmin(admin.ModelAdmin):
+    """L'école consulte les relations de mentorat ; elle ne les modifie pas (droits.py)."""
+
+    list_display = ["mentore", "mentor", "statut", "demandee_le", "repondue_le", "terminee_le"]
+    list_filter = ["statut"]
+    search_fields = ["mentor__nom", "mentor__prenom", "mentore__nom", "mentore__prenom"]
+    date_hierarchy = "demandee_le"

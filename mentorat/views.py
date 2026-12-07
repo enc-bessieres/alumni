@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -59,6 +60,14 @@ def liste_des_mentors(request):
         mentors_visibles()
         .select_related("membre")
         .prefetch_related("sujets")
+        # Les mentorés qu'il accompagne déjà : la liste affiche « Complet » à la place de
+        # « Solliciter » quand il n'a plus de place.
+        .annotate(
+            nb_accompagnes=Count(
+                "membre__relations_comme_mentor",
+                filter=Q(membre__relations_comme_mentor__statut=Relation.Statut.ACCEPTEE),
+            )
+        )
         .order_by("membre__nom", "membre__prenom", "pk")
     )
     if filtre.cleaned_data.get("sujet"):
@@ -87,6 +96,11 @@ def solliciter(request, pk):
     if en_cours.exists():
         messages.info(request, "Vous avez déjà une demande en cours avec ce mentor.")
         return redirect("mentorat:mes_relations")
+    if profil.est_complet():
+        messages.info(
+            request, f"{profil.membre.prenom} accompagne déjà le nombre maximum de membres."
+        )
+        return redirect("mentorat:liste")
 
     formulaire = Sollicitation(request.POST if request.method == "POST" else None)
     if formulaire.is_valid():
@@ -127,6 +141,19 @@ def repondre(request, pk):
     )
     reponse = request.POST.get("reponse")
     if reponse == "accepter":
+        # Le nombre maximum de mentorés choisi dans les préférences est respecté. Un mentor
+        # qui a quitté le mentorat peut encore refuser, mais plus accepter.
+        profil = ProfilMentorat.objects.filter(membre=request.user).first()
+        if profil is None or not profil.accompagne:
+            messages.error(request, "Vous n'êtes plus mentor : vous pouvez seulement refuser.")
+            return redirect("mentorat:mes_relations")
+        if profil.est_complet():
+            messages.error(
+                request,
+                "Vous accompagnez déjà le nombre maximum de membres choisi dans vos préférences : "
+                "terminez une relation ou augmentez ce nombre pour accepter cette demande.",
+            )
+            return redirect("mentorat:mes_relations")
         relation.statut = Relation.Statut.ACCEPTEE
         messages.success(request, f"Vous accompagnez maintenant {relation.mentore.prenom}.")
     elif reponse == "refuser":
@@ -136,4 +163,20 @@ def repondre(request, pk):
         return HttpResponseBadRequest("Réponse inconnue.")
     relation.repondue_le = timezone.now()
     relation.save(update_fields=["statut", "repondue_le"])
+    return redirect("mentorat:mes_relations")
+
+
+@require_POST
+@reserve_aux_membres_valides
+def terminer(request, pk):
+    """Le mentor ou le mentoré met fin à une relation acceptée ; personne d'autre (404)."""
+    relation = get_object_or_404(
+        Relation.objects.filter(Q(mentor=request.user) | Q(mentore=request.user)),
+        pk=pk,
+        statut=Relation.Statut.ACCEPTEE,
+    )
+    relation.statut = Relation.Statut.TERMINEE
+    relation.terminee_le = timezone.now()
+    relation.save(update_fields=["statut", "terminee_le"])
+    messages.success(request, "La relation de mentorat est terminée.")
     return redirect("mentorat:mes_relations")

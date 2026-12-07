@@ -25,6 +25,9 @@
             </form>
           {% elif relation.statut == "acceptee" %}
             <p><a class="bouton" href="{% url 'messagerie:ecrire' relation.mentore.pk %}">Écrire</a></p>
+            {% include "mentorat/_terminer.html" %}
+          {% elif relation.statut == "terminee" %}
+            <p>Terminée le {{ relation.terminee_le|date:"j F Y" }}.</p>
           {% endif %}
         </li>
       {% endfor %}
@@ -42,6 +45,9 @@
           <p class="fiche-categorie">{{ relation.get_statut_display }}, demande du {{ relation.demandee_le|date:"j F Y" }}</p>
           {% if relation.statut == "acceptee" %}
             <p><a class="bouton" href="{% url 'messagerie:ecrire' relation.mentor.pk %}">Écrire</a></p>
+            {% include "mentorat/_terminer.html" %}
+          {% elif relation.statut == "terminee" %}
+            <p>Terminée le {{ relation.terminee_le|date:"j F Y" }}.</p>
           {% endif %}
         </li>
       {% endfor %}

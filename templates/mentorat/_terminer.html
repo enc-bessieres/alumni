@@ -1,0 +1,5 @@
+{# Mettre fin à une relation acceptée : le mentor comme le mentoré le peuvent. #}
+<form method="post" action="{% url 'mentorat:terminer' relation.pk %}">
+  {% csrf_token %}
+  <button type="submit">Terminer la relation</button>
+</form>

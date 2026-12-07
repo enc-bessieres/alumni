@@ -72,16 +72,24 @@ class ProfilMentorat(models.Model):
         """Vrai pour un mentor, y compris un membre à la fois mentor et mentoré."""
         return self.role in (self.Role.MENTOR, self.Role.LES_DEUX)
 
+    def est_complet(self):
+        """Le mentor accompagne-t-il déjà autant de membres qu'il l'a choisi ?"""
+        en_cours = self.membre.relations_comme_mentor.filter(statut=Relation.Statut.ACCEPTEE)
+        return en_cours.count() >= self.nb_max_mentores
+
 
 class Relation(models.Model):
     """
-    Un membre sollicite un mentor, qui accepte ou refuse.
+    Un membre sollicite un mentor, qui accepte ou refuse. Une relation acceptée prend fin quand
+    l'un ou l'autre le décide.
     """
 
     class Statut(models.TextChoices):
         EN_ATTENTE = "en_attente", "En attente"
         ACCEPTEE = "acceptee", "Acceptée"
         REFUSEE = "refusee", "Refusée"
+        # L'un ou l'autre a mis fin à la relation : le mentor retrouve une place.
+        TERMINEE = "terminee", "Terminée"
 
     EN_COURS = (Statut.EN_ATTENTE, Statut.ACCEPTEE)
 
@@ -104,6 +112,7 @@ class Relation(models.Model):
     )
     demandee_le = models.DateTimeField("demandée le", auto_now_add=True)
     repondue_le = models.DateTimeField("répondue le", null=True, blank=True)
+    terminee_le = models.DateTimeField("terminée le", null=True, blank=True)
 
     class Meta:
         verbose_name = "relation de mentorat"
