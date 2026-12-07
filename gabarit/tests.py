@@ -156,6 +156,18 @@ class CouleursTests(SimpleTestCase):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", hors_racine), [])
 
 
+class FocusClavierTests(SimpleTestCase):
+    """Accessibilité, « focus visible » : au clavier, on voit toujours où l'on est (#163)."""
+
+    def test_les_cases_a_cocher_gardent_le_contour_du_focus(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        # Chaque règle qui retire le contour doit laisser de côté les cases et les radios.
+        for selecteur in re.findall(r"([^{}]+)\{[^}]*outline:\s*none", css):
+            with self.subTest(selecteur=selecteur.strip()):
+                self.assertIn('input:not([type="checkbox"], [type="radio"])', selecteur)
+
+
 class PagesErreurTests(TestCase):
     def test_la_page_404_utilise_le_gabarit(self):
         reponse = self.client.get("/cette-page-n-existe-pas/")

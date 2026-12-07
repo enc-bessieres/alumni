@@ -688,8 +688,10 @@ summary::-webkit-details-marker {
   color: var(--texte-doux);
 }
 
-/* Le champ en cours de saisie : bordure bordeaux et halo, pour tous les formulaires. */
-.contenu form :is(input, select, textarea):focus {
+/* Le champ en cours de saisie : bordure bordeaux et halo, pour tous les formulaires. Les cases à
+   cocher et les boutons radio n'ont pas de bordure : ils gardent le contour général du focus
+   (issue 163), sinon rien ne montre où l'on est quand on navigue au clavier. */
+.contenu form :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
   border-color: var(--bordeaux);
   outline: none;
   box-shadow: var(--anneau);
