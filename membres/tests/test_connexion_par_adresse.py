@@ -76,7 +76,7 @@ class ConnexionParAdresseTests(TestCase):
         self.assertContains(reponse, "Pour continuer, modifiez votre mot de passe.")
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["ancien@exemple.test"])
-        self.assertIn("/compte/password/reset/key/", mail.outbox[0].body)
+        self.assertIn("Modifier mon mot de passe", mail.outbox[0].body)
 
     def test_jamais_inscrit_on_l_invite_a_definir_son_mot_de_passe(self):
         importer("jamais@exemple.test", compte_active=False)
@@ -84,6 +84,7 @@ class ConnexionParAdresseTests(TestCase):
         self.assertContains(reponse, "Pour activer votre compte, définissez votre mot de passe.")
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["jamais@exemple.test"])
+        self.assertIn("Définir mon mot de passe", mail.outbox[0].body)
 
     def test_le_lien_ne_connecte_pas_et_ne_verifie_rien_a_lui_seul(self):
         membre = importer("jamais@exemple.test", compte_active=False)
@@ -108,7 +109,7 @@ class ConnexionParAdresseTests(TestCase):
         for _ in range(5):  # « reset_password » d'allauth : 5 par minute pour une adresse
             self.continuer("ancien@exemple.test")
         reponse = self.continuer("ancien@exemple.test")
-        self.assertContains(reponse, "Trop de demandes pour cette adresse.")
+        self.assertContains(reponse, "Trop de demandes. Réessayez dans quelques minutes.")
         self.assertEqual(len(mail.outbox), 5)
 
     def test_un_membre_deja_connecte_va_a_l_accueil(self):

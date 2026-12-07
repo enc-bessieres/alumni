@@ -1,0 +1,13 @@
+{% autoescape off %}{# E-mail en texte : pas d'échappement HTML (« O'Neil » et non « O&#x27;Neil »). #}Bonjour {{ membre.prenom }},
+{% if deja_inscrit %}
+Le réseau des anciens de l'ENC Bessières a un nouveau site. Pour continuer, modifiez votre mot de passe avec ce lien :{% else %}
+Bienvenue sur le réseau des anciens de l'ENC Bessières ! Pour activer votre compte, définissez votre mot de passe avec ce lien :{% endif %}
+
+{{ lien }}
+
+Ce lien ouvre la page « {% if deja_inscrit %}Modifier{% else %}Définir{% endif %} mon mot de passe ». Il est valable {{ duree }} minutes et ne sert qu'une fois.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre compte ne change pas.
+
+L'équipe de l'ENC Bessières
+{% endautoescape %}
