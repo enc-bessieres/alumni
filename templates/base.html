@@ -70,7 +70,7 @@
   <nav class="barre-mobile" aria-label="Menu principal">
     <ul>
       {% for entree in menu_mobile %}
-        <li><a href="{{ entree.url }}"{% if entree.actif %} aria-current="page"{% endif %}>{{ entree.libelle }}</a></li>
+        <li><a href="{{ entree.url }}"{% if entree.actif %} aria-current="page"{% endif %}>{{ entree.libelle_court }}</a></li>
       {% endfor %}
       <li>
         <details class="plus">

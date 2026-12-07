@@ -61,6 +61,21 @@ class MenuTests(TestCase):
         self.assertEqual(len(reponse.context["menu_plus"]), len(MENU) - NB_ENTREES_MOBILE)
         self.assertContains(reponse, "<summary>Plus</summary>")
 
+    def test_le_fil_d_actualite_est_dans_le_menu_et_court_sur_mobile(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        fil = reponse.context["menu_mobile"][1]
+        self.assertEqual((fil["libelle"], fil["url"]), ("Fil d'actualité", reverse("fil:fil")))
+        self.assertEqual(fil["libelle_court"], "Fil")
+        # Le blog garde son entrée « Actualités », distincte du fil.
+        self.assertIn("Actualités", [entree["libelle"] for entree in reponse.context["menu"]])
+
+    def test_sans_libelle_court_le_mobile_affiche_le_libelle(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        accueil = reponse.context["menu_mobile"][0]
+        self.assertEqual(accueil["libelle_court"], "Accueil")
+
     def test_l_entree_de_la_page_courante_est_active(self):
         # Une page provisoire publique : l'annuaire, lui, demande d'être connecté.
         reponse = self.client.get(reverse("gabarit:groupes"))

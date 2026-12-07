@@ -19,7 +19,12 @@ def menu(request):
     for entree in MENU:
         url = reverse(entree.nom_url)
         entrees.append(
-            {"libelle": entree.libelle, "url": url, "actif": _est_actif(url, request.path)}
+            {
+                "libelle": entree.libelle,
+                "libelle_court": entree.libelle_court or entree.libelle,
+                "url": url,
+                "actif": _est_actif(url, request.path),
+            }
         )
     return {
         "menu": entrees,
