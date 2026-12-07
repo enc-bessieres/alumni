@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import validation, views
+from . import connexion, validation, views
 
 app_name = "membres"
 
@@ -15,4 +15,9 @@ urlpatterns = [
 urlpatterns += [
     path("validation/", validation.inscriptions_en_attente, name="validation"),
     path("validation/<int:pk>/", validation.decider, name="decider"),
+]
+
+# La connexion commence par l'adresse e-mail seule (#85). Ajoutée à part, comme la validation.
+urlpatterns += [
+    path("connexion/", connexion.connexion, name="connexion"),
 ]

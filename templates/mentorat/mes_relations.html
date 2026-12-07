@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes relations de mentorat — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mes relations de mentorat</h1>
+  <p>
+    <a href="{% url 'mentorat:liste' %}">Trouver un mentor</a> ·
+    <a href="{% url 'mentorat:mes_preferences' %}">Mes préférences de mentorat</a>
+  </p>
+
+  <h2>Demandes reçues</h2>
+  {% if recues %}
+    <ul class="annuaire">
+      {% for relation in recues %}
+        <li class="fiche">
+          <p class="fiche-nom">{{ relation.mentore.prenom }} {{ relation.mentore.nom }}</p>
+          <p class="fiche-categorie">{{ relation.get_statut_display }}, demande du {{ relation.demandee_le|date:"j F Y" }}</p>
+          <p>{{ relation.message|linebreaksbr }}</p>
+          {% if relation.statut == "en_attente" %}
+            <form method="post" action="{% url 'mentorat:repondre' relation.pk %}">
+              {% csrf_token %}
+              <button type="submit" name="reponse" value="accepter">Accepter</button>
+              <button type="submit" name="reponse" value="refuser">Refuser</button>
+            </form>
+          {% elif relation.statut == "acceptee" %}
+            <p><a class="bouton" href="{% url 'messagerie:ecrire' relation.mentore.pk %}">Écrire</a></p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Aucune demande reçue. Pour en recevoir, déclarez-vous mentor dans vos préférences.</p>
+  {% endif %}
+
+  <h2>Mes demandes</h2>
+  {% if envoyees %}
+    <ul class="annuaire">
+      {% for relation in envoyees %}
+        <li class="fiche">
+          <p class="fiche-nom">{{ relation.mentor.prenom }} {{ relation.mentor.nom }}</p>
+          <p class="fiche-categorie">{{ relation.get_statut_display }}, demande du {{ relation.demandee_le|date:"j F Y" }}</p>
+          {% if relation.statut == "acceptee" %}
+            <p><a class="bouton" href="{% url 'messagerie:ecrire' relation.mentor.pk %}">Écrire</a></p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Vous n'avez sollicité aucun mentor.</p>
+  {% endif %}
+{% endblock %}

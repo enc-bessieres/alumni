@@ -132,6 +132,17 @@ class FormationTests(TestCase):
     def formation(self, diplome, promo=2024):
         return Formation(membre=self.membre, diplome=diplome, site=self.site, promo=promo)
 
+    def test_le_site_et_la_promo_peuvent_manquer(self):
+        # Import Datalumni (#84) : 1160 comptes sans site, une seule année pour plusieurs diplômes.
+        formation = Formation(membre=self.membre, diplome=self.sio)
+        formation.full_clean()
+        formation.save()
+        self.assertEqual(str(formation), "BTS SIO")
+        avec = Formation.objects.create(membre=self.membre, diplome=self.dcg, promo=2020)
+        self.assertEqual(str(avec), "DCG 2020")
+        # Les promos inconnues viennent en dernier.
+        self.assertEqual(list(Formation.objects.filter(membre=self.membre)), [avec, formation])
+
     def test_un_membre_peut_avoir_plusieurs_diplomes_donc_plusieurs_promos(self):
         self.formation(self.sio, 2022).save()
         self.formation(self.dcg, 2025).save()

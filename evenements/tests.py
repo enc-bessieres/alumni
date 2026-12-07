@@ -1,14 +1,17 @@
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Evenement
+from .models import Evenement, Inscription
 
 
 class EvenementModelTests(TestCase):
@@ -159,7 +162,7 @@ class EvenementVuesTests(TestCase):
             with self.subTest(url=url):
                 reponse = self.client.get(url)
                 self.assertEqual(reponse.status_code, 302)
-                self.assertIn("/compte/login/", reponse["Location"])
+                self.assertIn("/connexion/", reponse["Location"])
 
     def test_membre_non_valide_recoit_403(self):
         maintenant = timezone.now()
@@ -220,22 +223,22 @@ class EvenementVuesTests(TestCase):
         )
         lointain = Evenement.objects.create(
             titre="Événement lointain",
-            slug="evenement-lointain",
             date_debut=maintenant + timedelta(days=10),
-            lieu="Lyon",
+            slug="evenement-lointain",
+            lieu="Paris",
             publie=True,
         )
         passe_recent = Evenement.objects.create(
             titre="Événement passé récent",
             slug="evenement-passe-recent",
-            date_debut=maintenant - timedelta(days=1),
+            date_debut=maintenant - timedelta(days=2),
             lieu="Paris",
             publie=True,
         )
         passe_ancien = Evenement.objects.create(
             titre="Événement passé ancien",
             slug="evenement-passe-ancien",
-            date_debut=maintenant - timedelta(days=12),
+            date_debut=maintenant - timedelta(days=10),
             lieu="Paris",
             publie=True,
         )
@@ -296,3 +299,143 @@ class EvenementVuesTests(TestCase):
         reponse = self.client.get(reverse("accueil:index"))
         self.assertEqual(reponse.status_code, 200)
         self.assertContains(reponse, f'href="{self.url_liste}"')
+
+
+class EvenementInscriptionTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.membre_valide = self.user_model.objects.create_user(
+            email="membre.inscrit@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Sonia",
+            nom="Martin",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+        self.autre_membre = self.user_model.objects.create_user(
+            email="autre.membre@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Lucas",
+            nom="Bernard",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+        self.evenement = Evenement.objects.create(
+            titre="Afterwork Alumni",
+            slug="afterwork-alumni",
+            date_debut=timezone.now() + timedelta(days=5),
+            lieu="Paris",
+            places=2,
+            publie=True,
+        )
+        self.url_detail = reverse("evenements:detail", args=[self.evenement.slug])
+        self.url_inscription = reverse("evenements:inscription", args=[self.evenement.slug])
+
+    def test_visiteur_anonyme_ou_non_valide_ne_peut_pas_sinscrire(self):
+        reponse_anonyme = self.client.post(self.url_inscription)
+        self.assertEqual(reponse_anonyme.status_code, 302)
+        # L'adresse de connexion vient des réglages : elle a changé avec #135 (/connexion/).
+        self.assertIn(resolve_url(settings.LOGIN_URL), reponse_anonyme["Location"])
+
+        membre_attente = self.user_model.objects.create_user(
+            email="attente@exemple.test",
+            password="motdepasse-test-123",
+            statut_inscription=self.user_model.StatutInscription.EN_ATTENTE,
+        )
+        self.client.force_login(membre_attente)
+        reponse_attente = self.client.post(self.url_inscription)
+        self.assertEqual(reponse_attente.status_code, 403)
+        self.assertEqual(Inscription.objects.count(), 0)
+
+    def test_requete_get_redirige_sans_inscrire(self):
+        self.client.force_login(self.membre_valide)
+        reponse = self.client.get(self.url_inscription)
+        self.assertRedirects(reponse, self.url_detail)
+        self.assertEqual(Inscription.objects.count(), 0)
+
+    def test_inscription_et_desinscription_classique(self):
+        self.client.force_login(self.membre_valide)
+
+        reponse_detail = self.client.get(self.url_detail)
+        self.assertContains(reponse_detail, "0 inscrit")
+        self.assertContains(reponse_detail, "2 places restantes")
+        self.assertContains(reponse_detail, "Je m'inscris")
+        reponse_post = self.client.post(self.url_inscription)
+        self.assertRedirects(reponse_post, self.url_detail)
+        self.assertTrue(
+            Inscription.objects.filter(evenement=self.evenement, membre=self.membre_valide).exists()
+        )
+
+        reponse_detail_inscrit = self.client.get(self.url_detail)
+        self.assertContains(reponse_detail_inscrit, "1 inscrit")
+        self.assertContains(reponse_detail_inscrit, "1 place restante")
+        self.assertContains(reponse_detail_inscrit, "Je me désinscris")
+
+        reponse_desinscription = self.client.post(self.url_inscription)
+        self.assertRedirects(reponse_desinscription, self.url_detail)
+        self.assertEqual(Inscription.objects.count(), 0)
+
+    def test_inscription_et_desinscription_via_htmx(self):
+        self.client.force_login(self.membre_valide)
+
+        reponse_htmx = self.client.post(
+            self.url_inscription,
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(reponse_htmx.status_code, 200)
+        self.assertTemplateUsed(reponse_htmx, "evenements/_bloc_inscription.html")
+        self.assertContains(reponse_htmx, "Je me désinscris")
+        self.assertContains(reponse_htmx, "1 inscrit")
+        self.assertContains(reponse_htmx, "1 place restante")
+
+    def test_refus_si_evenement_complet(self):
+        self.evenement.places = 1
+        self.evenement.save(update_fields=["places"])
+        Inscription.objects.create(evenement=self.evenement, membre=self.autre_membre)
+
+        self.client.force_login(self.membre_valide)
+        reponse_detail = self.client.get(self.url_detail)
+        self.assertContains(reponse_detail, "Cet événement est complet.")
+        self.assertNotContains(reponse_detail, "Je m'inscris")
+
+        reponse_htmx = self.client.post(
+            self.url_inscription,
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(reponse_htmx.status_code, 200)
+        self.assertContains(reponse_htmx, "Cet événement est complet.")
+        self.assertEqual(Inscription.objects.count(), 1)
+
+    def test_refus_si_evenement_deja_commence(self):
+        self.evenement.date_debut = timezone.now() - timedelta(hours=1)
+        self.evenement.save(update_fields=["date_debut"])
+
+        self.client.force_login(self.membre_valide)
+        reponse_detail = self.client.get(self.url_detail)
+        self.assertContains(
+            reponse_detail, "Cet événement a déjà commencé, les inscriptions sont closes."
+        )
+
+        reponse_htmx = self.client.post(
+            self.url_inscription,
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(reponse_htmx.status_code, 200)
+        self.assertContains(
+            reponse_htmx, "Cet événement a déjà commencé, les inscriptions sont closes."
+        )
+        self.assertEqual(Inscription.objects.count(), 0)
+
+    def test_inscription_en_double_ne_cree_qu_une_inscription(self):
+        self.client.force_login(self.membre_valide)
+        self.client.post(self.url_inscription)
+        self.assertEqual(
+            Inscription.objects.filter(
+                evenement=self.evenement,
+                membre=self.membre_valide,
+            ).count(),
+            1,
+        )
+        with self.assertRaises(IntegrityError):
+            Inscription.objects.create(
+                evenement=self.evenement,
+                membre=self.membre_valide,
+            )

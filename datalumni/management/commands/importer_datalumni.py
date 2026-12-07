@@ -39,6 +39,7 @@ class Command(BaseCommand):
                 f"{len(resume.ignores)} ignorés, en {duree:.0f} s."
             )
         )
+        self.stdout.write(f"{resume.formations} formations (diplôme, site et promo).")
         if resume.deja_venus:
             self.stdout.write(
                 f"{resume.deja_venus} déjà venus sur le nouveau site : non modifiés par l'import."

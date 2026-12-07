@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titre %}Un lien vous a été envoyé — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# Étape 3 : compte importé de Datalumni, sans mot de passe (membres/connexion.py, #85). #}
+  {# Le texte dépend de compte_active ; la page ne dit jamais pourquoi. #}
+  {% if deja_inscrit %}
+    <h1>Modifiez votre mot de passe</h1>
+    <p>Pour continuer, modifiez votre mot de passe. Nous venons de vous envoyer un lien à cette adresse.</p>
+  {% else %}
+    <h1>Bienvenue !</h1>
+    <p>Pour activer votre compte, définissez votre mot de passe. Nous venons de vous envoyer un lien à cette adresse.</p>
+  {% endif %}
+  <p><strong>{{ adresse }}</strong></p>
+  <p>Le lien est valable une heure. Pensez à regarder dans vos courriers indésirables.</p>
+  <p><a href="{% url 'membres:connexion' %}">Revenir à la connexion</a></p>
+{% endblock %}

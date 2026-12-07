@@ -16,7 +16,10 @@
         {% endif %}
         <p>Peut accompagner {{ profil.nb_max_mentores }} membre{{ profil.nb_max_mentores|pluralize }}.</p>
         {% if profil.membre != user %}
-          <p><a class="bouton" href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a></p>
+          <p>
+            <a class="bouton" href="{% url 'mentorat:solliciter' profil.membre.pk %}">Solliciter</a>
+            <a href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a>
+          </p>
         {% endif %}
       </li>
     {% endfor %}

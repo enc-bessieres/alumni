@@ -4,7 +4,7 @@
 
 {% block content %}
   <h1>Inscription</h1>
-  <p>Déjà inscrit ? <a href="{% url 'account_login' %}">Connectez-vous</a>.</p>
+  <p>Déjà inscrit ? <a href="{% url 'membres:connexion' %}">Connectez-vous</a>.</p>
 
   {# Un seul envoi, présenté en étapes. L'équipe valide ensuite l'inscription (décision 0005). #}
   <form class="inscription" method="post" action="{% url 'account_signup' %}" novalidate>
