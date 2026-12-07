@@ -1041,9 +1041,10 @@ summary::-webkit-details-marker {
     border-top: 1px solid var(--bordure);
   }
 
+  /* Neuf entrées : un écart plus serré pour qu'elles tiennent sur une ligne dès 1024 px. */
   .menu-principal ul {
     display: flex;
-    gap: 2rem;
+    gap: 1.25rem;
     max-width: var(--largeur-site);
     margin: 0 auto;
     padding: 0 1.5rem;
@@ -1086,6 +1087,12 @@ summary::-webkit-details-marker {
   .menu-principal a:hover::after,
   .menu-principal [aria-current="page"]::after {
     transform: scaleX(1);
+  }
+}
+
+@media (min-width: 80rem) {
+  .menu-principal ul {
+    gap: 2rem;
   }
 }
 
