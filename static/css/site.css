@@ -12,6 +12,11 @@
   --bordeaux-fonce: #370028;
   --bordeaux-clair: #f7e9ed;
   --orange-enc: #f39200;
+  /* Étiquettes du fil : une teinte claire et son texte foncé, lisibles (contraste AA). */
+  --orange-clair: #fff4e0;
+  --orange-texte: #8a4600;
+  --bleu-clair: #e8f0fa;
+  --bleu-texte: #1f4e8c;
 
   --succes: #1e7b34;
   --succes-clair: #e7f4ea;
@@ -418,6 +423,141 @@ summary::-webkit-details-marker {
 
 .conversations .non-lue a {
   font-weight: 700;
+}
+
+/* Composants partagés entre les domaines (fil, blog, mentorat…). Un domaine les reprend tels
+   quels dans ses gabarits, sans écrire de CSS : voir les exemples dans chaque commentaire. */
+
+/* Carte : un élément d'une liste (post, article, événement), séparé du suivant.
+   <article class="carte">…</article> */
+.carte {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.carte + .carte {
+  margin-top: 0.75rem;
+}
+
+.carte > :first-child {
+  margin-top: 0;
+}
+
+.carte > :last-child {
+  margin-bottom: 0;
+}
+
+/* En-tête d'une carte : initiales, auteur et date à gauche, étiquette à droite.
+   <header class="carte-entete">{% include "gabarit/_avatar.html" with membre=post.auteur %}
+   <p><strong>Prénom Nom</strong> <small>date</small></p>
+   <span class="etiquette etiquette--post">Post</span></header> */
+.carte-entete {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.carte-entete p {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.carte-entete small {
+  display: block;
+  color: var(--texte-doux);
+}
+
+/* Étiquette : le type d'un élément. <span class="etiquette etiquette--article">Article</span> */
+.etiquette {
+  display: inline-block;
+  flex: none;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--fond-page);
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+}
+
+.etiquette--post {
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+}
+
+.etiquette--article {
+  background: var(--orange-clair);
+  color: var(--orange-texte);
+}
+
+.etiquette--evenement {
+  background: var(--bleu-clair);
+  color: var(--bleu-texte);
+}
+
+/* Initiales d'un membre dans le contenu (auteur d'un post, d'un commentaire…). Plus discrètes
+   que celles de l'en-tête (.initiales), réservées au membre connecté. Voir gabarit/_avatar.html. */
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 800;
+}
+
+.avatar--petit {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.6875rem;
+}
+
+/* Zone repliée derrière un bouton, sans JavaScript (« Écrire un post »).
+   <details class="depliant"><summary class="bouton">Écrire un post</summary>…</details> */
+.depliant > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.depliant > summary::-webkit-details-marker {
+  display: none;
+}
+
+.depliant[open] > summary {
+  margin-bottom: 1rem;
+  background: var(--fond);
+  color: var(--bordeaux);
+  box-shadow: inset 0 0 0 1px var(--bordeaux);
+}
+
+/* Vignette d'un article sans image : un aplat clair et un pictogramme de journal, à la même
+   taille qu'une vignette. <div class="vignette vignette--par-defaut" aria-hidden="true"></div> */
+.vignette--par-defaut {
+  width: 12rem;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--rayon);
+  background: var(--bordeaux-clair);
+}
+
+.vignette--par-defaut::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--bordeaux);
+  opacity: 0.35;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h13v14H6a2 2 0 0 1-2-2z'/%3E%3Cpath d='M17 9h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 13h7M7 16h4'/%3E%3C/svg%3E")
+    center / 2.5rem no-repeat;
 }
 
 /* Lu par les lecteurs d'écran, mais pas affiché. */

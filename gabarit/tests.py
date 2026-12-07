@@ -1,6 +1,7 @@
 import json
 import re
 import struct
+from types import SimpleNamespace
 
 from django.conf import settings
 from django.contrib import messages
@@ -170,6 +171,29 @@ class PagesErreurTests(TestCase):
 
         self.assertContains(reponse, "Accès refusé", status_code=403)
         self.assertContains(reponse, "Annuaire", status_code=403)
+
+
+class ComposantsPartagesTests(SimpleTestCase):
+    """Les composants que les autres domaines reprennent dans leurs gabarits (fil, blog…)."""
+
+    def test_le_css_definit_les_composants_partages(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        for classe in ("carte", "carte-entete", "etiquette", "avatar", "depliant", "vignette"):
+            with self.subTest(classe=classe):
+                self.assertRegex(css, rf"(?m)^\.{classe}\b")
+        for type_d_element in ("post", "article", "evenement"):
+            with self.subTest(etiquette=type_d_element):
+                self.assertIn(f".etiquette--{type_d_element} {{", css)
+
+    def test_l_avatar_affiche_les_initiales_du_membre(self):
+        membre = SimpleNamespace(prenom="léa", nom="Martin")
+
+        html = render_to_string("gabarit/_avatar.html", {"membre": membre})
+        petit = render_to_string("gabarit/_avatar.html", {"membre": membre, "petit": True})
+
+        self.assertInHTML('<span class="avatar" aria-hidden="true">LM</span>', html)
+        self.assertInHTML('<span class="avatar avatar--petit" aria-hidden="true">LM</span>', petit)
 
 
 class ApplicationInstallableTests(TestCase):
