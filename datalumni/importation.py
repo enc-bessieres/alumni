@@ -22,10 +22,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from allauth.account.models import EmailAddress
+from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.db import transaction
 
 from datalumni.export_factice import COLONNES
 from membres.models import Membre
+from membres.views import membres_de_l_annuaire
 from referentiels.models import Diplome, Formation, Site
 
 # Sépare deux valeurs dans `category`, `campus` et `degree` seulement : certains secteurs
@@ -275,3 +277,41 @@ def importer(lignes):
     Formation.objects.bulk_update(a_modifier, ["site", "promo"], batch_size=1000)
     reperer_homonymes(lignes, resume)
     return resume
+
+
+@dataclass
+class Bilan:
+    """Les contrôles de fin d'import, sur les comptes importés seulement : rien que des nombres."""
+
+    comptes: int
+    actives: int
+    dans_l_annuaire: int
+    mots_de_passe: int
+    adresses_verifiees: int
+    formations: int
+    sans_site: int
+    sans_promo: int
+    sans_categorie: int
+
+
+def bilan():
+    """
+    Ce qu'on vérifiait à la main après chaque migration à blanc (#158). Juste après la bascule,
+    on attend : autant de comptes dans l'annuaire que d'activés chez Datalumni (#85), et ni mot
+    de passe ni adresse vérifiée (ils viennent avec le lien de première connexion).
+    """
+    importes = Membre.objects.exclude(legacy_id=None)
+    formations = Formation.objects.filter(membre__legacy_id__isnull=False)
+    return Bilan(
+        comptes=importes.count(),
+        actives=importes.filter(compte_active=True).count(),
+        dans_l_annuaire=membres_de_l_annuaire().exclude(legacy_id=None).count(),
+        mots_de_passe=importes.exclude(password__startswith=UNUSABLE_PASSWORD_PREFIX).count(),
+        adresses_verifiees=EmailAddress.objects.filter(
+            user__legacy_id__isnull=False, verified=True
+        ).count(),
+        formations=formations.count(),
+        sans_site=formations.filter(site=None).count(),
+        sans_promo=formations.filter(promo=None).count(),
+        sans_categorie=importes.filter(categorie="").count(),
+    )
