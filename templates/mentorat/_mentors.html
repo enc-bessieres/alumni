@@ -17,7 +17,11 @@
         <p>Peut accompagner {{ profil.nb_max_mentores }} membre{{ profil.nb_max_mentores|pluralize }}.</p>
         {% if profil.membre != user %}
           <p>
-            <a class="bouton" href="{% url 'mentorat:solliciter' profil.membre.pk %}">Solliciter</a>
+            {% if profil.nb_accompagnes >= profil.nb_max_mentores %}
+              <strong>Complet</strong> : ne prend plus de nouveau mentoré pour le moment.
+            {% else %}
+              <a class="bouton" href="{% url 'mentorat:solliciter' profil.membre.pk %}">Solliciter</a>
+            {% endif %}
             <a href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a>
           </p>
         {% endif %}
