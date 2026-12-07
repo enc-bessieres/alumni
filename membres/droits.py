@@ -61,6 +61,10 @@ GROUPES = {
         "membres.delete_membre",
         "membres.valider_inscription",
         "membres.gerer_les_droits",
+        # « Je n'ai plus accès à cette adresse » (#153) : les demandes, et leur statut.
+        "membres.view_demandeadresse",
+        "membres.change_demandeadresse",
+        "membres.delete_demandeadresse",
         # Mentorat (Steeve) : les sujets, et la consultation des profils de mentorat.
         "mentorat.view_sujet",
         "mentorat.add_sujet",

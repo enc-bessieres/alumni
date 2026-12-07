@@ -181,3 +181,53 @@ class Membre(AbstractBaseUser, PermissionsMixin):
         # À chaque enregistrement, d'où qu'il vienne : formulaire, import, shell.
         self.email = self.__class__.objects.normalize_email(self.email)
         super().save(*args, **kwargs)
+
+
+class DemandeAdresse(models.Model):
+    """
+    « Je n'ai plus accès à cette adresse » (#153) : un ancien membre dont l'adresse ne marche
+    plus (adresse de l'école fermée, boîte abandonnée) demande à l'équipe de la changer.
+
+    Le membre ne change jamais son adresse lui-même : changer l'adresse d'un compte, c'est
+    pouvoir le prendre. Un administrateur vérifie l'identité, puis change l'adresse depuis le
+    back-office (deuxième PR de #153).
+
+    RGPD : la demande contient des données personnelles. Durée de conservation des demandes
+    traitées : À COMPLÉTER avec le DPO (#81).
+    """
+
+    class Statut(models.TextChoices):
+        A_TRAITER = "a_traiter", "À traiter"
+        TRAITEE = "traitee", "Traitée"
+        REFUSEE = "refusee", "Refusée"
+
+    prenom = models.CharField("prénom", max_length=150)
+    nom = models.CharField("nom", max_length=150)
+    nom_de_naissance = models.CharField("nom de naissance", max_length=150, blank=True)
+    promo = models.PositiveSmallIntegerField("promo", null=True, blank=True)
+    diplome = models.CharField("diplôme", max_length=200, blank=True)
+    ancienne_adresse = models.EmailField("ancienne adresse")
+    nouvelle_adresse = models.EmailField("nouvelle adresse")
+    message = models.TextField("message", blank=True)
+    # Le compte de l'ancienne adresse, s'il existe : une aide pour l'administrateur, jamais
+    # une preuve (n'importe qui peut taper l'adresse d'un autre).
+    membre = models.ForeignKey(
+        Membre,
+        verbose_name="compte de l'ancienne adresse",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="demandes_d_adresse",
+    )
+    statut = models.CharField(
+        "statut", max_length=10, choices=Statut.choices, default=Statut.A_TRAITER
+    )
+    cree_le = models.DateTimeField("reçue le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "demande de changement d'adresse"
+        verbose_name_plural = "demandes de changement d'adresse"
+        ordering = ["cree_le"]  # la plus ancienne d'abord
+
+    def __str__(self):
+        return f"{self.prenom} {self.nom} ({self.ancienne_adresse})"

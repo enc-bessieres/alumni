@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
 
 from .droits import peut_gerer_le_compte, peut_modifier_le_compte
-from .models import Membre
+from .models import DemandeAdresse, Membre
 
 # Ce qu'un validateur ne peut pas modifier : il ne touche qu'au statut de l'inscription.
 CHAMPS_DU_COMPTE = [
@@ -121,3 +121,32 @@ class MembreAdmin(UserAdmin):
         if membre is not None and not peut_gerer_le_compte(request.user, membre):
             raise PermissionDenied
         return super().user_change_password(request, id, form_url)
+
+
+@admin.register(DemandeAdresse)
+class DemandeAdresseAdmin(admin.ModelAdmin):
+    """
+    Les demandes « Je n'ai plus accès à cette adresse » (#153), la plus ancienne d'abord.
+    Visibles des administrateurs seulement (membres/droits.py). Une demande vient toujours du
+    formulaire du site : on ne la crée pas ici, et on n'en modifie que le statut.
+    """
+
+    list_display = ["cree_le", "prenom", "nom", "promo", "ancienne_adresse", "membre", "statut"]
+    list_filter = ["statut", "cree_le"]
+    search_fields = ["prenom", "nom", "nom_de_naissance", "ancienne_adresse", "nouvelle_adresse"]
+    ordering = ["cree_le"]
+    readonly_fields = [
+        "prenom",
+        "nom",
+        "nom_de_naissance",
+        "promo",
+        "diplome",
+        "ancienne_adresse",
+        "nouvelle_adresse",
+        "message",
+        "membre",
+        "cree_le",
+    ]
+
+    def has_add_permission(self, request):
+        return False

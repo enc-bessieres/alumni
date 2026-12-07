@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import connexion, validation, views
+from . import adresse_perdue, connexion, validation, views
 
 app_name = "membres"
 
@@ -8,6 +8,16 @@ urlpatterns = [
     path("annuaire/", views.annuaire, name="annuaire"),
     path("annuaire/<int:pk>/", views.fiche, name="fiche"),
     path("parametres/", views.parametres, name="parametres"),
+]
+
+# « Je n'ai plus accès à cette adresse » (#153). Ajoutée à part, comme les blocs ci-dessous.
+urlpatterns += [
+    path("adresse-perdue/", adresse_perdue.adresse_perdue, name="adresse_perdue"),
+    path(
+        "adresse-perdue/transmise/",
+        adresse_perdue.demande_transmise,
+        name="demande_transmise",
+    ),
 ]
 
 # Page des validateurs (#89). Ajoutée à part, pour ne pas toucher aux lignes de la liste
