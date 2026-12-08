@@ -1,0 +1,6 @@
+{% autoescape off %}Bonjour {{ offre.auteur.prenom }},
+
+Votre offre « {{ offre.titre }} » ({{ offre.organisation }}) n'a pas été retenue.
+Elle n'est pas visible par les membres.
+
+L'équipe Alumni ENC Bessières{% endautoescape %}

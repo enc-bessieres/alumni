@@ -1,0 +1,1 @@
+{% autoescape off %}Votre offre « {{ offre.titre }} » n'a pas été retenue{% endautoescape %}
