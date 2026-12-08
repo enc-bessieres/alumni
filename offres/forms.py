@@ -2,6 +2,8 @@ from django import forms
 
 from referentiels.models import TypeDeContrat
 
+from .models import Offre
+
 
 class FiltresOffres(forms.Form):
     """
@@ -18,3 +20,28 @@ class FiltresOffres(forms.Form):
         empty_label="Tous",
     )
     lieu = forms.CharField(label="Lieu", required=False, max_length=100)
+
+
+class OffreForm(forms.ModelForm):
+    """
+    Le dépôt et la modification d'une offre par son auteur. Ni le statut ni l'auteur n'y figurent :
+    la vue les pose, donc une requête forgée ne peut ni publier une offre ni changer son auteur.
+    """
+
+    class Meta:
+        model = Offre
+        fields = [
+            "titre",
+            "organisation",
+            "type_de_contrat",
+            "secteur",
+            "lieu",
+            "description",
+            "remuneration",
+            "experience",
+            "date_limite",
+            "email_contact",
+            "lien_candidature",
+        ]
+        # Le calendrier du navigateur n'accepte que le format AAAA-MM-JJ.
+        widgets = {"date_limite": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}

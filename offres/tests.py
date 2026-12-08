@@ -175,3 +175,138 @@ class OffreFiltresTests(TestCase):
         reponse = self.client.get(reverse("offres:liste"), headers={"HX-Request": "true"})
         self.assertContains(reponse, "Offre HTMX")
         self.assertNotContains(reponse, "<h1>")
+
+
+class OffreDepotTests(TestCase):
+    def setUp(self):
+        self.auteur = self.creer_membre("auteur@example.org")
+        self.autre = self.creer_membre("autre@example.org")
+        self.contrat = TypeDeContrat.objects.create(nom="Contrat de dépôt")
+        self.client.force_login(self.auteur)
+
+    def creer_membre(self, email, statut="VALIDEE"):
+        Membre = get_user_model()
+        return Membre.objects.create_user(
+            email=email,
+            password="mot-de-passe-de-test",
+            prenom="Test",
+            nom="Membre",
+            categorie=Membre.Categorie.ALUMNI,
+            statut_inscription=Membre.StatutInscription[statut],
+        )
+
+    def saisie(self, **champs):
+        """Ce que le membre remplit dans le formulaire."""
+        return {
+            "titre": "Offre saisie",
+            "organisation": "Entreprise de test",
+            "type_de_contrat": self.contrat.pk,
+            "lieu": "Paris",
+            "description": "<p>Description</p>",
+            "experience": Offre.Experience.DEBUTANT,
+            "email_contact": "contact@example.org",
+            **champs,
+        }
+
+    def creer_offre(self, statut, auteur=None, titre="Offre existante"):
+        return Offre.objects.create(
+            titre=titre,
+            organisation="Entreprise de test",
+            type_de_contrat=self.contrat,
+            lieu="Paris",
+            description="<p>Description</p>",
+            email_contact="contact@example.org",
+            auteur=auteur or self.auteur,
+            statut=statut,
+        )
+
+    def test_un_visiteur_est_renvoye_vers_la_connexion(self):
+        self.client.logout()
+        for nom in ["deposer", "mes_offres"]:
+            self.assertEqual(self.client.get(reverse(f"offres:{nom}")).status_code, 302)
+
+    def test_un_membre_non_valide_ne_peut_pas_deposer(self):
+        self.client.force_login(self.creer_membre("attente@example.org", "EN_ATTENTE"))
+        reponse = self.client.post(reverse("offres:deposer"), self.saisie())
+        self.assertEqual(reponse.status_code, 403)
+        self.assertFalse(Offre.objects.exists())
+
+    def test_le_formulaire_s_affiche(self):
+        self.assertContains(self.client.get(reverse("offres:deposer")), "Déposer une offre")
+
+    def test_un_formulaire_incomplet_n_enregistre_rien(self):
+        for saisie in [{}, self.saisie(titre="")]:
+            reponse = self.client.post(reverse("offres:deposer"), saisie)
+            self.assertEqual(reponse.status_code, 200)
+        self.assertFalse(Offre.objects.exists())
+
+    def test_le_statut_et_l_auteur_envoyes_a_la_main_sont_ignores(self):
+        saisie = self.saisie(statut=Offre.Statut.PUBLIEE, auteur=self.autre.pk)
+        reponse = self.client.post(reverse("offres:deposer"), saisie)
+        self.assertRedirects(reponse, reverse("offres:mes_offres"))
+        offre = Offre.objects.get()
+        self.assertEqual(offre.statut, Offre.Statut.EN_ATTENTE)
+        self.assertEqual(offre.auteur, self.auteur)
+
+    def test_une_offre_deposee_n_apparait_pas_dans_la_liste_publique(self):
+        self.client.post(reverse("offres:deposer"), self.saisie())
+        self.assertContains(self.client.get(reverse("offres:mes_offres")), "Offre saisie")
+        self.assertNotContains(self.client.get(reverse("offres:liste")), "Offre saisie")
+
+    def test_mes_offres_montre_seulement_les_miennes_avec_leur_statut(self):
+        self.creer_offre(Offre.Statut.REFUSEE, titre="Offre de moi")
+        self.creer_offre(Offre.Statut.PUBLIEE, titre="Offre de mon voisin", auteur=self.autre)
+        reponse = self.client.get(reverse("offres:mes_offres"))
+        self.assertContains(reponse, "Offre de moi")
+        self.assertContains(reponse, "Refusée")
+        self.assertNotContains(reponse, "Offre de mon voisin")
+
+    def test_l_offre_en_attente_d_un_autre_est_introuvable(self):
+        offre = self.creer_offre(Offre.Statut.EN_ATTENTE, auteur=self.autre)
+        url = reverse("offres:modifier", args=[offre.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, self.saisie()).status_code, 404)
+        detail = reverse("offres:detail", args=[offre.pk])
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        offre.refresh_from_db()
+        self.assertEqual(offre.titre, "Offre existante")
+
+    def test_l_auteur_modifie_son_offre_en_attente(self):
+        offre = self.creer_offre(Offre.Statut.EN_ATTENTE)
+        url = reverse("offres:modifier", args=[offre.pk])
+        self.assertContains(self.client.get(url), "Offre existante")
+        self.client.post(url, self.saisie(statut=Offre.Statut.PUBLIEE))
+        offre.refresh_from_db()
+        self.assertEqual(offre.titre, "Offre saisie")
+        self.assertEqual(offre.statut, Offre.Statut.EN_ATTENTE)
+
+    def test_une_offre_deja_relue_ne_se_modifie_plus(self):
+        for statut in [Offre.Statut.PUBLIEE, Offre.Statut.REFUSEE, Offre.Statut.POURVUE]:
+            with self.subTest(statut=statut):
+                offre = self.creer_offre(statut)
+                url = reverse("offres:modifier", args=[offre.pk])
+                self.assertEqual(self.client.post(url, self.saisie()).status_code, 403)
+                offre.refresh_from_db()
+                self.assertEqual(offre.titre, "Offre existante")
+                self.assertEqual(offre.statut, statut)
+
+    def test_l_auteur_marque_son_offre_publiee_comme_pourvue(self):
+        offre = self.creer_offre(Offre.Statut.PUBLIEE)
+        url = reverse("offres:marquer_pourvue", args=[offre.pk])
+        self.assertContains(self.client.get(reverse("offres:mes_offres")), url)
+        self.assertEqual(self.client.get(url).status_code, 405)  # un simple lien ne suffit pas
+        self.client.post(url)
+        offre.refresh_from_db()
+        self.assertEqual(offre.statut, Offre.Statut.POURVUE)
+        self.assertNotContains(self.client.get(reverse("offres:liste")), "Offre existante")
+
+    def test_on_ne_marque_pourvue_ni_l_offre_d_un_autre_ni_une_offre_en_attente(self):
+        cas = [
+            (self.creer_offre(Offre.Statut.PUBLIEE, auteur=self.autre), 404),
+            (self.creer_offre(Offre.Statut.EN_ATTENTE), 403),
+        ]
+        for offre, code in cas:
+            reponse = self.client.post(reverse("offres:marquer_pourvue", args=[offre.pk]))
+            self.assertEqual(reponse.status_code, code)
+            offre.refresh_from_db()
+            self.assertNotEqual(offre.statut, Offre.Statut.POURVUE)
