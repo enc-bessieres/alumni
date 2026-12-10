@@ -299,6 +299,7 @@ def bilan():
     Ce qu'on vérifiait à la main après chaque migration à blanc (#158). Juste après la bascule,
     on attend : autant de comptes dans l'annuaire que d'activés chez Datalumni (#85), et ni mot
     de passe ni adresse vérifiée (ils viennent avec le lien de première connexion).
+    Après la bascule, « activés » compte aussi les membres activés par leur première connexion.
     """
     importes = Membre.objects.exclude(legacy_id=None)
     formations = Formation.objects.filter(membre__legacy_id__isnull=False)

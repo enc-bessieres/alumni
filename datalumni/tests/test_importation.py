@@ -404,7 +404,7 @@ class BilanTests(TestCase):
         texte = sortie.getvalue()
         self.assertIn(
             "Bilan des comptes importés :\n"
-            "  2 comptes, dont 1 activés chez Datalumni\n"
+            "  2 comptes, dont 1 activés\n"
             "  1 dans l'annuaire\n"
             "  0 mots de passe définis, 0 adresses vérifiées\n"
             "  0 formations, dont 0 sans site et 0 sans promo\n"

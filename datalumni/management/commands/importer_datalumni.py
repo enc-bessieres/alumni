@@ -70,7 +70,7 @@ class Command(BaseCommand):
     def afficher_bilan(self):
         b = bilan()
         self.stdout.write("Bilan des comptes importés :")
-        self.stdout.write(f"  {b.comptes} comptes, dont {b.actives} activés chez Datalumni")
+        self.stdout.write(f"  {b.comptes} comptes, dont {b.actives} activés")
         self.stdout.write(f"  {b.dans_l_annuaire} dans l'annuaire")
         self.stdout.write(
             f"  {b.mots_de_passe} mots de passe définis, {b.adresses_verifiees} adresses vérifiées"
