@@ -64,7 +64,7 @@ docker compose exec -e POSTGRES_DB=alumni_blanc web python manage.py importer_da
 ```
 
 **Attendu** : à l'écran, le résumé, puis « Bilan des comptes importés : » :
-- « 6138 comptes, dont 1233 activés chez Datalumni » ;
+- « 6138 comptes, dont 1233 activés » : ceux activés chez Datalumni, puisque personne n'est encore venu ;
 - « 1233 dans l'annuaire » ;
 - « 0 mots de passe définis, 0 adresses vérifiées » : personne n'est encore venu ;
 - « 5828 formations, dont 1146 sans site et 137 sans promo » ;
