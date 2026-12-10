@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.shortcuts import resolve_url
@@ -439,3 +440,99 @@ class EvenementInscriptionTests(TestCase):
                 evenement=self.evenement,
                 membre=self.membre_valide,
             )
+
+
+class EvenementPropositionsTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.membre = self.user_model.objects.create_user(
+            email="organisateur.propose@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Sidouane",
+            nom="Test",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+        self.autre_membre = self.user_model.objects.create_user(
+            email="autre.membre@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Alex",
+            nom="Martin",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+
+    def test_evenement_propose_non_publie_absent_de_la_liste(self):
+        self.client.force_login(self.membre)
+        debut = timezone.now() + timedelta(days=5)
+        reponse = self.client.post(
+            reverse("evenements:proposer"),
+            {
+                "titre": "Atelier Python Alumni",
+                "description": "Session pratique",
+                "date_debut": debut.strftime("%Y-%m-%dT%H:%M"),
+                "date_fin": "",
+                "lieu": "Paris",
+                "places": "20",
+            },
+        )
+        self.assertRedirects(reponse, reverse("evenements:mes_propositions"))
+        evenement = Evenement.objects.get(titre="Atelier Python Alumni")
+        self.assertFalse(evenement.publie)
+        self.assertEqual(evenement.organisateur, self.membre)
+
+        reponse_liste = self.client.get(reverse("evenements:liste"))
+        self.assertNotContains(reponse_liste, "Atelier Python Alumni")
+
+    def test_membre_voit_uniquement_ses_propositions_dans_mes_propositions(self):
+        maintenant = timezone.now()
+        evenement_membre = Evenement.objects.create(
+            titre="Rencontre promo SLAM",
+            slug="rencontre-promo-slam",
+            date_debut=maintenant + timedelta(days=4),
+            organisateur=self.membre,
+            publie=False,
+        )
+        evenement_autre = Evenement.objects.create(
+            titre="Hackathon secret autre membre",
+            slug="hackathon-secret-autre-membre",
+            date_debut=maintenant + timedelta(days=6),
+            organisateur=self.autre_membre,
+            publie=False,
+        )
+
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("evenements:mes_propositions"))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, evenement_membre.titre)
+        self.assertContains(reponse, "En attente de publication")
+        self.assertNotContains(reponse, evenement_autre.titre)
+
+    def test_action_admin_publier_envoie_email_a_organisateur(self):
+        maintenant = timezone.now()
+        evenement = Evenement.objects.create(
+            titre="Conférence cybersécurité",
+            slug="conference-cybersecurite",
+            date_debut=maintenant + timedelta(days=8),
+            organisateur=self.membre,
+            publie=False,
+        )
+        admin_user = self.user_model.objects.create_user(
+            email="admin.publier@exemple.test",
+            password="motdepasse-test-123",
+            is_staff=True,
+        )
+        admin_user.groups.add(Group.objects.get(name="Administrateur"))
+        self.client.force_login(admin_user)
+
+        reponse = self.client.post(
+            reverse("admin:evenements_evenement_changelist"),
+            {
+                "action": "publier",
+                "_selected_action": [str(evenement.pk)],
+            },
+        )
+        self.assertEqual(reponse.status_code, 302)
+        evenement.refresh_from_db()
+        self.assertTrue(evenement.publie)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.membre.email])
+        self.assertIn(evenement.titre, mail.outbox[0].subject)
