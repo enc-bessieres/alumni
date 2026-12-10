@@ -1,0 +1,69 @@
+import json
+import shutil
+import tempfile
+from io import StringIO
+from pathlib import Path
+
+from django.core.management import CommandError, call_command
+from django.test import TestCase, override_settings
+from PIL import Image
+
+from .models import Article
+
+ARTICLE_FICTIF = {
+    "adresse": "remise-des-diplomes-fictive",
+    "titre": "Remise des diplômes (article fictif)",
+    "resume": "Un article de test.",
+    "contenu": "<p>Bravo à tous !</p><script>alert(1)</script>",
+    "publie_le": "2024-06-28",
+}
+
+
+class AnciensArticlesTests(TestCase):
+    def setUp(self):
+        self.dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dossier, ignore_errors=True)
+
+    def importer(self, articles):
+        fichier = self.dossier / "anciens-articles.json"
+        fichier.write_text(json.dumps(articles), encoding="utf-8")
+        call_command("importer_anciens_articles", str(fichier), stdout=StringIO())
+
+    def test_un_ancien_article_est_publie_avec_son_adresse_et_sa_date(self):
+        self.importer([ARTICLE_FICTIF])
+        article = Article.objects.get(slug="remise-des-diplomes-fictive")
+        self.assertEqual(article.statut, Article.Statut.PUBLIE)
+        self.assertEqual(article.publie_le.date().isoformat(), "2024-06-28")
+
+    def test_le_contenu_est_nettoye(self):
+        self.importer([ARTICLE_FICTIF])
+        article = Article.objects.get()
+        self.assertIn("Bravo à tous", article.contenu)
+        self.assertNotIn("<script>", article.contenu)
+
+    def test_relancer_la_commande_ne_cree_pas_de_doublon(self):
+        self.importer([ARTICLE_FICTIF])
+        self.importer([ARTICLE_FICTIF])
+        self.assertEqual(Article.objects.count(), 1)
+
+    def test_un_article_incomplet_arrete_tout(self):
+        incomplet = {"adresse": "sans-titre", "contenu": "<p>Texte</p>", "publie_le": "2024-01-01"}
+        with self.assertRaisesMessage(CommandError, "il manque titre"):
+            self.importer([ARTICLE_FICTIF, incomplet])
+        self.assertFalse(Article.objects.exists())
+
+    def test_une_image_est_reprise_avec_sa_description(self):
+        Image.new("RGB", (10, 10)).save(self.dossier / "photo.jpg")
+        with override_settings(MEDIA_ROOT=self.dossier / "media"):
+            self.importer(
+                [{**ARTICLE_FICTIF, "image": "photo.jpg", "texte_alternatif": "Une photo fictive"}]
+            )
+        article = Article.objects.get()
+        self.assertTrue(article.image)
+        self.assertEqual(article.texte_alternatif, "Une photo fictive")
+
+    def test_une_image_sans_description_est_refusee(self):
+        Image.new("RGB", (10, 10)).save(self.dossier / "photo.jpg")
+        with self.assertRaisesMessage(CommandError, "décrivez l'image"):
+            self.importer([{**ARTICLE_FICTIF, "image": "photo.jpg"}])
+
