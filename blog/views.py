@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
@@ -32,10 +33,14 @@ def detail(request, slug):
     )
 
 
+ARTICLES_PAR_PAGE = 10
+
+
 def liste(request):
-    articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
+    articles = Article.objects.filter(statut=Article.Statut.PUBLIE).order_by("-publie_le", "-pk")
+    page = Paginator(articles, ARTICLES_PAR_PAGE).get_page(request.GET.get("page"))
     peut_ecrire = est_membre_valide(request.user)
-    return render(request, "blog/liste.html", {"articles": articles, "peut_ecrire": peut_ecrire})
+    return render(request, "blog/liste.html", {"page": page, "peut_ecrire": peut_ecrire})
 
 
 def adresse_unique(titre):

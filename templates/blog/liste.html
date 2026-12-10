@@ -7,7 +7,7 @@
 {% if peut_ecrire %}
   <p><a href="{% url 'blog:ecrire' %}">Écrire un article</a></p>
 {% endif %}
-{% for article in articles %}
+{% for article in page %}
   <article>
     {% if article.image %}
       <img class="vignette" src="{{ article.image.url }}" alt="{{ article.texte_alternatif }}" loading="lazy">
@@ -19,4 +19,13 @@
 {% empty %}
   <p>Aucun article pour l'instant.</p>
 {% endfor %}
+
+{% if page.has_other_pages %}
+  <nav aria-label="Pages des actualités">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Plus récents</a>{% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Plus anciens</a>{% endif %}
+  </nav>
+{% endif %}
+
 {% endblock %}
