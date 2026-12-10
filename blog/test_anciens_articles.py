@@ -67,3 +67,7 @@ class AnciensArticlesTests(TestCase):
         with self.assertRaisesMessage(CommandError, "décrivez l'image"):
             self.importer([{**ARTICLE_FICTIF, "image": "photo.jpg"}])
 
+    def test_une_adresse_trop_longue_est_refusee(self):
+        trop_longue = {**ARTICLE_FICTIF, "adresse": "a" * 300}
+        with self.assertRaisesMessage(CommandError, "l'adresse dépasse"):
+            self.importer([trop_longue])

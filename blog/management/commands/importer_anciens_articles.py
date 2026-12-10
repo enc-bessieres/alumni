@@ -21,6 +21,8 @@ from texte_riche.champs import nettoyer
 
 CHAMPS_OBLIGATOIRES = ("adresse", "titre", "contenu", "publie_le")
 
+LONGUEUR_ADRESSE = Article._meta.get_field("slug").max_length
+
 
 def date_de_publication(texte):
     """« 2024-05-12 » devient le 12 mai 2024 à midi, heure de Paris."""
@@ -92,3 +94,8 @@ class Command(BaseCommand):
                 raise CommandError(f"Article n° {numero} : l'image dépasse 5 Mo.")
             if not ancien.get("texte_alternatif"):
                 raise CommandError(f"Article n° {numero} : décrivez l'image (texte_alternatif).")
+
+        if len(ancien["adresse"]) > LONGUEUR_ADRESSE:
+            raise CommandError(
+                f"Article n° {numero} : l'adresse dépasse {LONGUEUR_ADRESSE} caractères."
+            )
