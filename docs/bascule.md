@@ -26,7 +26,7 @@ Les commandes supposent que le site tourne avec Docker Compose sur le serveur, c
 
 **Une migration à blanc sur le serveur**, avec un export récent, dans une base à part : mêmes étapes que le jour J (§ 2), pour mesurer la durée sur le vrai serveur et lire un premier bilan. Puis supprimer cette base et ce fichier. La marche à suivre en local est dans [recette/migration.md](recette/migration.md).
 
-**L'annonce prête** (§ 4) : le texte, et le choix des destinataires.
+**L'annonce, envoyée avant la bascule** aux comptes activés (§ 4.1, décision du 30 novembre, #86) : elle donne la date d'ouverture et l'adresse de la page de connexion.
 
 ## 2. Le jour J
 
@@ -100,26 +100,27 @@ Tant que le domaine n'a pas basculé, **Datalumni reste en place** : rien n'est 
 
 Après la bascule du domaine, ne plus vider la base : des membres ont commencé à se connecter. Une relance de l'import reste possible (elle ne touche pas un membre déjà venu), mais seulement avec un export plus récent et une raison précise.
 
-## 4. Juste après l'ouverture
+## 4. Les membres : annonce, premières connexions, demandes
 
 ### 4.1 L'annonce
 
 **Elle donne l'adresse de la page de connexion, pas un lien personnel** (décidé le 7/12) : le lien de première connexion ne dure qu'une heure ; le membre le demande lui-même en se présentant.
 
-**À trancher par M. Robert** : envoyer l'annonce aux A comptes activés chez Datalumni, ou à tous les comptes de l'export. Les comptes jamais activés ont été importés par l'école : le changement de plateforme doit leur être annoncé (RGPD, [06-points-durs.md](06-points-durs.md) § 7).
+**Décidé par M. Robert le 30 novembre** ([#86](https://github.com/enc-bessieres/alumni/issues/86#issuecomment-7282568807)) :
+- **un seul e-mail, avant la bascule, aux comptes activés** chez Datalumni (1233 au relevé) ;
+- **aucun lien de mot de passe** : le site n'en envoie que lorsque le membre le demande, ce qui protège aussi contre l'hameçonnage ;
+- **rien aux 4905 comptes jamais activés** pour l'instant : ils sont importés, et restent hors de l'annuaire tant qu'ils n'ont pas défini leur mot de passe.
 
-**La liste des adresses**, une par ligne, extraite de l'export sur le serveur (seulement la colonne `email`, pour ne rien envoyer d'autre au service d'envoi) :
+**La liste des adresses** des comptes activés, une par ligne, extraite de l'export le plus récent, sur le serveur (seulement la colonne `email`, pour ne rien envoyer d'autre au service d'envoi) :
 
 ```bash
 docker compose exec -T web python -c "
 import csv
 lignes = csv.DictReader(open('exports/directory.csv', encoding='utf-8-sig'))
-adresses = sorted({l['email'].strip().lower() for l in lignes if l['email'].strip()})
+adresses = sorted({l['email'].strip().lower() for l in lignes if l['email'].strip() and l['account_status'] == 'True'})
 open('exports/adresses-annonce.csv', 'w', encoding='utf-8').write('email\n' + ''.join(a + '\n' for a in adresses))
 print(len(adresses), 'adresses écrites dans exports/adresses-annonce.csv')"
 ```
-
-Pour les seuls comptes activés, ajouter `and l['account_status'] == 'True'` après `l['email'].strip()`.
 
 **Le texte proposé** :
 
@@ -127,9 +128,9 @@ Pour les seuls comptes activés, ajouter `and l['account_status'] == 'True'` apr
 >
 > Bonjour,
 >
-> Le réseau des anciens de l'ENC Bessières a un nouveau site, géré par l'école : www.bessieres-alumni.org. Votre compte et vos diplômes y ont été repris.
+> Le [date : À COMPLÉTER], le réseau des anciens de l'ENC Bessières passe sur un nouveau site, géré par l'école, à la même adresse : www.bessieres-alumni.org. Votre compte et vos diplômes y seront repris.
 >
-> Pour vous connecter la première fois, allez sur https://www.bessieres-alumni.org/connexion/ et saisissez votre adresse e-mail : vous recevrez un lien pour définir votre mot de passe.
+> À votre première connexion, allez sur https://www.bessieres-alumni.org/connexion/ et saisissez votre adresse e-mail : vous recevrez un lien pour modifier votre mot de passe.
 >
 > Vous n'avez plus accès à cette adresse ? Sur la même page, choisissez « Je n'ai plus accès à mon adresse e-mail » : l'équipe vérifiera votre identité et la changera.
 >
@@ -148,7 +149,7 @@ Les demandes arrivent dans le back-office, **Demandes de changement d'adresse**,
 2. changer l'adresse du compte dans le back-office (À COMPLÉTER : deuxième partie de #153) ;
 3. passer la demande à « Traitée » ou « Refusée ».
 
-Les anciens dont l'adresse de l'école est fermée ne peuvent pas recevoir le lien : il faut s'attendre à ces demandes dès l'annonce.
+Environ 220 membres actifs ont une adresse de l'école sans doute fermée (#86) : ils ne recevront ni l'annonce ni le lien. Il faut s'attendre à ces demandes dès l'ouverture.
 
 ### 4.4 Les adresses qui rejettent l'annonce
 
