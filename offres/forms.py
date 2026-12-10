@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 
 from referentiels.models import TypeDeContrat
 
@@ -45,3 +46,10 @@ class OffreForm(forms.ModelForm):
         ]
         # Le calendrier du navigateur n'accepte que le format AAAA-MM-JJ.
         widgets = {"date_limite": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def clean_date_limite(self):
+        # Une offre déjà expirée serait validée, puis jamais visible dans la liste.
+        date_limite = self.cleaned_data["date_limite"]
+        if date_limite and date_limite < timezone.localdate():
+            raise forms.ValidationError("La date limite est déjà passée.")
+        return date_limite

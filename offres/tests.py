@@ -310,3 +310,9 @@ class OffreDepotTests(TestCase):
             self.assertEqual(reponse.status_code, code)
             offre.refresh_from_db()
             self.assertNotEqual(offre.statut, Offre.Statut.POURVUE)
+
+    def test_une_date_limite_passee_est_refusee(self):
+        hier = timezone.localdate() - timedelta(days=1)
+        reponse = self.client.post(reverse("offres:deposer"), self.saisie(date_limite=hier))
+        self.assertContains(reponse, "La date limite est déjà passée.")
+        self.assertFalse(Offre.objects.exists())
