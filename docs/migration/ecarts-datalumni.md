@@ -12,13 +12,13 @@ L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplôme
 
 | Colonne | Comptes | Où elle irait | Domaine | Proposition |
 |---|---|---|---|---|
-| `location` | 663 | Profil : localisation | Axel | À décider avec Axel |
-| `phone` | 996 | Rien de prévu dans le profil | Axel | **Abandonnée**, sauf besoin précis : on ne reprend pas une donnée personnelle qui ne sert à rien (RGPD, minimisation) |
-| `current_position`, `current_company` | 357 | Profil : expériences | Axel | À décider avec Axel |
-| `business_sector` | 340 | Profil : secteur, avec le référentiel des secteurs (#39, déjà dans `main`) | Axel | À décider avec Axel |
-| `visibility_recruiters` | 642 | Paramètres : visible des recruteurs | Axel | À décider avec Axel |
-| `job_search` | 283 | Profil : en recherche d'opportunité (filtre de l'annuaire) | Axel | À décider avec Axel |
-| `notifications_event`, `notifications_registration` | 5788, 5779 | Paramètres : notifications | Axel, Steeve | À décider avec eux |
+| `location` | 663 | Profil : localisation | Alex | À décider avec Alex |
+| `phone` | 996 | Rien de prévu dans le profil | Alex | **Abandonnée**, sauf besoin précis : on ne reprend pas une donnée personnelle qui ne sert à rien (RGPD, minimisation) |
+| `current_position`, `current_company` | 357 | Profil : expériences | Alex | À décider avec Alex |
+| `business_sector` | 340 | Profil : secteur, avec le référentiel des secteurs (#39, déjà dans `main`) | Alex | À décider avec Alex |
+| `visibility_recruiters` | 642 | Paramètres : visible des recruteurs | Alex | À décider avec Alex |
+| `job_search` | 283 | Profil : en recherche d'opportunité (filtre de l'annuaire) | Alex | À décider avec Alex |
+| `notifications_event`, `notifications_registration` | 5788, 5779 | Paramètres : notifications | Alex, Steeve | À décider avec eux |
 | `mentoring_role` | 282 | Mentorat : mentor, mentoré ou les deux | Steeve | À décider avec Steeve |
 | `notifications_newsletter` | 300 | Le consentement à la newsletter | Luc | **Avant la bascule** : garder le consentement (voir § 4) |
 
@@ -30,7 +30,7 @@ L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplôme
 
 | Élément | Datalumni | Nouveau site | Proposition |
 |---|---|---|---|
-| Articles | 14 | Pas dans l'export : **repris à la main** | Avant la bascule. Garder l'adresse de chaque article : l'ancien lien `/blog/<adresse>` fonctionne alors tout seul (#159, PR #167) |
+| Articles | 14 | Pas dans l'export : **repris à la main** par Marie Dominique (#175) | Avant la bascule. Garder l'adresse de chaque article : l'ancien lien `/blog/<adresse>` fonctionne alors tout seul (#159, PR #167) |
 | Événements | 2 | Pas dans l'export : repris à la main | Avant la bascule, si l'équipe le souhaite (le plus récent date de janvier 2026) |
 | Photos et CV des profils | 296 photos | **Absents des exports** (#86, ouverte) | Dépend de la réponse de Datalumni (#86). Sinon, chaque membre remet sa photo |
 | Relations de mentorat | 6 | `mentoring_pairs.csv` | **Abandonné** : trop peu de lignes (`export-reel.md`) |
@@ -56,21 +56,22 @@ L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplôme
 | Fonction | Nouveau site | Proposition |
 |---|---|---|
 | E-mails du compte : inscription, lien de connexion, mot de passe | **Fait** (Mailpit en développement) | — |
-| **E-mail d'annonce de la bascule**, à tous les comptes | Absent | **Avant la bascule, indispensable.** Il donne l'adresse de la page de connexion, pas un lien : le lien de première connexion ne dure qu'une heure. Envoi par lots ; prestataire et DNS (SPF, DKIM, DMARC) : Timothée |
+| **E-mail d'annonce de la bascule**, aux 1233 comptes activés (décision du 30 novembre, #86) | Absent | **Avant la bascule, indispensable.** Il donne l'adresse de la page de connexion, pas un lien : le lien de première connexion ne dure qu'une heure. Rien aux 4905 comptes jamais activés. Envoi par lots ; prestataire et DNS (SPF, DKIM, DMARC) : Timothée |
 | Newsletter, avec désinscription | Absente | Garder le consentement **avant** la bascule (§ 1) ; l'envoi peut venir **après**. Datalumni l'utilise-t-il vraiment ? Question posée à Philippe (`docs/01`, § 3) |
-| Adresses mortes (rejets) | Absent | **Après la bascule** : il faut le vrai prestataire d'envoi. Les adresses de l'école fermées passent par « Je n'ai plus accès à cette adresse » (#153) |
+| Adresses mortes (rejets) | Absent | **Après la bascule** : il faut le vrai prestataire d'envoi. Les adresses de l'école fermées passent par « Je n'ai plus accès à mon adresse e-mail » (#153) |
 
 ## 5. Les comptes
 
 | Fonction | Nouveau site | Proposition |
 |---|---|---|
-| Première connexion d'un compte importé | **En cours** (#85, Axel) | — |
+| Première connexion d'un compte importé | **En cours** (#85, Alex) | — |
+| Adresse de l'école fermée (environ 220 membres actifs, #86) | **En cours** : « Je n'ai plus accès à mon adresse e-mail » (#153, PR #157, Alex) | Avant la bascule : ces membres ne recevront ni l'annonce ni le lien |
 | Anciens mots de passe | **Abandonné** : Datalumni ne les fournit pas. Chaque membre définit le sien par un lien (#85) | — |
-| Connexion avec Google ou LinkedIn | Absente | Domaine d'Axel. Il faut d'abord les applications Google et LinkedIn de l'ENC (`docs/06`, § 2) |
+| Connexion avec Google ou LinkedIn | Absente | Domaine d'Alex. Il faut d'abord les applications Google et LinkedIn de l'ENC (`docs/06`, § 2) |
 | Anciens liens `/profile/…`, `/directory`, `/blog/…` | **En cours** (PR #167, #159) | — |
 
 ## Ce qu'il faut décider avant la bascule
 
-1. Avec Axel et Steeve : quelles colonnes du § 1 reprendre, et dans quel champ. Je les ajoute ensuite à l'import.
+1. Avec Alex et Steeve : quelles colonnes du § 1 reprendre, et dans quel champ. Je les ajoute ensuite à l'import.
 2. Avec Timothée : l'envoi de l'e-mail d'annonce (prestataire, lots, DNS).
-3. Avec l'équipe : qui reprend à la main les 14 articles et les 2 événements, en gardant leur adresse.
+3. Avec l'équipe : qui reprend à la main les 2 événements, en gardant leur adresse (les 14 articles : Marie Dominique, #175).
