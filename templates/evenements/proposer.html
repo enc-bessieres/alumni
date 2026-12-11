@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block titre %}Proposer un événement — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>Proposer un événement</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Envoyer la proposition</button>
+</form>
+{% endblock %}

@@ -21,6 +21,7 @@ urlpatterns = [
     path("page/", include("pages_libres.urls")),
     # Les applications sans début d'adresse, à la fin et dans cet ordre : gabarit en dernier,
     # car ses pages provisoires « Bientôt disponible » ne doivent rien masquer.
+    path("", include("datalumni.urls")),  # anciens liens de Datalumni : /directory, /profile/…
     path("", include("membres.urls")),  # /annuaire/ et /parametres/
     path("", include("accueil.urls")),
     path("", include("gabarit.urls")),

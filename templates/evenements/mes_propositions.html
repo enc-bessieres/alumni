@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes propositions — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<h1>Mes propositions</h1>
+{% for evenement in propositions %}
+  <article>
+    <h2>{{ evenement.titre }}</h2>
+    <p>État : {% if evenement.publie %}Publié{% else %}En attente de publication{% endif %}</p>
+    <p>{{ evenement.date_debut|date:"l j F Y" }}</p>
+  </article>
+{% empty %}
+  <p>Aucun événement proposé pour le moment.</p>
+{% endfor %}
+{% endblock %}

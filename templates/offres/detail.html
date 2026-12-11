@@ -15,4 +15,8 @@
   </ul>
   {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
   <div class="contenu-riche">{{ offre.description|safe }}</div>
+  <p>
+    <a href="{% url 'offres:postuler' offre.pk %}">Postuler</a> ·
+    <a href="{% url 'offres:mes_candidatures' %}">Mes candidatures</a>
+  </p>
 {% endblock %}
