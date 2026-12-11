@@ -44,6 +44,8 @@ GROUPES = {
         "blog.add_article",
         "blog.change_article",
         "blog.delete_article",
+        "blog.view_commentaire",
+        "blog.change_commentaire",
         "blog.view_signalement",
         "blog.change_signalement",
         # Événements (#60).
