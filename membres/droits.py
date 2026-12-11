@@ -44,6 +44,8 @@ GROUPES = {
         "blog.add_article",
         "blog.change_article",
         "blog.delete_article",
+        "blog.view_commentaire",
+        "blog.change_commentaire",
         "blog.view_signalement",
         "blog.change_signalement",
         # Événements (#60).
@@ -51,7 +53,14 @@ GROUPES = {
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
-        # Fil d'actualité (#110) : posts des membres.
+        "evenements.voir_les_inscrits",
+        "evenements.view_inscription",
+        "evenements.add_inscription",
+        "evenements.change_inscription",
+        "evenements.delete_inscription",
+        # Fil d'actualité (#110, #142) : posts des membres et leurs commentaires.
+        "fil.view_commentaire",
+        "fil.change_commentaire",
         "fil.view_post",
         "fil.change_post",
         # Membres : les comptes, la validation des inscriptions et les droits.
@@ -61,6 +70,10 @@ GROUPES = {
         "membres.delete_membre",
         "membres.valider_inscription",
         "membres.gerer_les_droits",
+        # « Je n'ai plus accès à cette adresse » (#153) : les demandes, et leur statut.
+        "membres.view_demandeadresse",
+        "membres.change_demandeadresse",
+        "membres.delete_demandeadresse",
         # Mentorat (Steeve) : les sujets, et la consultation des profils de mentorat.
         "mentorat.view_sujet",
         "mentorat.add_sujet",
@@ -217,6 +230,39 @@ def reserve_aux_membres_valides(vue):
                 utilisateur.statut_inscription == Membre.StatutInscription.EN_ATTENTE
             ):
                 return render(request, "membres/en_attente.html", status=403)
+            raise PermissionDenied
+        return vue(request, *args, **kwargs)
+
+    return vue_protegee
+
+
+def est_membre_connecte(utilisateur):
+    """
+    Peut-on régler son propre compte (Paramètres, puis le profil #59) ? Il faut être connecté,
+    avec un compte actif et une inscription validée ou en attente : un membre en attente
+    complète déjà son compte sans attendre le validateur (décision 0005, 1er décembre).
+    """
+    return (
+        utilisateur.is_authenticated
+        and utilisateur.is_active
+        and utilisateur.statut_inscription
+        in (Membre.StatutInscription.VALIDEE, Membre.StatutInscription.EN_ATTENTE)
+    )
+
+
+def reserve_aux_membres_connectes(vue):
+    """
+    Décorateur des pages du membre sur son propre compte, ouvertes dès l'inscription :
+    - visiteur non connecté : page de connexion, puis retour à la page demandée ;
+    - connecté mais refusé ou désactivé après sa connexion : page 403.
+    L'annuaire et les fiches des autres restent derrière reserve_aux_membres_valides.
+    """
+
+    @wraps(vue)
+    def vue_protegee(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not est_membre_connecte(request.user):
             raise PermissionDenied
         return vue(request, *args, **kwargs)
 

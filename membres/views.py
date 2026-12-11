@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from referentiels.models import Formation
 
-from .droits import reserve_aux_membres_valides
+from .droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
 from .forms import FiltresAnnuaire, ParametresForm
 from .models import Membre
 
@@ -102,7 +102,7 @@ def fiche(request, pk):
 
 
 @require_http_methods(["GET", "POST"])
-@reserve_aux_membres_valides
+@reserve_aux_membres_connectes  # ouvert aussi en attente de validation (décision 0005)
 def parametres(request):
     """
     Le membre règle ses propres paramètres. Pas d'identifiant dans l'adresse : on modifie

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block titre %}Demande transmise — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# Toujours la même page, que l'ancienne adresse existe ou non (#153). #}
+  <h1>Votre demande a été transmise à l'équipe</h1>
+  <p>
+    Nous allons vérifier votre identité. Si besoin, nous vous contacterons à la nouvelle adresse
+    que vous avez indiquée. Une fois l'adresse changée, vous y recevrez un lien pour vous
+    connecter.
+  </p>
+  <p><a href="{% url 'accueil:index' %}">Revenir à l'accueil</a></p>
+{% endblock %}

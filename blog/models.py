@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
@@ -62,6 +64,34 @@ class Article(models.Model):
 
     def get_absolute_url(self):
         return reverse("blog:detail", args=[self.slug])
+
+
+class Commentaire(models.Model):
+    article = models.ForeignKey(
+        Article, on_delete=models.CASCADE, related_name="commentaires", verbose_name="article"
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="commentaires",
+        verbose_name="auteur",
+    )
+    texte = models.TextField("texte", max_length=2000)
+    retire = models.BooleanField("retiré", default=False)
+    cree_le = models.DateTimeField("publié le", auto_now_add=True)
+    modifie_le = models.DateTimeField("modifié le", auto_now=True)
+
+    class Meta:
+        ordering = ["cree_le"]
+        verbose_name = "commentaire"
+        verbose_name_plural = "commentaires"
+
+    def __str__(self):
+        return f"Commentaire de {self.auteur} sur « {self.article} »"
+
+    @property
+    def est_modifie(self):
+        return self.modifie_le - self.cree_le > timedelta(seconds=1)
 
 
 class Signalement(models.Model):
