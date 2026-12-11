@@ -2,13 +2,16 @@ from datetime import timedelta
 from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
+from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.text import slugify
 
 from membres.droits import reserve_aux_membres_valides
 
+from .forms import EvenementPropositionForm
 from .models import Evenement, Inscription
 
 
@@ -182,3 +185,36 @@ def agenda_ics(request, slug):
     reponse = HttpResponse(contenu, content_type="text/calendar; charset=utf-8")
     reponse["Content-Disposition"] = f'attachment; filename="{evenement.slug}.ics"'
     return reponse
+
+
+def _slug_unique(titre):
+    base = slugify(titre)[:180] or "evenement"
+    slug = base
+    numero = 2
+    while Evenement.objects.filter(slug=slug).exists():
+        slug = f"{base}-{numero}"
+        numero += 1
+    return slug
+
+
+@reserve_aux_membres_valides
+def proposer(request):
+    if request.method == "POST":
+        form = EvenementPropositionForm(request.POST)
+        if form.is_valid():
+            evenement = form.save(commit=False)
+            evenement.organisateur = request.user
+            evenement.publie = False
+            evenement.slug = _slug_unique(evenement.titre)
+            evenement.save()
+            messages.success(request, "Votre proposition a bien été enregistrée.")
+            return redirect("evenements:mes_propositions")
+    else:
+        form = EvenementPropositionForm()
+    return render(request, "evenements/proposer.html", {"form": form})
+
+
+@reserve_aux_membres_valides
+def mes_propositions(request):
+    propositions = Evenement.objects.filter(organisateur=request.user).order_by("-cree_le")
+    return render(request, "evenements/mes_propositions.html", {"propositions": propositions})
