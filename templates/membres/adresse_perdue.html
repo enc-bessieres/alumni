@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block titre %}Je n'ai plus accès à mon adresse — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# « Je n'ai plus accès à cette adresse » (membres/adresse_perdue.py, #153). #}
+  <h1>Je n'ai plus accès à mon adresse e-mail</h1>
+  <p>
+    Votre ancienne adresse ne fonctionne plus, par exemple votre adresse de l'école ?
+    Envoyez votre demande à l'équipe : elle vérifiera votre identité, puis changera l'adresse
+    de votre compte et vous enverra un lien à la nouvelle.
+  </p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <ul class="messages" role="alert">
+        {% for erreur in form.non_field_errors %}
+          <li class="message message--error">{{ erreur }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% include "account/_champ_inscription.html" with champ=form.prenom %}
+    {% include "account/_champ_inscription.html" with champ=form.nom %}
+    {% include "account/_champ_inscription.html" with champ=form.nom_de_naissance %}
+    {% include "account/_champ_inscription.html" with champ=form.promo %}
+    {% include "account/_champ_inscription.html" with champ=form.diplome %}
+    {% include "account/_champ_inscription.html" with champ=form.ancienne_adresse %}
+    {% include "account/_champ_inscription.html" with champ=form.nouvelle_adresse %}
+    {% include "account/_champ_inscription.html" with champ=form.message %}
+
+    {# Piège à robots : invisible et hors de la navigation au clavier (comme à l'inscription). #}
+    <div hidden>
+      <label for="{{ form.site_web.id_for_label }}">{{ form.site_web.label }}</label>
+      <input type="text" name="{{ form.site_web.html_name }}" id="{{ form.site_web.id_for_label }}"
+             tabindex="-1" autocomplete="off">
+    </div>
+
+    <p><button type="submit">Envoyer ma demande</button></p>
+  </form>
+
+  <p><a href="{% url 'membres:connexion' %}">Revenir à la connexion</a></p>
+{% endblock %}
