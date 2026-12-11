@@ -46,6 +46,15 @@
         <h2><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></h2>
       </article>
     {% endwith %}
+
+  {% elif element.type == "offre" %}
+    {% with offre=element.objet %}
+      <article>
+        <p><small>Offre · {{ offre.type_de_contrat }} · {{ offre.lieu }}</small></p>
+        <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
+        <p>{{ offre.organisation }}</p>
+      </article>
+    {% endwith %}
   {% endif %}
 {% empty %}
   <p>Rien dans le fil pour l'instant. Soyez le premier à écrire !</p>
