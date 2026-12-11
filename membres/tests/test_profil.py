@@ -177,12 +177,12 @@ class SituationTests(TestCase):
 
     def test_la_fiche_montre_la_situation(self):
         self.envoyer(localisation="Lyon", secteur=self.secteur.pk, recherche_opportunite="on")
-        fiche = self.client.get(f"/annuaire/{self.ines.pk}/")
+        fiche = self.client.get(reverse("membres:fiche", args=[self.ines.pk]))
         self.assertContains(fiche, "Lyon · Numérique")
         self.assertContains(fiche, "En recherche d'opportunité")
 
     def test_une_fiche_sans_situation_n_affiche_rien_de_vide(self):
-        fiche = self.client.get(f"/annuaire/{self.ines.pk}/")
+        fiche = self.client.get(reverse("membres:fiche", args=[self.ines.pk]))
         self.assertNotContains(fiche, "En recherche d'opportunité")
         self.assertNotContains(fiche, " · </p>")
 
