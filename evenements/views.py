@@ -14,7 +14,15 @@ from .models import Evenement, Inscription
 
 def _contexte_inscription(evenement, membre, erreur_inscription=None):
     maintenant = timezone.now()
-    nb_inscrits = Inscription.objects.filter(evenement=evenement).count()
+    inscriptions_qs = Inscription.objects.filter(evenement=evenement).select_related("membre")
+    nb_inscrits = inscriptions_qs.count()
+    peut_voir_tous = membre.has_perm("evenements.voir_les_inscrits") or (
+        evenement.organisateur_id is not None and evenement.organisateur_id == membre.pk
+    )
+    if peut_voir_tous:
+        inscrits_visibles = list(inscriptions_qs)
+    else:
+        inscrits_visibles = list(inscriptions_qs.filter(visible_dans_liste=True))
     est_inscrit = Inscription.objects.filter(
         evenement=evenement,
         membre=membre,
@@ -28,6 +36,7 @@ def _contexte_inscription(evenement, membre, erreur_inscription=None):
     )
     return {
         "nb_inscrits": nb_inscrits,
+        "inscrits_visibles": inscrits_visibles,
         "places_restantes": places_restantes,
         "est_inscrit": est_inscrit,
         "est_commence": est_commence,
