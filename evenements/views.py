@@ -1,4 +1,9 @@
+from datetime import timedelta
+from datetime import timezone as dt_timezone
+from zoneinfo import ZoneInfo
+
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -112,3 +117,59 @@ def inscription(request, slug):
         return render(request, "evenements/_bloc_inscription.html", contexte)
 
     return redirect("evenements:detail", slug=evenement.slug)
+
+
+def _echapper_ics(texte):
+    if not texte:
+        return ""
+    valeur = str(texte).replace("\\", "\\\\")
+    valeur = valeur.replace(",", "\\,").replace(";", "\\;")
+    valeur = valeur.replace("\r\n", "\\n").replace("\n", "\\n")
+    return valeur
+
+
+def _formater_utc(dt):
+    fuseau_paris = ZoneInfo("Europe/Paris")
+    if timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, fuseau_paris)
+    dt_utc = dt.astimezone(dt_timezone.utc)
+    return dt_utc.strftime("%Y%m%dT%H%M%SZ")
+
+
+def _generer_ics(evenement, url_absolue):
+    fin = evenement.date_fin or (evenement.date_debut + timedelta(hours=1))
+    lignes = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Alumni ENC Bessieres//Evenements//FR",
+        "BEGIN:VEVENT",
+        f"UID:evenement-{evenement.pk}-{evenement.slug}@alumni-enc-bessieres",
+        f"DTSTAMP:{_formater_utc(timezone.now())}",
+        f"DTSTART:{_formater_utc(evenement.date_debut)}",
+        f"DTEND:{_formater_utc(fin)}",
+        f"SUMMARY:{_echapper_ics(evenement.titre)}",
+    ]
+    if evenement.lieu:
+        lignes.append(f"LOCATION:{_echapper_ics(evenement.lieu)}")
+    lignes.extend(
+        [
+            f"URL:{_echapper_ics(url_absolue)}",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ]
+    )
+    return "\r\n".join(lignes) + "\r\n"
+
+
+@reserve_aux_membres_valides
+def agenda_ics(request, slug):
+    evenement = get_object_or_404(Evenement, slug=slug, publie=True)
+    url_absolue = request.build_absolute_uri(
+        evenement.get_absolute_url()
+        if hasattr(evenement, "get_absolute_url")
+        else f"/evenements/{evenement.slug}/"
+    )
+    contenu = _generer_ics(evenement, url_absolue)
+    reponse = HttpResponse(contenu, content_type="text/calendar; charset=utf-8")
+    reponse["Content-Disposition"] = f'attachment; filename="{evenement.slug}.ics"'
+    return reponse
