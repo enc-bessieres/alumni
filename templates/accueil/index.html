@@ -43,4 +43,19 @@
       </ul>
     </section>
   {% endif %}
+
+  {% if nb_mentors is not None %}
+    <section aria-labelledby="titre-mentorat">
+      <h2 id="titre-mentorat">Mentorat</h2>
+      {% if nb_mentors %}
+        <p>
+          <a href="{% url 'mentorat:liste' %}">{{ nb_mentors }} mentor{{ nb_mentors|pluralize }}</a>
+          prêt{{ nb_mentors|pluralize }} à vous accompagner.
+        </p>
+      {% else %}
+        <p>Aucun mentor pour l'instant : soyez le premier !</p>
+      {% endif %}
+      <p><a href="{% url 'mentorat:mes_preferences' %}">Devenir mentor ou être accompagné</a></p>
+    </section>
+  {% endif %}
 {% endblock %}
