@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block titre %}Profil — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mon profil</h1>
+
+  <p>
+    Votre situation et votre parcours apparaissent sur <a href="{% url 'membres:fiche' user.pk %}">votre fiche</a>,
+    visible des membres validés.
+  </p>
+
+  <form class="parcours-formulaire" method="post" action="{% url 'membres:profil' %}" novalidate>
+    {% csrf_token %}
+    <fieldset>
+      <legend>Ma situation</legend>
+      {% for champ in situation.visible_fields %}
+        {% include "membres/_champ.html" %}
+      {% endfor %}
+    </fieldset>
+
+    <h2>Mon parcours</h2>
+    {{ parcours.management_form }}
+    {{ parcours.non_form_errors }}
+
+    {% for experience in parcours %}
+      <fieldset>
+        <legend>
+          {% if experience.instance.pk %}{{ experience.instance }}{% else %}Ajouter une expérience{% endif %}
+        </legend>
+        {{ experience.id }}
+        {{ experience.non_field_errors }}
+        {% for champ in experience.visible_fields %}
+          {% include "membres/_champ.html" %}
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+
+    <p><button type="submit">Enregistrer</button></p>
+  </form>
+{% endblock %}
