@@ -1,15 +1,20 @@
 import uuid
+from datetime import datetime as dt_datetime
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from membres.models import Membre
 
 from .models import Evenement, Inscription
 
@@ -439,3 +444,254 @@ class EvenementInscriptionTests(TestCase):
                 evenement=self.evenement,
                 membre=self.membre_valide,
             )
+
+
+class AgendaIcsTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.membre = self.user_model.objects.create_user(
+            email="membre_ics@exemple.test",
+            password="motdepasse-test-123",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        self.client.force_login(self.membre)
+        fuseau_paris = ZoneInfo("Europe/Paris")
+        self.evenement = Evenement.objects.create(
+            titre="Conférence d'hiver",
+            slug="conference-hiver",
+            date_debut=dt_datetime(2026, 12, 10, 18, 30, 0, tzinfo=fuseau_paris),
+            date_fin=dt_datetime(2026, 12, 10, 20, 0, 0, tzinfo=fuseau_paris),
+            lieu="Amphi A, 80 rue de la Roquette",
+            publie=True,
+        )
+
+    def test_telechargement_ics_type_mime_et_crlf(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        self.assertEqual(reponse.status_code, 200)
+        self.assertTrue(reponse["Content-Type"].startswith("text/calendar"))
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("\r\n", contenu)
+        self.assertIn("BEGIN:VCALENDAR\r\n", contenu)
+        self.assertIn("END:VCALENDAR\r\n", contenu)
+
+    def test_heure_paris_decembre_convertie_en_utc(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("DTSTART:20261210T173000Z", contenu)
+        for ligne in contenu.split("\r\n"):
+            if ligne.startswith("DTSTART:"):
+                self.assertTrue(ligne.endswith("173000Z"))
+
+    def test_lieu_avec_virgule_est_echappe(self):
+        reponse = self.client.get(
+            reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
+        )
+        contenu = reponse.content.decode("utf-8")
+        self.assertIn("LOCATION:Amphi A\\, 80 rue de la Roquette", contenu)
+
+
+class ListeParticipantsEvenementTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        maintenant = timezone.now()
+        self.organisateur = user_model.objects.create_user(
+            email="orga.secret@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Claire",
+            nom="Organisatrice",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.membre_ordinaire = user_model.objects.create_user(
+            email="membre.ordinaire@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Camille",
+            nom="Membre",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.inscrit_visible = user_model.objects.create_user(
+            email="visible.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Alice",
+            nom="Martin",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.inscrit_masque = user_model.objects.create_user(
+            email="masque.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Benoit",
+            nom="Durand",
+            statut_inscription="validee",
+            is_active=True,
+        )
+        self.admin_membre = user_model.objects.create_user(
+            email="admin.prive@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Diane",
+            nom="Admin",
+            statut_inscription="validee",
+            is_active=True,
+            is_staff=True,
+        )
+        self.admin_membre.groups.add(Group.objects.get(name="Administrateur"))
+
+        self.evenement = Evenement.objects.create(
+            titre="Atelier Alumni",
+            slug="atelier-alumni",
+            date_debut=maintenant + timedelta(days=3),
+            organisateur=self.organisateur,
+            publie=True,
+        )
+        Inscription.objects.create(
+            evenement=self.evenement,
+            membre=self.inscrit_visible,
+            visible_dans_liste=True,
+        )
+        Inscription.objects.create(
+            evenement=self.evenement,
+            membre=self.inscrit_masque,
+            visible_dans_liste=False,
+        )
+        self.url_detail = reverse("evenements:detail", kwargs={"slug": self.evenement.slug})
+
+    def test_membre_ordinaire_voit_uniquement_les_inscrits_visibles_sans_email(self):
+        self.client.force_login(self.membre_ordinaire)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "2 inscrits")
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertNotContains(reponse, "Benoit")
+        self.assertNotContains(reponse, "Durand")
+        self.assertNotContains(reponse, self.inscrit_visible.email)
+        self.assertNotContains(reponse, self.inscrit_masque.email)
+        self.assertNotContains(reponse, self.organisateur.email)
+
+    def test_organisateur_voit_tous_les_inscrits(self):
+        self.client.force_login(self.organisateur)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertContains(reponse, "Benoit")
+        self.assertContains(reponse, "Durand")
+
+    def test_administrateur_avec_permission_voit_tous_les_inscrits(self):
+        self.assertTrue(self.admin_membre.has_perm("evenements.voir_les_inscrits"))
+        self.client.force_login(self.admin_membre)
+        reponse = self.client.get(self.url_detail)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Martin")
+        self.assertContains(reponse, "Benoit")
+        self.assertContains(reponse, "Durand")
+
+    def test_inscriptions_visibles_sur_la_fiche_evenement_dans_admin(self):
+        self.client.force_login(self.admin_membre)
+        url_admin = reverse("admin:evenements_evenement_change", args=[self.evenement.pk])
+        reponse = self.client.get(url_admin)
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alice")
+        self.assertContains(reponse, "Benoit")
+
+
+class EvenementPropositionsTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.membre = self.user_model.objects.create_user(
+            email="organisateur.propose@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Sidouane",
+            nom="Test",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+        self.autre_membre = self.user_model.objects.create_user(
+            email="autre.membre@exemple.test",
+            password="motdepasse-test-123",
+            prenom="Alex",
+            nom="Martin",
+            statut_inscription=self.user_model.StatutInscription.VALIDEE,
+        )
+
+    def test_evenement_propose_non_publie_absent_de_la_liste(self):
+        self.client.force_login(self.membre)
+        debut = timezone.now() + timedelta(days=5)
+        reponse = self.client.post(
+            reverse("evenements:proposer"),
+            {
+                "titre": "Atelier Python Alumni",
+                "description": "Session pratique",
+                "date_debut": debut.strftime("%Y-%m-%dT%H:%M"),
+                "date_fin": "",
+                "lieu": "Paris",
+                "places": "20",
+            },
+        )
+        self.assertRedirects(reponse, reverse("evenements:mes_propositions"))
+        evenement = Evenement.objects.get(titre="Atelier Python Alumni")
+        self.assertFalse(evenement.publie)
+        self.assertEqual(evenement.organisateur, self.membre)
+
+        reponse_liste = self.client.get(reverse("evenements:liste"))
+        self.assertNotContains(reponse_liste, "Atelier Python Alumni")
+
+    def test_membre_voit_uniquement_ses_propositions_dans_mes_propositions(self):
+        maintenant = timezone.now()
+        evenement_membre = Evenement.objects.create(
+            titre="Rencontre promo SLAM",
+            slug="rencontre-promo-slam",
+            date_debut=maintenant + timedelta(days=4),
+            organisateur=self.membre,
+            publie=False,
+        )
+        evenement_autre = Evenement.objects.create(
+            titre="Hackathon secret autre membre",
+            slug="hackathon-secret-autre-membre",
+            date_debut=maintenant + timedelta(days=6),
+            organisateur=self.autre_membre,
+            publie=False,
+        )
+
+        self.client.force_login(self.membre)
+        reponse = self.client.get(reverse("evenements:mes_propositions"))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, evenement_membre.titre)
+        self.assertContains(reponse, "En attente de publication")
+        self.assertNotContains(reponse, evenement_autre.titre)
+
+    def test_action_admin_publier_envoie_email_a_organisateur(self):
+        maintenant = timezone.now()
+        evenement = Evenement.objects.create(
+            titre="Conférence cybersécurité",
+            slug="conference-cybersecurite",
+            date_debut=maintenant + timedelta(days=8),
+            organisateur=self.membre,
+            publie=False,
+        )
+        admin_user = self.user_model.objects.create_user(
+            email="admin.publier@exemple.test",
+            password="motdepasse-test-123",
+            is_staff=True,
+        )
+        admin_user.groups.add(Group.objects.get(name="Administrateur"))
+        self.client.force_login(admin_user)
+
+        reponse = self.client.post(
+            reverse("admin:evenements_evenement_changelist"),
+            {
+                "action": "publier",
+                "_selected_action": [str(evenement.pk)],
+            },
+        )
+        self.assertEqual(reponse.status_code, 302)
+        evenement.refresh_from_db()
+        self.assertTrue(evenement.publie)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.membre.email])
+        self.assertIn(evenement.titre, mail.outbox[0].subject)

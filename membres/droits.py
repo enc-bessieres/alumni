@@ -44,6 +44,8 @@ GROUPES = {
         "blog.add_article",
         "blog.change_article",
         "blog.delete_article",
+        "blog.view_commentaire",
+        "blog.change_commentaire",
         "blog.view_signalement",
         "blog.change_signalement",
         # Événements (#60).
@@ -51,7 +53,14 @@ GROUPES = {
         "evenements.add_evenement",
         "evenements.change_evenement",
         "evenements.delete_evenement",
-        # Fil d'actualité (#110) : posts des membres.
+        "evenements.voir_les_inscrits",
+        "evenements.view_inscription",
+        "evenements.add_inscription",
+        "evenements.change_inscription",
+        "evenements.delete_inscription",
+        # Fil d'actualité (#110, #142) : posts des membres et leurs commentaires.
+        "fil.view_commentaire",
+        "fil.change_commentaire",
         "fil.view_post",
         "fil.change_post",
         # Membres : les comptes, la validation des inscriptions et les droits.
