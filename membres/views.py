@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from referentiels.models import Formation
 
 from .droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
-from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet
+from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet, SituationForm
 from .models import Membre
 
 MEMBRES_PAR_PAGE = 25
@@ -98,7 +98,8 @@ def fiche(request, pk):
     else:
         membres = membres_de_l_annuaire()
     membre = get_object_or_404(
-        membres.prefetch_related(formations_completes(), "experiences"), pk=pk
+        membres.select_related("secteur").prefetch_related(formations_completes(), "experiences"),
+        pk=pk,
     )
     return render(request, "membres/fiche.html", {"membre": membre})
 
@@ -124,11 +125,16 @@ def parametres(request):
 @require_http_methods(["GET", "POST"])
 @reserve_aux_membres_connectes  # ouvert aussi en attente de validation (décision 0005)
 def profil(request):
-    """Le membre complète son parcours (#59). Comme Paramètres : toujours son propre compte."""
+    """
+    Le membre complète sa situation et son parcours (#59). Comme Paramètres : toujours son
+    propre compte. Les deux formulaires s'enregistrent ensemble, ou pas du tout.
+    """
     donnees = request.POST if request.method == "POST" else None
+    situation = SituationForm(donnees, instance=request.user, prefix="situation")
     parcours = ParcoursFormSet(donnees, instance=request.user, prefix="parcours")
-    if parcours.is_bound and parcours.is_valid():
+    if parcours.is_bound and situation.is_valid() and parcours.is_valid():
+        situation.save()
         parcours.save()
-        messages.success(request, "Votre parcours est enregistré.")
+        messages.success(request, "Votre profil est enregistré.")
         return redirect("membres:profil")
-    return render(request, "membres/profil.html", {"parcours": parcours})
+    return render(request, "membres/profil.html", {"situation": situation, "parcours": parcours})

@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from membres.models import Experience, Membre
+from referentiels.models import Secteur
 
 PROFIL = reverse("membres:profil")
 
@@ -75,7 +76,7 @@ class ParcoursTests(TestCase):
         reponse = self.client.post(PROFIL, parcours(COMPTABLE), follow=True)
 
         self.assertRedirects(reponse, PROFIL)
-        self.assertContains(reponse, "Votre parcours est enregistré.")
+        self.assertContains(reponse, "Votre profil est enregistré.")
         experience = self.membre.experiences.get()
         self.assertEqual(str(experience), "Comptable — Cabinet Exemple Audit")
         self.assertTrue(experience.poste_actuel)  # pas d'année de fin
@@ -141,3 +142,58 @@ class ParcoursSurLaFicheTests(TestCase):
         self.assertContains(reponse, "Comptabilité · Lyon")
         # Le poste actuel avant les anciens.
         self.assertLess(contenu.index("Comptable"), contenu.index("Assistante"))
+
+
+class SituationTests(TestCase):
+    """Localisation, secteur et recherche d'opportunité : repris de Datalumni (#169)."""
+
+    def setUp(self):
+        self.ines = creer()
+        self.client.force_login(self.ines)
+        self.secteur = Secteur.objects.create(nom="Numérique")
+
+    def envoyer(self, **situation):
+        donnees = {f"situation-{cle}": valeur for cle, valeur in situation.items()}
+        donnees.update(parcours())  # le parcours, vide, s'enregistre avec
+        return self.client.post(PROFIL, donnees)
+
+    def test_la_page_profil_propose_la_situation(self):
+        page = self.client.get(PROFIL)
+        self.assertContains(page, 'name="situation-localisation"')
+        self.assertContains(page, 'name="situation-secteur"')
+        self.assertContains(page, 'name="situation-recherche_opportunite"')
+        self.assertNotContains(page, "visible_recruteurs")  # règle encore à décider
+
+    def test_le_membre_enregistre_sa_situation(self):
+        reponse = self.envoyer(
+            localisation="Lyon", secteur=self.secteur.pk, recherche_opportunite="on"
+        )
+        self.assertRedirects(reponse, PROFIL)
+        self.ines.refresh_from_db()
+        self.assertEqual(
+            (self.ines.localisation, self.ines.secteur, self.ines.recherche_opportunite),
+            ("Lyon", self.secteur, True),
+        )
+
+    def test_la_fiche_montre_la_situation(self):
+        self.envoyer(localisation="Lyon", secteur=self.secteur.pk, recherche_opportunite="on")
+        fiche = self.client.get(f"/annuaire/{self.ines.pk}/")
+        self.assertContains(fiche, "Lyon · Numérique")
+        self.assertContains(fiche, "En recherche d'opportunité")
+
+    def test_une_fiche_sans_situation_n_affiche_rien_de_vide(self):
+        fiche = self.client.get(f"/annuaire/{self.ines.pk}/")
+        self.assertNotContains(fiche, "En recherche d'opportunité")
+        self.assertNotContains(fiche, " · </p>")
+
+    def test_on_ne_change_pas_visible_recruteurs_par_le_profil(self):
+        self.envoyer(localisation="Lyon", visible_recruteurs="on")
+        self.ines.refresh_from_db()
+        self.assertFalse(self.ines.visible_recruteurs)
+
+    def test_un_parcours_invalide_n_enregistre_pas_la_situation(self):
+        donnees = {"situation-localisation": "Lyon"}
+        donnees.update(parcours({"intitule": "Développeur", "organisation": "", "debut": "2020"}))
+        self.client.post(PROFIL, donnees)
+        self.ines.refresh_from_db()
+        self.assertEqual(self.ines.localisation, "")

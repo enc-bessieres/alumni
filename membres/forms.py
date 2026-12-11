@@ -85,3 +85,23 @@ ParcoursFormSet = forms.inlineformset_factory(
     max_num=20,
     validate_max=True,
 )
+
+
+class SituationForm(forms.ModelForm):
+    """La situation du membre, en haut de la page Profil : seuls ces champs sont modifiables."""
+
+    class Meta:
+        model = Membre
+        fields = ["localisation", "secteur", "recherche_opportunite"]
+        labels = {
+            "localisation": "Où vivez-vous ?",
+            "secteur": "Secteur d'activité",
+            "recherche_opportunite": "Je suis en recherche d'opportunité",
+        }
+        help_texts = {
+            "localisation": "Facultatif. Une ville ou un pays, par exemple « Lyon ».",
+            "recherche_opportunite": (
+                "Un emploi, un stage ou une alternance : les membres validés le voient sur votre "
+                "fiche."
+            ),
+        }
