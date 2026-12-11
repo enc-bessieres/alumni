@@ -28,6 +28,8 @@ from django.db import transaction
 
 from accueil.fausses_donnees import NOMBRE_PAR_DEFAUT, generer_membres
 from accueil.fausses_offres import generer_offres
+from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
+from evenements.models import Evenement
 from offres.models import Offre
 from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
 
@@ -67,6 +69,10 @@ class Command(BaseCommand):
         fausses_offres = Offre.objects.filter(email_contact__regex=FAUSSES_OFFRES)
         offres_supprimees = fausses_offres.count()
         fausses_offres.delete()
+
+        faux_evenements = Evenement.objects.filter(titre__regex=FAUX_EVENEMENTS)
+        evenements_supprimes = faux_evenements.count()
+        faux_evenements.delete()
 
         # On les reconnaît à leur adresse seulement : la même adresse est recréée juste après,
         # donc un faux compte oublié ici ferait échouer la création (e-mail déjà pris).
@@ -127,10 +133,22 @@ class Command(BaseCommand):
             )
         Offre.objects.bulk_create(nouvelles_offres)
 
+        # Les faux événements : auteurs parmi les faux membres.
+        nouveaux_evenements = [
+            Evenement(
+                organisateur=auteurs[i % len(auteurs)] if auteurs else None,
+                **donnees,
+            )
+            for i, donnees in enumerate(generer_evenements())
+        ]
+        Evenement.objects.bulk_create(nouveaux_evenements)
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
                 f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
+                f"{evenements_supprimes} faux événements supprimés, "
+                f"{len(nouveaux_evenements)} créés. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )
