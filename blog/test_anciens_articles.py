@@ -76,3 +76,10 @@ class AnciensArticlesTests(TestCase):
         longue = "une-ancienne-adresse-de-blog-qui-depasse-largement-cinquante-caracteres"
         self.importer([{**ARTICLE_FICTIF, "adresse": longue}])
         self.assertTrue(Article.objects.filter(slug=longue).exists())
+
+    def test_une_adresse_avec_espace_ou_accent_est_refusee(self):
+        for adresse in ("remise des diplomes", "remise-des-diplômes"):
+            with self.subTest(adresse=adresse):
+                with self.assertRaisesMessage(CommandError, "lettres sans accent"):
+                    self.importer([{**ARTICLE_FICTIF, "adresse": adresse}])
+                self.assertFalse(Article.objects.exists())

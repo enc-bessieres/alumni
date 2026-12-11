@@ -10,8 +10,10 @@ import json
 from datetime import date, datetime, time
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
+from django.core.validators import validate_slug
 from django.db import transaction
 from django.utils import timezone
 
@@ -99,3 +101,10 @@ class Command(BaseCommand):
             raise CommandError(
                 f"Article n° {numero} : l'adresse dépasse {LONGUEUR_ADRESSE} caractères."
             )
+        try:
+            validate_slug(ancien["adresse"])
+        except ValidationError:
+            raise CommandError(
+                f"Article n° {numero} : l'adresse ne doit contenir que des lettres sans accent, "
+                "des chiffres et des tirets."
+            ) from None
