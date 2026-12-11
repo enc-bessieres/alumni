@@ -71,3 +71,8 @@ class AnciensArticlesTests(TestCase):
         trop_longue = {**ARTICLE_FICTIF, "adresse": "a" * 300}
         with self.assertRaisesMessage(CommandError, "l'adresse dépasse"):
             self.importer([trop_longue])
+
+    def test_une_adresse_de_plus_de_50_caracteres_est_acceptee(self):
+        longue = "une-ancienne-adresse-de-blog-qui-depasse-largement-cinquante-caracteres"
+        self.importer([{**ARTICLE_FICTIF, "adresse": longue}])
+        self.assertTrue(Article.objects.filter(slug=longue).exists())
