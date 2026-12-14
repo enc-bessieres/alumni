@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import LONGUEUR_MAX_DEMANDE, ProfilMentorat, Sujet
+from .models import LONGUEUR_MAX_DEMANDE, ProfilMentorat, RetourExperience, Sujet
 
 # Le choix vide permet de ne pas participer, ou d'arrêter : le profil est alors supprimé.
 CHOIX_DU_ROLE = [
@@ -66,3 +66,14 @@ class Sollicitation(forms.Form):
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text="Présentez-vous et dites ce que vous attendez de ce mentorat.",
     )
+
+
+class RetourForm(forms.ModelForm):
+    """Ce que la relation a apporté, en quelques lignes."""
+
+    class Meta:
+        model = RetourExperience
+        fields = ["texte"]
+        labels = {"texte": "Votre retour d'expérience"}
+        help_texts = {"texte": "Lu seulement par l'équipe de l'école, pour améliorer le mentorat."}
+        widgets = {"texte": forms.Textarea(attrs={"rows": 3, "maxlength": LONGUEUR_MAX_DEMANDE})}

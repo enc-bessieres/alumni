@@ -1,0 +1,11 @@
+{# Relation terminée : le membre laisse son retour d'expérience, une seule fois. #}
+<p>Terminée le {{ relation.terminee_le|date:"j F Y" }}.</p>
+{% if relation.pk in retours_ecrits %}
+  <p class="fiche-places">Merci, votre retour d'expérience a été transmis à l'école.</p>
+{% else %}
+  <form class="retour" method="post" action="{% url 'mentorat:retour' relation.pk %}">
+    {% csrf_token %}
+    {{ formulaire_retour.as_div }}
+    <button type="submit">Envoyer mon retour</button>
+  </form>
+{% endif %}

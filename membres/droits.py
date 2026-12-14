@@ -81,6 +81,7 @@ GROUPES = {
         "mentorat.delete_sujet",
         "mentorat.view_profilmentorat",
         "mentorat.view_relation",
+        "mentorat.view_retourexperience",
         # Liste noire (#43) : l'école ajoute des mots ; la suppression reste aux superutilisateurs.
         "moderation.view_motinterdit",
         "moderation.add_motinterdit",

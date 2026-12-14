@@ -10,8 +10,14 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
 
-from .forms import ROLES_QUI_ACCOMPAGNENT, FiltreDesMentors, PreferencesMentorat, Sollicitation
-from .models import ProfilMentorat, Relation, Sujet
+from .forms import (
+    ROLES_QUI_ACCOMPAGNENT,
+    FiltreDesMentors,
+    PreferencesMentorat,
+    RetourForm,
+    Sollicitation,
+)
+from .models import ProfilMentorat, Relation, RetourExperience, Sujet
 
 
 def mentors_visibles():
@@ -125,9 +131,15 @@ def solliciter(request, pk):
 @reserve_aux_membres_valides
 def mes_relations(request):
     """Les demandes reçues (comme mentor) et envoyées (comme mentoré) du membre connecté."""
+    # Les relations terminées pour lesquelles le membre a déjà laissé son retour.
+    deja_ecrit = set(
+        RetourExperience.objects.filter(auteur=request.user).values_list("relation", flat=True)
+    )
     contexte = {
         "recues": Relation.objects.filter(mentor=request.user).select_related("mentore"),
         "envoyees": Relation.objects.filter(mentore=request.user).select_related("mentor"),
+        "retours_ecrits": deja_ecrit,
+        "formulaire_retour": RetourForm(),
     }
     return render(request, "mentorat/mes_relations.html", contexte)
 
@@ -179,4 +191,26 @@ def terminer(request, pk):
     relation.terminee_le = timezone.now()
     relation.save(update_fields=["statut", "terminee_le"])
     messages.success(request, "La relation de mentorat est terminée.")
+    return redirect("mentorat:mes_relations")
+
+
+@require_POST
+@reserve_aux_membres_valides
+def ecrire_un_retour(request, pk):
+    """Le mentor ou le mentoré d'une relation terminée laisse un retour, une seule fois."""
+    relation = get_object_or_404(
+        Relation.objects.filter(Q(mentor=request.user) | Q(mentore=request.user)),
+        pk=pk,
+        statut=Relation.Statut.TERMINEE,
+    )
+    formulaire = RetourForm(request.POST)
+    if not formulaire.is_valid():
+        messages.error(request, "Écrivez votre retour (1000 caractères au plus).")
+    elif RetourExperience.objects.filter(relation=relation, auteur=request.user).exists():
+        messages.info(request, "Vous avez déjà laissé un retour sur cette relation.")
+    else:
+        formulaire.instance.relation = relation
+        formulaire.instance.auteur = request.user
+        formulaire.save()
+        messages.success(request, "Merci pour votre retour.")
     return redirect("mentorat:mes_relations")

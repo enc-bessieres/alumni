@@ -130,3 +130,34 @@ class Relation(models.Model):
 
     def __str__(self):
         return f"{self.mentore} → {self.mentor} ({self.get_statut_display()})"
+
+
+class RetourExperience(models.Model):
+    """
+    Une fois la relation terminée, le mentor et le mentoré peuvent chacun dire, une fois, ce
+    qu'elle leur a apporté. Seule l'école le lit, dans le back-office (droits.py) : un retour
+    n'est jamais affiché aux autres membres (règle 5).
+    """
+
+    relation = models.ForeignKey(
+        Relation, on_delete=models.CASCADE, related_name="retours", verbose_name="relation"
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="retours_de_mentorat",
+        verbose_name="auteur",
+    )
+    texte = models.TextField("retour d'expérience", max_length=LONGUEUR_MAX_DEMANDE)
+    ecrit_le = models.DateTimeField("écrit le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "retour d'expérience"
+        verbose_name_plural = "retours d'expérience"
+        ordering = ["-ecrit_le", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["relation", "auteur"], name="un_retour_par_auteur"),
+        ]
+
+    def __str__(self):
+        return f"Retour de {self.auteur} sur {self.relation}"

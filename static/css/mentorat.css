@@ -110,3 +110,15 @@
   margin: 2rem 0 1rem;
   font-size: 1.25rem;
 }
+
+/* Le retour d'expérience, dans la carte d'une relation terminée : sans carte autour. */
+#contenu .retour {
+  max-width: none;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
