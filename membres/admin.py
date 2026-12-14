@@ -66,6 +66,7 @@ class MembreAdmin(UserAdmin):
         "secteur",
         "recherche_opportunite",
         "visible_recruteurs",
+        "cgu_acceptees_le",
     ]
     filter_horizontal = ["groups", "user_permissions"]
 
@@ -75,7 +76,10 @@ class MembreAdmin(UserAdmin):
             "Identité",
             {"fields": ["civilite", "prenom", "nom", "nom_de_naissance", "categorie"]},
         ),
-        ("Inscription", {"fields": ["statut_inscription", "compte_active", "is_active"]}),
+        (
+            "Inscription",
+            {"fields": ["statut_inscription", "compte_active", "is_active", "cgu_acceptees_le"]},
+        ),
         # Les choix du membre (Paramètres) : l'équipe les voit, mais ne les change pas.
         ("Annuaire et fiche", {"fields": ["visible_dans_annuaire", "email_visible", "linkedin"]}),
         # La situation (Profil), et visible_recruteurs repris de Datalumni (#169).

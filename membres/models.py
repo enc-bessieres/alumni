@@ -88,6 +88,12 @@ class Membre(AbstractBaseUser, PermissionsMixin):
         choices=StatutInscription.choices,
         default=StatutInscription.EN_ATTENTE,
     )
+    # La preuve que le membre a accepté les CGU de l'ENC : à l'inscription, ou à sa première
+    # connexion pour un compte importé (l'export Datalumni n'a pas cette date :
+    # docs/migration/export-reel.md). Vide tant qu'il ne les a pas acceptées.
+    cgu_acceptees_le = models.DateTimeField(
+        "CGU acceptées le", null=True, blank=True, editable=False
+    )
 
     # Visible par défaut, comme chez Datalumni (décision docs/decisions/0004) : le membre peut se
     # retirer de l'annuaire dans Paramètres. L'annuaire montre son nom, sa catégorie et ses

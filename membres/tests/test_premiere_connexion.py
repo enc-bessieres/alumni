@@ -33,11 +33,11 @@ class OutilsLien:
         self.client.post(CONNEXION, {"email": email})
         return re.search(rf"http://testserver({CONNEXION}\S+/)", mail.outbox[-1].body).group(1)
 
-    def definir(self, lien, mot_de_passe=NOUVEAU, confirmation=None):
-        return self.client.post(
-            lien,
-            {"new_password1": mot_de_passe, "new_password2": confirmation or mot_de_passe},
-        )
+    def definir(self, lien, mot_de_passe=NOUVEAU, confirmation=None, cgu="on"):
+        donnees = {"new_password1": mot_de_passe, "new_password2": confirmation or mot_de_passe}
+        if cgu:
+            donnees["cgu"] = cgu  # un compte importé accepte les CGU à cette étape
+        return self.client.post(lien, donnees)
 
 
 class PremiereConnexionTests(OutilsLien, TestCase):
