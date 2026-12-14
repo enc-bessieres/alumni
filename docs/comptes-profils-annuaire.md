@@ -32,13 +32,16 @@ Un membre apparaît dans l'annuaire s'il est **validé**, **actif**, **activé**
 
 ## Vérifier en 10 minutes
 
-Avec les fausses données (`docs/donnees-de-developpement.md`) et un compte créé par `createsuperuser` :
+Avec les fausses données (`docs/donnees-de-developpement.md`) et un compte d'administration (pour la validation) :
 
 ```bash
 docker compose up -d
 docker compose exec web python manage.py test membres
 docker compose exec web python manage.py charger_donnees_dev
+docker compose exec web python manage.py createsuperuser
 ```
+
+`createsuperuser` seulement si tu n'as pas encore de compte d'administration : adresse en `@exemple.test`, mot de passe au choix.
 
 Pour trouver une adresse de compte importé jamais activé :
 `docker compose exec web python manage.py shell -c "from membres.models import Membre; print([m.email for m in Membre.objects.filter(email__endswith='@exemple.test', compte_active=False)[:2]])"`
@@ -70,5 +73,5 @@ Pour trouver une adresse de compte importé jamais activé :
 
 ## Ce qui reste
 
-- **En relecture :** les protections de la première connexion (#154), le parcours du profil (#183), la situation du membre reprise de Datalumni (#184), puis le changement d'adresse au back-office (#153, seconde partie) et l'acceptation des CGU à la première connexion.
-- **À décider :** la suppression du compte par le membre (#173) ; ce que `visible_recruteurs` change pour les recruteurs ; le changement d'adresse par le membre lui-même (`ACCOUNT_CHANGE_EMAIL`).
+- **En relecture :** les protections de la première connexion (#154), le parcours du profil (#183), la situation du membre reprise de Datalumni (#184), puis le changement d'adresse au back-office (#153, seconde partie) et l'acceptation des CGU à la première connexion (#188, en brouillon jusqu'à la fusion des trois premières).
+- **À décider :** la suppression du compte par le membre (#176) ; ce que `visible_recruteurs` change pour les recruteurs ; le changement d'adresse par le membre lui-même (`ACCOUNT_CHANGE_EMAIL`).
