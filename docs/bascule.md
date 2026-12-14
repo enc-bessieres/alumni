@@ -19,6 +19,7 @@ Les commandes supposent que le site tourne avec Docker Compose sur le serveur, c
 **Prérequis, à cocher** (détails dans [06-points-durs.md](06-points-durs.md)) :
 - [ ] le domaine `bessieres-alumni.org` est contrôlé par l'ENC (il expire le 25 mars 2027) ;
 - [ ] le serveur de production tourne, avec des sauvegardes quotidiennes ;
+- [ ] `ALLAUTH_TRUSTED_PROXY_COUNT` est réglé dans le `.env` du serveur : le nombre de proxys devant le site, à demander à l'hébergeur (0 s'il n'y en a aucun). Les limites de connexion et d'inscription comptent par adresse IP : à 0 derrière un proxy, tous les visiteurs ont l'adresse du proxy, et le jour de l'annonce, la limite bloquerait tout le monde. La valeur doit être exacte : trop grande, la connexion renvoie une erreur 500, ou un visiteur peut fausser son adresse et contourner les limites ;
 - [ ] la durée de cache DNS (TTL) est réduite quelques jours avant ;
 - [ ] le service d'envoi est prêt, avec SPF, DKIM et DMARC sur le domaine ;
 - [ ] les CGU et la politique de confidentialité de l'ENC sont publiées ;
@@ -89,6 +90,7 @@ Avec l'adresse provisoire du serveur (À COMPLÉTER), connecté avec le compte d
 - l'annuaire affiche **A membres** (plus le compte d'administration s'il y est) ;
 - un ancien lien `/profile/<identifiant>` d'un membre activé mène à sa fiche ; `/directory` mène à l'annuaire ;
 - `/connexion/` avec l'adresse d'un membre de l'équipe : la page « Modifiez votre mot de passe » ou « Bienvenue ! », et l'e-mail part bien (vérifier qu'il arrive et n'est pas classé en spam).
+- le réglage du proxy (§ 1) : `docker compose exec web python manage.py shell -c "from django.conf import settings; print(settings.ALLAUTH_TRUSTED_PROXY_COUNT)"` affiche le nombre donné par l'hébergeur, et la connexion par mot de passe du compte d'administration (`/compte/login/`) a fonctionné : une valeur trop grande y provoque une erreur 500.
 
 Puis M. Robert fait pointer le domaine vers le nouveau serveur.
 
