@@ -105,3 +105,8 @@ class AnciensArticlesTests(TestCase):
     def test_un_article_qui_n_est_pas_entre_accolades_est_refuse(self):
         with self.assertRaisesMessage(CommandError, "Article n° 1 : un article s'écrit"):
             self.importer(["remise-des-diplomes"])
+
+    def test_un_champ_facultatif_a_null_est_accepte(self):
+        self.importer([{**ARTICLE_FICTIF, "resume": None, "texte_alternatif": None}])
+
+        self.assertEqual(Article.objects.get().resume, "")

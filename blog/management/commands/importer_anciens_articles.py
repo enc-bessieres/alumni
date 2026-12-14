@@ -83,11 +83,11 @@ class Command(BaseCommand):
             slug=ancien["adresse"],
             defaults={
                 "titre": ancien["titre"],
-                "resume": ancien.get("resume", ""),
+                "resume": ancien.get("resume") or "",
                 "contenu": nettoyer(ancien["contenu"]),
                 "statut": Article.Statut.PUBLIE,
                 "publie_le": date_de_publication(ancien["publie_le"]),
-                "texte_alternatif": ancien.get("texte_alternatif", ""),
+                "texte_alternatif": ancien.get("texte_alternatif") or "",
             },
         )
         if ancien.get("image") and not article.image:
@@ -118,7 +118,7 @@ class Command(BaseCommand):
 
         for champ, (champ_article, nom) in LONGUEURS.items():
             longueur = Article._meta.get_field(champ_article).max_length
-            if len(ancien.get(champ, "")) > longueur:
+            if len(ancien.get(champ) or "") > longueur:
                 raise CommandError(f"Article n° {numero} : {nom} dépasse {longueur} caractères.")
         try:
             validate_slug(ancien["adresse"])
