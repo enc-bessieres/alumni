@@ -83,3 +83,25 @@ class AnciensArticlesTests(TestCase):
                 with self.assertRaisesMessage(CommandError, "lettres sans accent"):
                     self.importer([{**ARTICLE_FICTIF, "adresse": adresse}])
                 self.assertFalse(Article.objects.exists())
+
+    def test_un_titre_ou_un_resume_trop_long_est_refuse(self):
+        for champ, nom in (("titre", "le titre"), ("resume", "le résumé")):
+            with self.subTest(champ=champ):
+                with self.assertRaisesMessage(CommandError, f"{nom} dépasse 200 caractères"):
+                    self.importer([{**ARTICLE_FICTIF, champ: "a" * 201}])
+                self.assertFalse(Article.objects.exists())
+
+    def test_une_adresse_en_double_dans_le_fichier_est_refusee(self):
+        autre = {**ARTICLE_FICTIF, "titre": "Un autre article"}
+        with self.assertRaisesMessage(CommandError, "Article n° 2 : l'adresse"):
+            self.importer([ARTICLE_FICTIF, autre])
+        self.assertFalse(Article.objects.exists())
+
+    def test_un_fichier_qui_n_est_pas_une_liste_est_refuse(self):
+        with self.assertRaisesMessage(CommandError, "une liste d'articles"):
+            self.importer(ARTICLE_FICTIF)
+        self.assertFalse(Article.objects.exists())
+
+    def test_un_article_qui_n_est_pas_entre_accolades_est_refuse(self):
+        with self.assertRaisesMessage(CommandError, "Article n° 1 : un article s'écrit"):
+            self.importer(["remise-des-diplomes"])

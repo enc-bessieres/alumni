@@ -23,7 +23,15 @@ from texte_riche.champs import nettoyer
 
 CHAMPS_OBLIGATOIRES = ("adresse", "titre", "contenu", "publie_le")
 
-LONGUEUR_ADRESSE = Article._meta.get_field("slug").max_length
+# Champ du fichier : (champ de l'article, nom dans le message). La longueur maximale est
+# lue dans le modèle, pour suivre le modèle si elle change.
+
+LONGUEURS = {
+    "adresse": ("slug", "l'adresse"),
+    "titre": ("titre", "le titre"),
+    "resume": ("resume", "le résumé"),
+    "texte_alternatif": ("texte_alternatif", "le texte alternatif"),
+}
 
 
 def date_de_publication(texte):
@@ -45,11 +53,20 @@ class Command(BaseCommand):
             anciens = json.loads(chemin.read_text(encoding="utf-8"))
         except json.JSONDecodeError as erreur:
             raise CommandError(f"Ce n'est pas un fichier JSON valide : {erreur}") from None
+        if not isinstance(anciens, list):
+            raise CommandError("Le fichier doit contenir une liste d'articles : [{...}, {...}].")
 
         # D'abord tout vérifier, puis tout écrire d'un coup : un fichier avec une erreur
         # ne laisse jamais la moitié des articles dans la base.
+        adresses = set()
         for numero, ancien in enumerate(anciens, start=1):
             self.verifier(numero, ancien, chemin.parent)
+            if ancien["adresse"] in adresses:
+                raise CommandError(
+                    f"Article n° {numero} : l'adresse {ancien['adresse']} est déjà utilisée "
+                    "par un autre article du fichier."
+                )
+            adresses.add(ancien["adresse"])
         crees = mis_a_jour = 0
         with transaction.atomic():
             for ancien in anciens:
@@ -81,6 +98,8 @@ class Command(BaseCommand):
 
     def verifier(self, numero, ancien, dossier):
         """Arrête tout avant d'écrire un article incomplet."""
+        if not isinstance(ancien, dict):
+            raise CommandError(f"Article n° {numero} : un article s'écrit entre accolades {{...}}.")
         manquants = [champ for champ in CHAMPS_OBLIGATOIRES if not ancien.get(champ)]
         if manquants:
             raise CommandError(f"Article n° {numero} : il manque {', '.join(manquants)}.")
@@ -97,10 +116,10 @@ class Command(BaseCommand):
             if not ancien.get("texte_alternatif"):
                 raise CommandError(f"Article n° {numero} : décrivez l'image (texte_alternatif).")
 
-        if len(ancien["adresse"]) > LONGUEUR_ADRESSE:
-            raise CommandError(
-                f"Article n° {numero} : l'adresse dépasse {LONGUEUR_ADRESSE} caractères."
-            )
+        for champ, (champ_article, nom) in LONGUEURS.items():
+            longueur = Article._meta.get_field(champ_article).max_length
+            if len(ancien.get(champ, "")) > longueur:
+                raise CommandError(f"Article n° {numero} : {nom} dépasse {longueur} caractères.")
         try:
             validate_slug(ancien["adresse"])
         except ValidationError:
