@@ -12,6 +12,11 @@ La connexion commence par l'adresse e-mail seule (#85 ; docs/migration/export-re
 4. Le lien ouvre la page « Modifier » ou « Définir mon mot de passe » (partie 3). Elle demande
    le nouveau mot de passe deux fois, jamais l'ancien. Une fois le mot de passe enregistré,
    l'adresse est vérifiée, le compte est activé et le membre est connecté.
+
+Les protections (partie 4) : le lien ne sert qu'une fois et expire ; « Renvoyer le lien » en
+redemande un ; l'étape 1 et les envois sont limités par adresse IP et par adresse e-mail
+(ACCOUNT_RATE_LIMITS), pour qu'on ne puisse ni inonder une boîte, ni tester des adresses
+en série.
 """
 
 import logging
@@ -45,6 +50,8 @@ journal = logging.getLogger(__name__)
 
 # L'adresse saisie à l'étape 1, pour remplir le champ de l'étape 2.
 CLE_ADRESSE = "connexion_adresse"
+
+TROP_DE_DEMANDES = "Trop de demandes. Réessayez dans quelques minutes."
 
 
 class AdresseForm(forms.Form):
@@ -100,7 +107,7 @@ def envoyer_lien(request, membre):
     # La limite d'allauth pour le mot de passe oublié (ACCOUNT_RATE_LIMITS, « reset_password ») :
     # on ne peut ni inonder une boîte, ni tester des adresses en série.
     if not ratelimit.consume(request, action="reset_password", key=membre.email.lower()):
-        return "Trop de demandes pour cette adresse. Réessayez dans quelques minutes."
+        return TROP_DE_DEMANDES
 
     chemin = reverse(
         "membres:definir_mot_de_passe",
@@ -140,6 +147,11 @@ def connexion(request):
 
     formulaire = AdresseForm(request.POST or None)
     if request.method == "POST" and formulaire.is_valid():
+        # La limite « login » d'allauth (30 par minute pour une IP) : on ne teste pas des
+        # adresses en série, quelle que soit la réponse.
+        if not ratelimit.consume(request, action="login"):
+            formulaire.add_error(None, TROP_DE_DEMANDES)
+            return render(request, "membres/connexion.html", {"form": formulaire, "next": suivant})
         adresse = formulaire.cleaned_data["email"]
         membre = compte_sans_mot_de_passe(adresse)
         if membre is None:
@@ -151,7 +163,12 @@ def connexion(request):
             return render(
                 request,
                 "membres/connexion_lien.html",
-                {"adresse": adresse, "deja_inscrit": membre.compte_active},
+                {
+                    "adresse": adresse,
+                    "deja_inscrit": membre.compte_active,
+                    "renvoye": "renvoyer" in request.POST,  # bouton « Renvoyer le lien »
+                    "duree": settings.PASSWORD_RESET_TIMEOUT // 60,
+                },
             )
         formulaire.add_error(None, erreur)
 
