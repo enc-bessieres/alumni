@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.db.models import Exists, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_http_methods
 
 from membres.droits import reserve_aux_membres_valides
@@ -28,23 +29,31 @@ def interlocuteurs(conversation, membre):
     return [p for p in conversation.participants.all() if p.pk != membre.pk]
 
 
-def jours():
-    """Les jours que le fil écrit « Aujourd'hui » et « Hier »."""
+def contexte_de_la_messagerie(membre, **contexte):
+    """
+    Ce que toutes les pages de la messagerie affichent : la liste des conversations du membre,
+    la plus récente en premier, et les jours qui s'écrivent « Aujourd'hui » et « Hier ».
+    """
+    dernier = Message.objects.filter(conversation=OuterRef("pk")).order_by("-envoye_le", "-pk")
+    conversations = membre.conversations.annotate(
+        dernier_message=Subquery(dernier.values("texte")[:1]),
+        dernier_envoi=Subquery(dernier.values("envoye_le")[:1]),
+        non_lue=Exists(messages_non_lus(membre)),
+    ).prefetch_related("participants")
     aujourdhui = timezone.localdate()
-    return {"aujourdhui": aujourdhui, "hier": aujourdhui - timedelta(days=1)}
+    return {
+        "lignes": [(c, interlocuteurs(c, membre)) for c in conversations],
+        "aujourdhui": aujourdhui,
+        "hier": aujourdhui - timedelta(days=1),
+        **contexte,
+    }
 
 
 @require_GET
 @reserve_aux_membres_valides
 def liste(request):
-    """Les conversations du membre connecté, la plus récente en premier."""
-    dernier = Message.objects.filter(conversation=OuterRef("pk")).order_by("-envoye_le", "-pk")
-    conversations = request.user.conversations.annotate(
-        dernier_message=Subquery(dernier.values("texte")[:1]),
-        non_lue=Exists(messages_non_lus(request.user)),
-    ).prefetch_related("participants")
-    lignes = [(c, interlocuteurs(c, request.user)) for c in conversations]
-    return render(request, "messagerie/liste.html", {"lignes": lignes})
+    """Les conversations du membre connecté ; sur ordinateur, la place d'une conversation."""
+    return render(request, "messagerie/liste.html", contexte_de_la_messagerie(request.user))
 
 
 @require_http_methods(["GET", "POST"])
@@ -65,14 +74,21 @@ def conversation(request, pk):
     Lecture.objects.update_or_create(
         conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
     )
-    contexte = {
-        "conversation": conversation,
-        "interlocuteurs": interlocuteurs(conversation, request.user),
-        "messages_de_la_conversation": conversation.messages.select_related("auteur"),
-        "formulaire": formulaire,
-        **jours(),
-    }
-    return render(request, "messagerie/conversation.html", contexte)
+    contexte = contexte_de_la_messagerie(
+        request.user,
+        conversation=conversation,
+        interlocuteurs=interlocuteurs(conversation, request.user),
+        messages_de_la_conversation=conversation.messages.select_related("auteur"),
+        formulaire=formulaire,
+    )
+    # La page interroge le serveur toutes les quelques secondes (HTMX) : on ne renvoie alors
+    # que le fil des messages, pour afficher ceux qui sont arrivés entre-temps.
+    if "HX-Request" in request.headers and "HX-History-Restore-Request" not in request.headers:
+        reponse = render(request, "messagerie/_fil.html", contexte)
+    else:
+        reponse = render(request, "messagerie/conversation.html", contexte)
+    patch_vary_headers(reponse, ["HX-Request"])
+    return reponse
 
 
 @require_http_methods(["GET", "POST"])
@@ -105,5 +121,7 @@ def ecrire(request, pk):
         )
         conversation.save(update_fields=["modifiee_le"])
         return redirect(conversation)
-    contexte = {"destinataire": destinataire, "formulaire": formulaire}
+    contexte = contexte_de_la_messagerie(
+        request.user, destinataire=destinataire, formulaire=formulaire
+    )
     return render(request, "messagerie/ecrire.html", contexte)

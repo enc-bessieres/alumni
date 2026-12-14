@@ -6,7 +6,8 @@
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
   <script src="{% static 'js/messagerie.js' %}" defer></script>
-  <div class="messagerie">
+  <div class="messagerie messagerie--ouverte">
+    {% include "messagerie/_conversations.html" %}
     <section class="messagerie-panneau" aria-labelledby="titre-conversation">
       <header class="panneau-entete">
         <a class="panneau-retour" href="{% url 'messagerie:liste' %}" aria-label="Toutes les conversations">←</a>

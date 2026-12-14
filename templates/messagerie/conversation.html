@@ -6,7 +6,8 @@
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
   <script src="{% static 'js/messagerie.js' %}" defer></script>
-  <div class="messagerie">
+  <div class="messagerie messagerie--ouverte">
+    {% include "messagerie/_conversations.html" %}
     <section class="messagerie-panneau" aria-labelledby="titre-conversation">
       <header class="panneau-entete">
         <a class="panneau-retour" href="{% url 'messagerie:liste' %}" aria-label="Toutes les conversations">←</a>
@@ -14,6 +15,9 @@
         <h2 id="titre-conversation">
           {% for membre in interlocuteurs %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
         </h2>
+        {% for membre in interlocuteurs|slice:":1" %}
+          <a class="panneau-profil" href="{% url 'membres:fiche' membre.pk %}">Voir le profil</a>
+        {% endfor %}
       </header>
       {% include "messagerie/_fil.html" %}
       {% include "messagerie/_ecrire.html" %}

@@ -1,16 +1,13 @@
-/* Messagerie : une conversation comme dans une application de discussion — en-tête, fil de
-   bulles, zone de saisie en bas. Chargée par les pages de la messagerie seulement.
-   Les sélecteurs de la zone de saisie commencent par #contenu pour passer devant le style
-   général des formulaires. */
+/* Messagerie : la liste des conversations à gauche, la conversation ouverte à droite.
+   Sur téléphone, une seule des deux à la fois. Chargée par les pages de la messagerie seulement.
+   Les sélecteurs commencent par #contenu pour passer devant le style général des formulaires. */
 
 #contenu:has(.messagerie) {
   padding-bottom: 0;
 }
 
 .messagerie {
-  display: flex;
-  max-width: 56rem;
-  margin: 0 auto;
+  display: grid;
   /* La page entière moins l'en-tête et la barre du bas : seul le fil défile. */
   height: calc(100dvh - var(--hauteur-barre-mobile) - 9rem);
   min-height: 26rem;
@@ -19,6 +16,108 @@
   border-radius: var(--rayon);
   background: var(--fond);
   box-shadow: var(--ombre-carte);
+}
+
+/* Liste des conversations */
+.messagerie-liste {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.messagerie-liste h1 {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--bordure);
+  font-size: 1.25rem;
+}
+
+.conversations {
+  flex: 1;
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.conversation-lien {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: calc(var(--rayon) - 0.25rem);
+  color: var(--texte);
+  text-decoration: none;
+}
+
+.conversation-lien:hover {
+  background: var(--fond-page);
+}
+
+.conversation-lien[aria-current="page"] {
+  background: var(--bordeaux-clair);
+}
+
+.conversation-corps {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation-haut {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.conversation-nom,
+.conversation-apercu {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-nom {
+  font-weight: 600;
+}
+
+.conversation-haut time,
+.conversation-apercu {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+/* Non lue : nom et aperçu en gras, un point bordeaux à droite. */
+.non-lue .conversation-nom,
+.non-lue .conversation-apercu {
+  color: var(--texte);
+  font-weight: 700;
+}
+
+.non-lue .conversation-haut time {
+  color: var(--bordeaux);
+  font-weight: 700;
+}
+
+.non-lue .conversation-lien::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--bordeaux);
+}
+
+.messagerie-vide {
+  margin: 0;
+  padding: 1.5rem 1.25rem;
+  color: var(--texte-doux);
+}
+
+.messagerie-vide a {
+  display: block;
+  margin-top: 0.5rem;
 }
 
 /* Avatar : les initiales dans un rond. */
@@ -38,10 +137,46 @@
 /* Conversation ouverte : en-tête, fil, zone de saisie. */
 .messagerie-panneau {
   display: flex;
-  flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+.messagerie-panneau--vide {
+  place-items: center;
+  padding: 2rem;
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+/* Aucune conversation ouverte : une bulle au trait, un titre, l'action pour commencer. */
+.panneau-accueil {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: 22rem;
+}
+
+.panneau-accueil::before {
+  content: "";
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355001f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'/%3E%3C/svg%3E")
+      center / 1.75rem no-repeat,
+    var(--bordeaux-clair);
+}
+
+.panneau-accueil h2 {
+  margin: 0;
+  color: var(--texte);
+  font-size: 1.25rem;
+}
+
+.panneau-accueil p {
+  margin: 0 0 0.75rem;
 }
 
 .panneau-entete {
@@ -58,6 +193,23 @@
   font-size: 1.0625rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.panneau-profil {
+  margin-left: auto;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon);
+  color: var(--texte);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.panneau-profil:hover {
+  border-color: var(--bordeaux);
+  color: var(--bordeaux);
 }
 
 .panneau-retour {
@@ -189,9 +341,31 @@
   list-style: none;
 }
 
+/* Téléphone : la liste, ou la conversation ouverte, jamais les deux. */
+.messagerie-panneau--vide,
+.messagerie--ouverte .messagerie-liste {
+  display: none;
+}
+
+/* Ordinateur : les deux colonnes côte à côte. */
 @media (min-width: 64rem) {
   .messagerie {
+    grid-template-columns: 21rem 1fr;
     height: calc(100dvh - 13rem);
+  }
+
+  .messagerie-liste,
+  .messagerie--ouverte .messagerie-liste {
+    display: flex;
+    border-right: 1px solid var(--bordure);
+  }
+
+  .messagerie-panneau--vide {
+    display: grid;
+  }
+
+  .panneau-retour {
+    display: none;
   }
 
   .fil {

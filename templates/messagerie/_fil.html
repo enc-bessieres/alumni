@@ -1,5 +1,7 @@
-{# Le fil des messages, séparés par jour. #}
-<ol id="fil" class="fil">
+{# Le fil des messages. HTMX le redemande toutes les 10 secondes quand l'onglet est visible. #}
+<ol id="fil" class="fil" aria-live="polite"
+    hx-get="{{ conversation.get_absolute_url }}" hx-swap="outerHTML"
+    hx-trigger="every 10s [document.visibilityState === 'visible']">
   {% for message in messages_de_la_conversation %}
     {% ifchanged message.envoye_le|date:"Ymd" %}
       <li class="fil-jour">

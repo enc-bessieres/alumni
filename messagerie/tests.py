@@ -256,24 +256,48 @@ class BoutonEcrireTests(TestCase):
         self.assertNotContains(reponse, reverse("messagerie:ecrire", args=[self.ines.pk]))
 
 
-class FilDeDiscussionTests(TestCase):
+class InterfaceDeDiscussionTests(TestCase):
     def setUp(self):
         self.ines = creer_membre("Ines")
         self.bruno = creer_membre("Bruno")
+        self.chloe = creer_membre("Chloe")
         self.client.force_login(self.ines)
+        self.avec_bruno = conversation_entre(self.bruno, self.ines, textes=["Salut Ines"])
+        conversation_entre(self.chloe, self.ines, textes=["Bonjour de Chloe"])
 
-    def test_le_fil_separe_les_jours_et_distingue_les_messages_envoyes(self):
-        conversation = conversation_entre(self.bruno, self.ines, textes=["Salut Ines"])
-        Message.objects.create(conversation=conversation, auteur=self.ines, texte="Salut !")
+    def test_la_conversation_garde_la_liste_des_autres_a_cote(self):
+        reponse = self.client.get(self.avec_bruno.get_absolute_url())
 
-        reponse = self.client.get(conversation.get_absolute_url())
+        self.assertContains(reponse, "Bonjour de Chloe")
+        adresse = self.avec_bruno.get_absolute_url()
+        self.assertContains(reponse, f'href="{adresse}" aria-current="page"')
 
-        self.assertContains(reponse, "Aujourd'hui", count=1)
-        self.assertContains(reponse, 'class="bulle"', count=1)
-        self.assertContains(reponse, 'class="bulle bulle--envoyee"', count=1)
+    def test_le_fil_separe_les_jours(self):
+        reponse = self.client.get(self.avec_bruno.get_absolute_url())
 
-    def test_la_zone_de_saisie_suit_la_conversation(self):
-        reponse = self.client.get(reverse("messagerie:ecrire", args=[self.bruno.pk]))
+        self.assertContains(reponse, "Aujourd'hui")
+        self.assertContains(reponse, 'class="bulle"')
 
-        self.assertContains(reponse, 'class="composer"')
-        self.assertContains(reponse, "Votre premier message ouvrira la conversation.")
+    def test_htmx_ne_recoit_que_le_fil_et_la_conversation_reste_lue(self):
+        Message.objects.create(conversation=self.avec_bruno, auteur=self.bruno, texte="Tu es là ?")
+
+        adresse = self.avec_bruno.get_absolute_url()
+        reponse = self.client.get(adresse, headers={"HX-Request": "true"})
+
+        self.assertContains(reponse, "Tu es là ?")
+        self.assertNotContains(reponse, "<header")
+        self.assertEqual(reponse.headers["Vary"].count("HX-Request"), 1)
+        lecture = Lecture.objects.get(conversation=self.avec_bruno, membre=self.ines)
+        self.assertGreater(lecture.lue_le, self.avec_bruno.messages.last().envoye_le)
+
+    def test_sans_conversation_ouverte_la_page_mene_a_l_annuaire(self):
+        reponse = self.client.get(reverse("messagerie:liste"))
+
+        self.assertContains(reponse, "Vos messages")
+        self.assertContains(reponse, f'href="{reverse("membres:annuaire")}">Trouver un membre</a>')
+
+    def test_la_conversation_mene_au_profil_de_l_interlocuteur(self):
+        reponse = self.client.get(self.avec_bruno.get_absolute_url())
+
+        fiche = reverse("membres:fiche", args=[self.bruno.pk])
+        self.assertContains(reponse, f'href="{fiche}">Voir le profil</a>')

@@ -1,0 +1,32 @@
+{# La liste des conversations, à gauche sur ordinateur : la même sur toutes les pages. #}
+<aside class="messagerie-liste" aria-labelledby="titre-conversations">
+  <h1 id="titre-conversations">Messages</h1>
+  {% if lignes %}
+    <ul class="conversations">
+      {% for ligne, autres in lignes %}
+        <li{% if ligne.non_lue %} class="non-lue"{% endif %}>
+          <a class="conversation-lien" href="{{ ligne.get_absolute_url }}"{% if ligne.pk == conversation.pk %} aria-current="page"{% endif %}>
+            <span class="avatar" aria-hidden="true">{% for membre in autres|slice:":1" %}{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}{% empty %}?{% endfor %}</span>
+            <span class="conversation-corps">
+              <span class="conversation-haut">
+                <span class="conversation-nom">
+                  {% if ligne.non_lue %}<span class="visuellement-cache">Non lue : </span>{% endif %}
+                  {% for membre in autres %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
+                </span>
+                {% if ligne.dernier_envoi %}
+                  <time datetime="{{ ligne.dernier_envoi|date:'c' }}">{% if ligne.dernier_envoi|date:"Ymd" == aujourdhui|date:"Ymd" %}{{ ligne.dernier_envoi|date:"H:i" }}{% else %}{{ ligne.dernier_envoi|date:"j M" }}{% endif %}</time>
+                {% endif %}
+              </span>
+              <span class="conversation-apercu">{{ ligne.dernier_message|truncatechars:80 }}</span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="messagerie-vide">
+      Aucune conversation pour l'instant.
+      <a href="{% url 'membres:annuaire' %}">Trouver un membre dans l'annuaire</a>
+    </p>
+  {% endif %}
+</aside>
