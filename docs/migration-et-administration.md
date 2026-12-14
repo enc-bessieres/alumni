@@ -60,9 +60,9 @@ docker compose exec -e POSTGRES_DB=alumni_blanc web python manage.py importer_da
 |---|---|
 | Les tests | `OK` |
 | `generer_export_factice` | « Export factice écrit : 6138 comptes → exports/datalumni-factice-directory.csv » |
-| Le premier import | « 6138 membres créés, 0 mis à jour, 0 ignorés », puis « 5828 formations (diplôme, site et promo). » |
+| Le premier import | « 6138 membres créés, 0 mis à jour, 0 ignorés, en N s. » (une dizaine de secondes), puis « 5828 formations (diplôme, site et promo). » |
 | Le bilan, juste après | 6138 comptes, dont 1233 activés ; 1233 dans l'annuaire ; 0 mots de passe définis, 0 adresses vérifiées ; 5828 formations, dont 1146 sans site et 137 sans promo ; 5 sans catégorie |
-| Le second import | « 0 membres créés, 6138 mis à jour, 0 ignorés » : aucun doublon, le même bilan |
+| Le second import | « 0 membres créés, 6138 mis à jour, 0 ignorés, en N s. » : aucun doublon, le même bilan |
 | `Select-String -Path exports/rapport.txt -Pattern "@"` (PowerShell) | Aucune ligne : le rapport ne contient aucune adresse, seulement des identifiants |
 
 Les anciens liens, la première connexion d'un compte importé et le back-office se vérifient sur un second site branché sur `alumni_blanc` : scénarios R5 à R9 de [recette/migration.md](recette/migration.md).
@@ -94,6 +94,6 @@ Après la bascule, « activés » compte aussi les membres activés par leur pre
 
 - **Les colonnes que l'import ne reprend pas encore** ([ecarts-datalumni.md](migration/ecarts-datalumni.md), § 1) : `location`, `business_sector`, `job_search`, `visibility_recruiters`, et le poste actuel (`current_position`, `current_company`). Les champs arrivent avec #183 et #184 (Alex) ; je les ajoute à l'import après leur fusion. `phone` est abandonnée (minimisation, RGPD) ; `notifications_event` et `notifications_registration` sont à décider avec Alex et Steeve.
 - **Le consentement à la newsletter** (`notifications_newsletter`, 300 comptes) : à garder avant la bascule.
-- **Les CGU de l'ENC pour les comptes importés**, acceptées à la première connexion : #188 (Alex).
+- **Les CGU de l'ENC pour les comptes importés**, acceptées à la première connexion : issue #189 (Alex).
 - **La migration à blanc n° 3**, puis la même sur le serveur : leurs durées vont dans [bascule.md](bascule.md).
 - **Après la bascule** : l'import CSV des promos sortantes, le changement de catégorie en masse, l'export des membres ([ecarts-datalumni.md](migration/ecarts-datalumni.md), § 3).
