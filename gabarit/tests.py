@@ -38,7 +38,14 @@ class GabaritCommunTests(TestCase):
         reponse = self.client.get(reverse("accueil:index"))
 
         self.assertContains(reponse, '<a class="evitement" href="#contenu">Aller au contenu</a>')
-        self.assertContains(reponse, '<main id="contenu" class="contenu">')
+        self.assertContains(reponse, '<main id="contenu" class="contenu contenu--accueil">')
+
+    def test_chaque_rubrique_a_sa_classe_pour_sa_mise_en_page(self):
+        # pages.css met en forme chaque rubrique d'après la classe de <main>.
+        reponse = self.client.get(reverse("account_login"))
+
+        self.assertContains(reponse, '<main id="contenu" class="contenu contenu--compte">')
+        self.assertContains(reponse, "/static/css/pages.css")
 
     def test_le_pied_de_page_cite_les_deux_sites(self):
         reponse = self.client.get(reverse("accueil:index"))
