@@ -46,6 +46,30 @@ class GabaritCommunTests(TestCase):
         self.assertContains(reponse, "<footer")
         self.assertContains(reponse, "ENC Bessières Apprentissage")
 
+    def test_l_en_tete_affiche_le_logo_de_l_ecole(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertContains(reponse, 'alt="ENC Bessières, École nationale de commerce"')
+        self.assertNotContains(reponse, "À COMPLÉTER : logo")
+        logo = settings.BASE_DIR / "static" / "images" / "logo-enc-bessieres.png"
+        self.assertTrue(logo.is_file())
+
+    def test_un_visiteur_peut_rejoindre_le_reseau_depuis_l_en_tete(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        html = reponse.content.decode()
+        entete = html[html.index('<header class="entete">') : html.index("</header>")]
+
+        self.assertIn(f'href="{reverse("account_signup")}">Rejoindre le réseau</a>', entete)
+
+    def test_le_pied_de_page_reprend_les_rubriques_du_menu(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        html = reponse.content.decode()
+        pied = html[html.index('<footer class="pied">') : html.index("</footer>")]
+
+        for entree in MENU[1:]:
+            with self.subTest(entree=entree.libelle):
+                self.assertIn(escape(entree.libelle), pied)
+
 
 class MenuTests(TestCase):
     def test_le_menu_affiche_tous_les_libelles(self):
