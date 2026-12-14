@@ -28,3 +28,15 @@ class RubriquesDesParametresTests(TestCase):
         for adresse in ("account_change_password", "account_email", "mentorat:mes_preferences"):
             with self.subTest(adresse=adresse):
                 self.assertContains(reponse, reverse(adresse))
+
+    def test_en_attente_la_page_ne_mene_ni_a_la_fiche_ni_au_mentorat(self):
+        # Paramètres est ouvert aux membres en attente (décision 0005), pas leur fiche ni le
+        # mentorat : la page ne doit pas y mener.
+        self.membre.statut_inscription = Membre.StatutInscription.EN_ATTENTE
+        self.membre.save()
+
+        reponse = self.client.get(PARAMETRES)
+
+        self.assertContains(reponse, "attend la validation")
+        self.assertNotContains(reponse, reverse("membres:fiche", args=[self.membre.pk]))
+        self.assertNotContains(reponse, reverse("mentorat:mes_preferences"))

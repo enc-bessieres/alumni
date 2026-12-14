@@ -4,6 +4,8 @@ from django.conf import settings
 from django.shortcuts import resolve_url
 from django.urls import NoReverseMatch, reverse
 
+from membres.droits import est_membre_valide
+
 from .menu import MENU, NB_ENTREES_MOBILE, PIED_DE_PAGE
 
 
@@ -51,6 +53,10 @@ def compte(request):
         "url_connexion": resolve_url(settings.LOGIN_URL),
         "url_deconnexion": url_deconnexion,
         "initiales": initiales,
+        # Pour ne pas mener un membre en attente de validation vers une page qui lui est
+        # refusée (Paramètres lui est ouvert, pas sa fiche ni le mentorat). La règle reste
+        # celle de membres/droits.py (règle 3).
+        "membre_valide": hasattr(membre, "statut_inscription") and est_membre_valide(membre),
     }
 
 
