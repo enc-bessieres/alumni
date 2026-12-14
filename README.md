@@ -55,6 +55,7 @@ L'intégration continue (GitHub Actions) lance le style, les migrations et les t
 - [Exports réels de Datalumni : format et volumes](docs/migration/export-reel.md)
 - [Export factice au format Datalumni](docs/migration/export-factice.md)
 - [Recette de la migration et de l'administration](docs/recette/migration.md)
+- [Migration Datalumni et administration](docs/migration-et-administration.md)
 - [Comment contribuer](CONTRIBUTING.md)
 
 ## Règles
