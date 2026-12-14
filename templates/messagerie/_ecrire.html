@@ -1,9 +1,20 @@
 {# La zone de saisie, en bas de la conversation. Entrée envoie, Maj + Entrée va à la ligne. #}
-<form class="composer" method="post">
+<form class="composer" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {{ formulaire.non_field_errors }}
+  {# Le nom de l'image choisie, avant l'envoi (rempli par messagerie.js). #}
+  <p class="composer-piece" hidden></p>
+  <label class="composer-outil" for="{{ formulaire.image.id_for_label }}" title="Joindre une image">
+    <span aria-hidden="true">📎</span><span class="visuellement-cache">Joindre une image</span>
+  </label>
+  <input type="file" name="image" accept="image/*" id="{{ formulaire.image.id_for_label }}" class="visuellement-cache">
+  <button type="button" class="composer-outil composer-emojis" aria-expanded="false" aria-controls="emojis" title="Émojis" hidden>
+    <span aria-hidden="true">😊</span><span class="visuellement-cache">Émojis</span>
+  </button>
+  <div id="emojis" class="emojis" role="group" aria-label="Émojis" hidden></div>
   <label class="visuellement-cache" for="{{ formulaire.texte.id_for_label }}">Votre message</label>
   {{ formulaire.texte }}
-  <button type="submit">Envoyer</button>
+  <button type="submit" class="composer-envoyer">Envoyer</button>
   {{ formulaire.texte.errors }}
+  {{ formulaire.image.errors }}
 </form>

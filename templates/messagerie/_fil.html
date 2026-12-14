@@ -10,7 +10,12 @@
     {% endifchanged %}
     <li class="bulle{% if message.auteur_id == user.pk %} bulle--envoyee{% endif %}">
       <span class="visuellement-cache">{% if message.auteur_id == user.pk %}Vous{% elif message.auteur %}{{ message.auteur.prenom }}{% else %}Compte supprimé{% endif %} :</span>
-      <p>{{ message.texte|linebreaksbr }}</p>
+      {% if message.image %}
+        <a class="bulle-image" href="{% url 'messagerie:image' message.pk %}" target="_blank" rel="noopener">
+          <img src="{% url 'messagerie:image' message.pk %}" alt="Image envoyée{% if message.auteur %} par {{ message.auteur.prenom }}{% endif %}" loading="lazy">
+        </a>
+      {% endif %}
+      {% if message.texte %}<p>{{ message.texte|linebreaksbr }}</p>{% endif %}
       <time datetime="{{ message.envoye_le|date:'c' }}">{{ message.envoye_le|date:"H:i" }}</time>
     </li>
   {% endfor %}

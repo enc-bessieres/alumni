@@ -3,10 +3,15 @@ La messagerie privée : des conversations entre membres, comme dans Datalumni. S
 participants d'une conversation la voient : elle n'apparaît pas dans le back-office.
 """
 
+from pathlib import Path
+from uuid import uuid4
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.urls import reverse
+
+from images.outils import verifier_taille
 
 LONGUEUR_MAX = 2000
 # Contre le démarchage et la collecte d'adresses : nouvelles conversations qu'un membre peut
@@ -41,6 +46,11 @@ class Conversation(models.Model):
         return None
 
 
+def chemin_de_l_image(message, nom):
+    """Un nom tiré au hasard : l'adresse d'une image privée ne se devine pas."""
+    return f"messagerie/{uuid4().hex}{Path(nom).suffix.lower()}"
+
+
 class Message(models.Model):
     conversation = models.ForeignKey(
         Conversation, on_delete=models.CASCADE, related_name="messages"
@@ -54,7 +64,11 @@ class Message(models.Model):
         related_name="messages_envoyes",
         verbose_name="auteur",
     )
-    texte = models.TextField("message", max_length=LONGUEUR_MAX)
+    # Un texte, une image, ou les deux : le formulaire exige au moins l'un des deux.
+    texte = models.TextField("message", max_length=LONGUEUR_MAX, blank=True)
+    image = models.ImageField(
+        "image", upload_to=chemin_de_l_image, blank=True, validators=[verifier_taille]
+    )
     envoye_le = models.DateTimeField("envoyé le", auto_now_add=True)
 
     class Meta:
@@ -63,7 +77,7 @@ class Message(models.Model):
         ordering = ["envoye_le", "pk"]
 
     def __str__(self):
-        return self.texte[:50]
+        return self.texte[:50] or "Image"
 
 
 class Lecture(models.Model):

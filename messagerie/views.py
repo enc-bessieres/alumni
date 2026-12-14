@@ -1,11 +1,13 @@
 from datetime import timedelta
 
 from django.db.models import Exists, OuterRef, Subquery
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_http_methods
 
+from images.outils import nettoyer_image
 from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
 
@@ -23,6 +25,18 @@ from .models import (
 def limite_atteinte(membre):
     depuis = timezone.now() - timedelta(hours=24)
     return nb_conversations_ouvertes(membre, depuis) >= NB_MAX_NOUVELLES_CONVERSATIONS
+
+
+def envoyer(conversation, auteur, formulaire):
+    """Enregistre le message : l'image est réduite et ses métadonnées supprimées (fiche 0007)."""
+    image = formulaire.cleaned_data.get("image")
+    Message.objects.create(
+        conversation=conversation,
+        auteur=auteur,
+        texte=formulaire.cleaned_data["texte"].strip(),
+        image=nettoyer_image(image) if image else "",
+    )
+    conversation.save(update_fields=["modifiee_le"])
 
 
 def interlocuteurs(conversation, membre):
@@ -62,12 +76,10 @@ def conversation(request, pk):
     # Cherchée parmi les conversations du membre : celle des autres donne une 404, sans
     # dire qu'elle existe.
     conversation = get_object_or_404(request.user.conversations, pk=pk)
-    formulaire = NouveauMessage(request.POST if request.method == "POST" else None)
+    envoi = request.method == "POST"
+    formulaire = NouveauMessage(request.POST if envoi else None, request.FILES if envoi else None)
     if formulaire.is_valid():
-        Message.objects.create(
-            conversation=conversation, auteur=request.user, texte=formulaire.cleaned_data["texte"]
-        )
-        conversation.save(update_fields=["modifiee_le"])
+        envoyer(conversation, request.user, formulaire)
         # Après un envoi, on revient sur la page : un rechargement ne renvoie pas le message.
         return redirect(conversation)
     # Ouvrir la conversation, c'est la lire : elle n'est plus « non lue ».
@@ -101,7 +113,8 @@ def ecrire(request, pk):
     if existante and request.method != "POST":
         return redirect(existante)
 
-    formulaire = NouveauMessage(request.POST if request.method == "POST" else None)
+    envoi = request.method == "POST"
+    formulaire = NouveauMessage(request.POST if envoi else None, request.FILES if envoi else None)
     if formulaire.is_valid() and not existante and limite_atteinte(request.user):
         formulaire.add_error(
             None,
@@ -116,12 +129,19 @@ def ecrire(request, pk):
         if conversation is None:
             conversation = Conversation.objects.create()
             conversation.participants.add(request.user, destinataire)
-        Message.objects.create(
-            conversation=conversation, auteur=request.user, texte=formulaire.cleaned_data["texte"]
-        )
-        conversation.save(update_fields=["modifiee_le"])
+        envoyer(conversation, request.user, formulaire)
         return redirect(conversation)
     contexte = contexte_de_la_messagerie(
         request.user, destinataire=destinataire, formulaire=formulaire
     )
     return render(request, "messagerie/ecrire.html", contexte)
+
+
+@require_GET
+@reserve_aux_membres_valides
+def image(request, pk):
+    """L'image d'un message, seulement pour les participants de sa conversation (404 sinon)."""
+    message = get_object_or_404(
+        Message.objects.exclude(image=""), pk=pk, conversation__participants=request.user
+    )
+    return FileResponse(message.image.open("rb"))

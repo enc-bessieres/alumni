@@ -2,13 +2,17 @@
 La messagerie privée. Membres et messages inventés (règle 1).
 """
 
+import tempfile
 from datetime import timedelta
+from io import BytesIO
 
 from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.shortcuts import resolve_url
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from membres.models import Membre
 
@@ -301,3 +305,42 @@ class InterfaceDeDiscussionTests(TestCase):
 
         fiche = reverse("membres:fiche", args=[self.bruno.pk])
         self.assertContains(reponse, f'href="{fiche}">Voir le profil</a>')
+
+
+def image_de_test():
+    tampon = BytesIO()
+    Image.new("RGB", (40, 30), "white").save(tampon, format="PNG")
+    return SimpleUploadedFile("photo.png", tampon.getvalue(), content_type="image/png")
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class ImagesTests(TestCase):
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.client.force_login(self.ines)
+        self.conversation = conversation_entre(self.bruno, self.ines)
+
+    def test_on_envoie_une_image_sans_texte(self):
+        adresse = self.conversation.get_absolute_url()
+
+        self.client.post(adresse, {"texte": "", "image": image_de_test()})
+
+        message = self.conversation.messages.last()
+        self.assertTrue(message.image.name.startswith("messagerie/"))
+        image = reverse("messagerie:image", args=[message.pk])
+        self.assertContains(self.client.get(adresse), image)
+
+    def test_un_message_sans_texte_ni_image_est_refuse(self):
+        reponse = self.client.post(self.conversation.get_absolute_url(), {"texte": "  "})
+
+        self.assertContains(reponse, "Écrivez un message ou joignez une image.")
+        self.assertEqual(self.conversation.messages.count(), 1)
+
+    def test_seuls_les_participants_voient_l_image(self):
+        self.client.post(self.conversation.get_absolute_url(), {"image": image_de_test()})
+        adresse = reverse("messagerie:image", args=[self.conversation.messages.last().pk])
+
+        self.assertEqual(self.client.get(adresse).status_code, 200)
+        self.client.force_login(creer_membre("Chloe"))
+        self.assertEqual(self.client.get(adresse).status_code, 404)

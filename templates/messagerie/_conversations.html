@@ -17,7 +17,7 @@
                   <time datetime="{{ ligne.dernier_envoi|date:'c' }}">{% if ligne.dernier_envoi|date:"Ymd" == aujourdhui|date:"Ymd" %}{{ ligne.dernier_envoi|date:"H:i" }}{% else %}{{ ligne.dernier_envoi|date:"j M" }}{% endif %}</time>
                 {% endif %}
               </span>
-              <span class="conversation-apercu">{{ ligne.dernier_message|truncatechars:80 }}</span>
+              <span class="conversation-apercu">{{ ligne.dernier_message|default:"📷 Image"|truncatechars:80 }}</span>
             </span>
           </a>
         </li>
