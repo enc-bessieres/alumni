@@ -17,6 +17,12 @@
   <article class="fiche-membre">
     <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
     <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+    {% if membre.localisation or membre.secteur %}
+      <p>{{ membre.localisation }}{% if membre.localisation and membre.secteur %} · {% endif %}{{ membre.secteur|default:"" }}</p>
+    {% endif %}
+    {% if membre.recherche_opportunite %}
+      <p class="etiquette">En recherche d'opportunité</p>
+    {% endif %}
 
     {% if membre.formations.all %}
       <h2>Diplômes</h2>

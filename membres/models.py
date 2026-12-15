@@ -88,6 +88,12 @@ class Membre(AbstractBaseUser, PermissionsMixin):
         choices=StatutInscription.choices,
         default=StatutInscription.EN_ATTENTE,
     )
+    # La preuve que le membre a accepté les CGU de l'ENC : à l'inscription, ou à sa première
+    # connexion pour un compte importé (l'export Datalumni n'a pas cette date :
+    # docs/migration/export-reel.md). Vide tant qu'il ne les a pas acceptées.
+    cgu_acceptees_le = models.DateTimeField(
+        "CGU acceptées le", null=True, blank=True, editable=False
+    )
 
     # Visible par défaut, comme chez Datalumni (décision docs/decisions/0004) : le membre peut se
     # retirer de l'annuaire dans Paramètres. L'annuaire montre son nom, sa catégorie et ses
@@ -98,6 +104,34 @@ class Membre(AbstractBaseUser, PermissionsMixin):
         help_text=(
             "Choisi par le membre : nom, catégorie et diplômes visibles des membres validés."
         ),
+    )
+
+    # Sa situation, sur son profil et sa fiche. Mêmes informations que l'export Datalumni
+    # (location, business_sector, job_search : docs/migration/ecarts-datalumni.md, § 1),
+    # pour que l'import les reprenne au lieu de les perdre à la bascule.
+    localisation = models.CharField(
+        "localisation", max_length=100, blank=True, help_text="Ville ou pays."
+    )
+    secteur = models.ForeignKey(
+        "referentiels.Secteur",
+        verbose_name="secteur d'activité",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="membres",
+    )
+    recherche_opportunite = models.BooleanField(
+        "en recherche d'opportunité",
+        default=False,
+        help_text="Choisi par le membre : un emploi, un stage ou une alternance.",
+    )
+    # visibility_recruiters de Datalumni, gardé pour ne pas le perdre à la bascule. Ce qu'il
+    # change pour les recruteurs (annuaire, fiches, accueil, mentorat, messagerie) reste à
+    # décider : il n'est donc pas encore dans les Paramètres. Désactivé par défaut, comme l'e-mail.
+    visible_recruteurs = models.BooleanField(
+        "visible des recruteurs",
+        default=False,
+        help_text="Repris de Datalumni. La règle d'affichage pour les recruteurs reste à décider.",
     )
 
     # La fiche du membre : chaque information de contact est montrée seulement s'il l'a choisi.

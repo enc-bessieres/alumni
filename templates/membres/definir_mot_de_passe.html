@@ -21,6 +21,14 @@
       {% endif %}
       {% include "account/_champ_inscription.html" with champ=form.new_password1 %}
       {% include "account/_champ_inscription.html" with champ=form.new_password2 %}
+      {% if "cgu" in form.fields %}
+        {# Un compte importé de Datalumni accepte ici les CGU de l'ENC (membres/connexion.py). #}
+        <p>
+          <a href="{% url 'pages_libres:detail' 'cgu' %}" target="_blank" rel="noopener">Lire les conditions générales d'utilisation</a>
+          et la <a href="{% url 'pages_libres:detail' 'confidentialite' %}" target="_blank" rel="noopener">politique de confidentialité</a>.
+        </p>
+        {% include "account/_champ_inscription.html" with champ=form.cgu %}
+      {% endif %}
       <p><button type="submit">{% if deja_inscrit %}Modifier mon mot de passe{% else %}Définir mon mot de passe{% endif %}</button></p>
     </form>
   {% endif %}
