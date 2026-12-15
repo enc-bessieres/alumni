@@ -28,4 +28,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Fichiers des anciens articles (#175) : jamais dans ce dépôt public.
+anciens-articles/
+
 /media/
