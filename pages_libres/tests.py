@@ -7,6 +7,9 @@ from .models import Page
 
 PAGES_DE_DEPART = ["a-propos", "mentions-legales", "cgu", "confidentialite", "charte-du-mentorat"]
 
+# Remplies avec le texte de l'ENC par la migration 0004 (#81).
+PAGES_REMPLIES = {"cgu", "confidentialite"}
+
 
 class PagesLibresTests(TestCase):
     def test_l_adresse_d_une_page(self):
@@ -35,7 +38,9 @@ class PagesLibresTests(TestCase):
     def test_les_pages_de_depart_existent(self):
         for slug in PAGES_DE_DEPART:
             with self.subTest(slug=slug):
-                self.assertTrue(Page.objects.get(slug=slug).contenu.startswith("<p>À COMPLÉTER : "))
+                if slug not in PAGES_REMPLIES:
+                    contenu = Page.objects.get(slug=slug).contenu
+                    self.assertTrue(contenu.startswith("<p>À COMPLÉTER : "))
                 reponse = self.client.get(reverse("pages_libres:detail", args=[slug]))
                 self.assertEqual(reponse.status_code, 200)
 
