@@ -5,7 +5,8 @@
 {% block content %}
   {{ block.super }}
   {% if peut_changer_l_adresse %}
-    <form method="post" action="{% url 'admin:membres_demandeadresse_changer_adresse' original.pk %}">
+    {# clear : le contenu du back-office est flottant ; sans ça, ce bloc se met à droite, trop étroit. #}
+    <form method="post" action="{% url 'admin:membres_demandeadresse_changer_adresse' original.pk %}" style="clear: both">
       {% csrf_token %}
       <fieldset class="module aligned">
         <h2>Changer l'adresse du compte</h2>
@@ -21,5 +22,11 @@
         </div>
       </fieldset>
     </form>
+  {% elif original and not original.membre and original.statut == "a_traiter" %}
+    <p style="clear: both">
+      Aucun compte n'a cette ancienne adresse. Après avoir vérifié l'identité, choisissez le
+      compte dans « Compte de l'ancienne adresse », enregistrez : le bouton pour changer
+      l'adresse apparaîtra ici.
+    </p>
   {% endif %}
 {% endblock %}

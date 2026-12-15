@@ -110,6 +110,17 @@ def envoyer(gabarit, contexte, destinataire):
     return True
 
 
+def remplacer_l_adresse_d_allauth(membre):
+    """
+    L'adresse d'allauth suit celle du compte, non vérifiée : le lien, ou la vérification
+    d'allauth à la connexion, la vérifiera quand le membre l'utilisera. Sans ça, l'ancienne
+    adresse resterait la principale d'allauth : elle ouvrirait encore le compte, et la
+    première connexion planterait (deux adresses principales).
+    """
+    EmailAddress.objects.filter(user=membre).delete()
+    EmailAddress.objects.create(user=membre, email=membre.email, primary=True, verified=False)
+
+
 def changer_adresse(request, demande):
     """
     Remplace l'adresse du compte par la nouvelle adresse de la demande, puis prévient le
@@ -136,10 +147,7 @@ def changer_adresse(request, demande):
     with transaction.atomic():
         membre.email = nouvelle
         membre.save(update_fields=["email"])
-        # La nouvelle adresse n'est pas vérifiée : le lien, ou la vérification d'allauth à la
-        # connexion, le fera quand le membre l'utilisera.
-        EmailAddress.objects.filter(user=membre).delete()
-        EmailAddress.objects.create(user=membre, email=nouvelle, primary=True, verified=False)
+        remplacer_l_adresse_d_allauth(membre)
         demande.statut = DemandeAdresse.Statut.TRAITEE
         demande.save(update_fields=["statut"])
 
@@ -151,6 +159,12 @@ def changer_adresse(request, demande):
                 "L'adresse est changée, mais le lien n'est pas parti. Le membre peut le "
                 "redemander sur la page de connexion."
             )
+    elif not membre.has_usable_password():
+        # Compte désactivé ou inscription refusée : ni lien, ni « votre mot de passe habituel ».
+        avertissement = (
+            "L'adresse est changée. Le compte est désactivé ou son inscription refusée : "
+            "le membre n'a pas été prévenu à la nouvelle adresse."
+        )
     elif not envoyer("adresse_changee", {"membre": membre}, nouvelle):
         avertissement = "L'adresse est changée, mais l'e-mail au membre n'est pas parti."
 

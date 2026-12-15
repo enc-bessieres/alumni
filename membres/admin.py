@@ -119,6 +119,12 @@ class MembreAdmin(UserAdmin):
             for titre, options in fieldsets
         ]
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "email" in form.changed_data:
+            # Changée sur la fiche (demande sans compte relié) : allauth suit (#153).
+            adresse_perdue.remplacer_l_adresse_d_allauth(obj)
+
     def get_readonly_fields(self, request, obj=None):
         champs = list(super().get_readonly_fields(request, obj))
         if not request.user.is_superuser:
@@ -173,10 +179,19 @@ class DemandeAdresseAdmin(admin.ModelAdmin):
         "cree_le",
     ]
 
+    autocomplete_fields = ["membre"]
     change_form_template = "admin/membres/demandeadresse/change_form.html"
 
     def has_add_permission(self, request):
         return False
+
+    def get_readonly_fields(self, request, obj=None):
+        champs = list(super().get_readonly_fields(request, obj))
+        # Ancienne adresse mal tapée : aucun compte relié. L'administrateur le choisit, après
+        # avoir vérifié l'identité ; le bouton apparaît une fois la demande enregistrée.
+        if obj and obj.membre is None and obj.statut == DemandeAdresse.Statut.A_TRAITER:
+            champs.remove("membre")
+        return champs
 
     def peut_changer_l_adresse(self, request, demande):
         """Le bouton « Changer l'adresse » : demande à traiter, compte trouvé, droit de le gérer."""

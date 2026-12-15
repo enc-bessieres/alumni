@@ -6,15 +6,16 @@ Adresses et noms inventés (règle 1).
 import re
 
 from allauth.account.models import EmailAddress
+from django.contrib.admin.sites import site
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from membres.models import DemandeAdresse, Membre
 
 from .test_droits import creer
-from .test_premiere_connexion import NOUVEAU
+from .test_premiere_connexion import NOUVEAU, OutilsLien
 
 FORMULAIRE = reverse("membres:adresse_perdue")
 TRANSMISE = reverse("membres:demande_transmise")
@@ -293,3 +294,69 @@ class ChangerAdresseTests(TestCase):
         self.lea_importee()
         reponse = self.client.post(CONNEXION, {"email": "lea.martin@enc-exemple.test"})
         self.assertContains(reponse, f'href="{FORMULAIRE}"')
+
+    # Après la relecture de Luc (#212)
+
+    def test_le_cadre_du_bouton_passe_sous_le_formulaire(self):
+        demande = self.demande_pour(self.lea_importee())
+        page = self.client.get(fiche_demande(demande))
+        self.assertContains(page, 'style="clear: both"')
+
+    def test_sans_compte_l_administrateur_le_choisit_puis_le_bouton_apparait(self):
+        lea = self.lea_importee()
+        demande = self.demande_pour(None)  # ancienne adresse mal tapée
+        page = self.client.get(fiche_demande(demande))
+        self.assertContains(page, 'name="membre"')
+        self.assertContains(page, "Aucun compte n'a cette ancienne adresse")
+
+        self.client.post(fiche_demande(demande), {"membre": lea.pk, "statut": "a_traiter"})
+
+        demande.refresh_from_db()
+        self.assertEqual(demande.membre, lea)
+        page = self.client.get(fiche_demande(demande))
+        self.assertContains(page, "Changer l'adresse et envoyer le lien")
+        self.assertNotContains(page, 'name="membre"')  # une fois relié, il ne change plus
+
+    def test_une_adresse_prise_dans_allauth_seulement_ne_change_rien(self):
+        lea = self.lea_importee()
+        autre = creer("autre@exemple.test")
+        EmailAddress.objects.create(user=autre, email="lea.nouvelle@exemple.test")
+        self.assertContains(
+            self.changer(self.demande_pour(lea)),
+            "Un autre compte utilise déjà la nouvelle adresse",
+        )
+        lea.refresh_from_db()
+        self.assertEqual(lea.email, "lea.martin@enc-exemple.test")
+
+    def test_un_compte_desactive_n_est_pas_prevenu_a_la_nouvelle_adresse(self):
+        lea = self.lea_importee()
+        lea.is_active = False
+        lea.save()
+
+        reponse = self.changer(self.demande_pour(lea))
+
+        self.assertContains(reponse, "le membre n&#x27;a pas été prévenu")
+        self.assertEqual([m.to for m in mail.outbox], [["lea.martin@enc-exemple.test"]])
+
+
+class AdresseChangeeSurLaFicheTests(OutilsLien, TestCase):
+    """Une adresse changée sur la fiche du membre : allauth suit, la première connexion marche."""
+
+    def test_la_premiere_connexion_marche_avec_la_nouvelle_adresse(self):
+        lea = ChangerAdresseTests.lea_importee(self)
+        admin = creer("admin@exemple.test", groupe="Administrateur")
+        lea.email = "lea.fiche@exemple.test"
+        requete = RequestFactory().post("/")
+        requete.user = admin
+        formulaire = type("Formulaire", (), {"changed_data": ["email"]})()
+        site._registry[Membre].save_model(requete, lea, formulaire, change=True)
+
+        self.assertEqual(
+            list(EmailAddress.objects.filter(user=lea).values_list("email", "primary")),
+            [("lea.fiche@exemple.test", True)],  # l'ancienne n'ouvre plus le compte
+        )
+        self.definir(self.demander_lien("lea.fiche@exemple.test"))
+
+        lea.refresh_from_db()
+        self.assertTrue(lea.check_password(NOUVEAU))
+        self.assertTrue(EmailAddress.objects.get(user=lea).verified)
