@@ -14,10 +14,15 @@ from dataclasses import dataclass
 class Entree:
     libelle: str
     nom_url: str
+    # Libellé de la barre du bas sur mobile, quand le libellé complet n'y tient pas.
+    libelle_court: str = ""
 
 
 MENU = [
     Entree("Accueil", "accueil:index"),
+    # Le fil (posts, articles, événements) : la page où l'on revient chaque jour, donc la
+    # deuxième entrée, visible dans la barre du bas sur mobile. « Actualités » reste le blog.
+    Entree("Fil d'actualité", "fil:fil", libelle_court="Fil"),
     Entree("Annuaire", "membres:annuaire"),
     Entree("Mentorat", "mentorat:liste"),
     Entree("Groupes", "gabarit:groupes"),
