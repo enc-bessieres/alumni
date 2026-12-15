@@ -7,10 +7,16 @@ from allauth.account.models import EmailAddress
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
+from django.urls import reverse
 
 from membres.models import Membre
 
 from .test_connexion import MOT_DE_PASSE, creer_membre
+
+# Les adresses viennent de reverse() : les tests suivent si une adresse change.
+CONNEXION = reverse("membres:connexion")
+MOT_DE_PASSE_PAGE = reverse("account_login")
+ANNUAIRE = reverse("membres:annuaire")
 
 
 def importer(email, compte_active, **champs):
@@ -26,49 +32,51 @@ class ConnexionParAdresseTests(TestCase):
         cache.clear()  # les limites d'envoi d'allauth comptent dans le cache
 
     def continuer(self, email, **donnees):
-        return self.client.post("/connexion/", {"email": email, **donnees})
+        return self.client.post(CONNEXION, {"email": email, **donnees})
 
     def test_la_premiere_etape_ne_demande_que_l_adresse(self):
-        reponse = self.client.get("/connexion/")
+        reponse = self.client.get(CONNEXION)
         self.assertContains(reponse, 'name="email"')
         self.assertContains(reponse, "Continuer")
         self.assertNotContains(reponse, 'type="password"')
 
     def test_le_menu_et_les_pages_reservees_menent_a_la_premiere_etape(self):
-        reponse = self.client.get("/annuaire/")
-        self.assertRedirects(reponse, "/connexion/?next=/annuaire/", fetch_redirect_response=False)
+        reponse = self.client.get(ANNUAIRE)
+        self.assertRedirects(reponse, f"{CONNEXION}?next={ANNUAIRE}", fetch_redirect_response=False)
 
     def test_un_compte_avec_mot_de_passe_passe_au_mot_de_passe_avec_l_adresse_remplie(self):
         creer_membre("ines@exemple.test")
         reponse = self.continuer("ines@exemple.test")
-        self.assertRedirects(reponse, "/compte/login/", fetch_redirect_response=False)
-        page = self.client.get("/compte/login/")
+        self.assertRedirects(reponse, MOT_DE_PASSE_PAGE, fetch_redirect_response=False)
+        page = self.client.get(MOT_DE_PASSE_PAGE)
         self.assertContains(page, 'value="ines@exemple.test"')
         self.assertEqual(len(mail.outbox), 0)
 
     def test_puis_le_membre_se_connecte_avec_son_mot_de_passe(self):
         creer_membre("ines@exemple.test")
         self.continuer("ines@exemple.test")
-        self.client.post("/compte/login/", {"login": "ines@exemple.test", "password": MOT_DE_PASSE})
+        self.client.post(
+            MOT_DE_PASSE_PAGE, {"login": "ines@exemple.test", "password": MOT_DE_PASSE}
+        )
         self.assertIn("_auth_user_id", self.client.session)
 
     def test_une_adresse_inconnue_suit_le_meme_chemin_sans_rien_envoyer(self):
         # Rien ne distingue une adresse inconnue d'un compte qui a un mot de passe.
         reponse = self.continuer("personne@exemple.test")
-        self.assertRedirects(reponse, "/compte/login/", fetch_redirect_response=False)
+        self.assertRedirects(reponse, MOT_DE_PASSE_PAGE, fetch_redirect_response=False)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_l_adresse_suivante_est_transmise_au_mot_de_passe(self):
         creer_membre("ines@exemple.test")
-        reponse = self.continuer("ines@exemple.test", next="/annuaire/")
+        reponse = self.continuer("ines@exemple.test", next=ANNUAIRE)
         self.assertRedirects(
-            reponse, "/compte/login/?next=%2Fannuaire%2F", fetch_redirect_response=False
+            reponse, f"{MOT_DE_PASSE_PAGE}?next=%2Fannuaire%2F", fetch_redirect_response=False
         )
 
     def test_une_adresse_suivante_vers_un_autre_site_est_ignoree(self):
         creer_membre("ines@exemple.test")
         reponse = self.continuer("ines@exemple.test", next="https://exemple.com/")
-        self.assertRedirects(reponse, "/compte/login/", fetch_redirect_response=False)
+        self.assertRedirects(reponse, MOT_DE_PASSE_PAGE, fetch_redirect_response=False)
 
     def test_deja_inscrit_chez_datalumni_on_l_invite_a_modifier_son_mot_de_passe(self):
         importer("ancien@exemple.test", compte_active=True)
@@ -101,7 +109,7 @@ class ConnexionParAdresseTests(TestCase):
         importer("parti@exemple.test", compte_active=True, is_active=False)
         for adresse in ("refuse@exemple.test", "parti@exemple.test"):
             reponse = self.continuer(adresse)
-            self.assertRedirects(reponse, "/compte/login/", fetch_redirect_response=False)
+            self.assertRedirects(reponse, MOT_DE_PASSE_PAGE, fetch_redirect_response=False)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_les_envois_sont_limites_pour_une_meme_adresse(self):
@@ -115,4 +123,4 @@ class ConnexionParAdresseTests(TestCase):
     def test_un_membre_deja_connecte_va_a_l_accueil(self):
         creer_membre("ines@exemple.test")
         self.client.login(email="ines@exemple.test", password=MOT_DE_PASSE)
-        self.assertRedirects(self.client.get("/connexion/"), "/")
+        self.assertRedirects(self.client.get(CONNEXION), reverse("accueil:index"))

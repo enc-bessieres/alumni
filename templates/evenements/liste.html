@@ -4,6 +4,7 @@
 
 {% block contenu %}
 <h1>Événements</h1>
+<p><a href="{% url 'evenements:proposer' %}">Proposer un événement</a> · <a href="{% url 'evenements:mes_propositions' %}">Mes propositions</a></p>
 
 <h2>Événements à venir</h2>
 {% for evenement in evenements_a_venir %}

@@ -17,6 +17,12 @@
   <article class="fiche-membre">
     <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
     <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+    {% if membre.localisation or membre.secteur %}
+      <p>{{ membre.localisation }}{% if membre.localisation and membre.secteur %} · {% endif %}{{ membre.secteur|default:"" }}</p>
+    {% endif %}
+    {% if membre.recherche_opportunite %}
+      <p class="etiquette">En recherche d'opportunité</p>
+    {% endif %}
 
     {% if membre.formations.all %}
       <h2>Diplômes</h2>
@@ -24,6 +30,21 @@
         {% for formation in membre.formations.all %}
           {# La promo et le site peuvent manquer pour un compte importé de Datalumni (#84). #}
           <li>{{ formation.diplome }}{% if formation.promo %}, promo {{ formation.promo }}{% endif %}{% if formation.site %} — {{ formation.site }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if membre.experiences.all %}
+      <h2>Parcours</h2>
+      <ul class="parcours">
+        {% for experience in membre.experiences.all %}
+          <li>
+            <strong>{{ experience.intitule }}</strong>, {{ experience.organisation }}
+            ({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %})
+            {% if experience.secteur or experience.lieu %}
+              <br><span class="fiche-categorie">{{ experience.secteur }}{% if experience.secteur and experience.lieu %} · {% endif %}{{ experience.lieu }}</span>
+            {% endif %}
+          </li>
         {% endfor %}
       </ul>
     {% endif %}

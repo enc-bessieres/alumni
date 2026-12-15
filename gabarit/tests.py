@@ -1,6 +1,7 @@
 import json
 import re
 import struct
+from types import SimpleNamespace
 
 from django.conf import settings
 from django.contrib import messages
@@ -38,13 +39,44 @@ class GabaritCommunTests(TestCase):
         reponse = self.client.get(reverse("accueil:index"))
 
         self.assertContains(reponse, '<a class="evitement" href="#contenu">Aller au contenu</a>')
-        self.assertContains(reponse, '<main id="contenu" class="contenu">')
+        self.assertContains(reponse, '<main id="contenu" class="contenu contenu--accueil">')
+
+    def test_chaque_rubrique_a_sa_classe_pour_sa_mise_en_page(self):
+        # pages.css met en forme chaque rubrique d'après la classe de <main>.
+        reponse = self.client.get(reverse("account_login"))
+
+        self.assertContains(reponse, '<main id="contenu" class="contenu contenu--compte">')
+        self.assertContains(reponse, "/static/css/pages.css")
 
     def test_le_pied_de_page_cite_les_deux_sites(self):
         reponse = self.client.get(reverse("accueil:index"))
 
         self.assertContains(reponse, "<footer")
         self.assertContains(reponse, "ENC Bessières Apprentissage")
+
+    def test_l_en_tete_affiche_le_logo_de_l_ecole(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertContains(reponse, 'alt="ENC Bessières, École nationale de commerce"')
+        self.assertNotContains(reponse, "À COMPLÉTER : logo")
+        logo = settings.BASE_DIR / "static" / "images" / "logo-enc-bessieres.png"
+        self.assertTrue(logo.is_file())
+
+    def test_un_visiteur_peut_rejoindre_le_reseau_depuis_l_en_tete(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        html = reponse.content.decode()
+        entete = html[html.index('<header class="entete">') : html.index("</header>")]
+
+        self.assertIn(f'href="{reverse("account_signup")}">Rejoindre le réseau</a>', entete)
+
+    def test_le_pied_de_page_reprend_les_rubriques_du_menu(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        html = reponse.content.decode()
+        pied = html[html.index('<footer class="pied">') : html.index("</footer>")]
+
+        for entree in MENU[1:]:
+            with self.subTest(entree=entree.libelle):
+                self.assertIn(escape(entree.libelle), pied)
 
 
 class MenuTests(TestCase):
@@ -60,6 +92,21 @@ class MenuTests(TestCase):
         self.assertEqual(len(reponse.context["menu_mobile"]), NB_ENTREES_MOBILE)
         self.assertEqual(len(reponse.context["menu_plus"]), len(MENU) - NB_ENTREES_MOBILE)
         self.assertContains(reponse, "<summary>Plus</summary>")
+
+    def test_le_fil_d_actualite_est_dans_le_menu_et_court_sur_mobile(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        fil = reponse.context["menu_mobile"][1]
+        self.assertEqual((fil["libelle"], fil["url"]), ("Fil d'actualité", reverse("fil:fil")))
+        self.assertEqual(fil["libelle_court"], "Fil")
+        # Le blog garde son entrée « Actualités », distincte du fil.
+        self.assertIn("Actualités", [entree["libelle"] for entree in reponse.context["menu"]])
+
+    def test_sans_libelle_court_le_mobile_affiche_le_libelle(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        accueil = reponse.context["menu_mobile"][0]
+        self.assertEqual(accueil["libelle_court"], "Accueil")
 
     def test_l_entree_de_la_page_courante_est_active(self):
         # Une page provisoire publique : l'annuaire, lui, demande d'être connecté.
@@ -156,6 +203,18 @@ class CouleursTests(SimpleTestCase):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", hors_racine), [])
 
 
+class FocusClavierTests(SimpleTestCase):
+    """Accessibilité, « focus visible » : au clavier, on voit toujours où l'on est (#163)."""
+
+    def test_les_cases_a_cocher_gardent_le_contour_du_focus(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        # Chaque règle qui retire le contour doit laisser de côté les cases et les radios.
+        for selecteur in re.findall(r"([^{}]+)\{[^}]*outline:\s*none", css):
+            with self.subTest(selecteur=selecteur.strip()):
+                self.assertIn('input:not([type="checkbox"], [type="radio"])', selecteur)
+
+
 class PagesErreurTests(TestCase):
     def test_la_page_404_utilise_le_gabarit(self):
         reponse = self.client.get("/cette-page-n-existe-pas/")
@@ -170,6 +229,29 @@ class PagesErreurTests(TestCase):
 
         self.assertContains(reponse, "Accès refusé", status_code=403)
         self.assertContains(reponse, "Annuaire", status_code=403)
+
+
+class ComposantsPartagesTests(SimpleTestCase):
+    """Les composants que les autres domaines reprennent dans leurs gabarits (fil, blog…)."""
+
+    def test_le_css_definit_les_composants_partages(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        for classe in ("carte", "carte-entete", "etiquette", "avatar", "depliant", "vignette"):
+            with self.subTest(classe=classe):
+                self.assertRegex(css, rf"(?m)^\.{classe}\b")
+        for type_d_element in ("post", "article", "evenement"):
+            with self.subTest(etiquette=type_d_element):
+                self.assertIn(f".etiquette--{type_d_element} {{", css)
+
+    def test_l_avatar_affiche_les_initiales_du_membre(self):
+        membre = SimpleNamespace(prenom="léa", nom="Martin")
+
+        html = render_to_string("gabarit/_avatar.html", {"membre": membre})
+        petit = render_to_string("gabarit/_avatar.html", {"membre": membre, "petit": True})
+
+        self.assertInHTML('<span class="avatar" aria-hidden="true">LM</span>', html)
+        self.assertInHTML('<span class="avatar avatar--petit" aria-hidden="true">LM</span>', petit)
 
 
 class ApplicationInstallableTests(TestCase):
@@ -225,6 +307,18 @@ class ApplicationInstallableTests(TestCase):
         self.assertContains(reponse, 'rel="manifest"')
         self.assertContains(reponse, "manifest.webmanifest")
         self.assertContains(reponse, 'rel="apple-touch-icon"')
+
+
+class AccueilEtFicheTests(SimpleTestCase):
+    """L'accueil et la fiche d'un membre sont mis en forme par site.css, sans changer leurs
+    gabarits (domaines de Marie-Dominique et d'Alex)."""
+
+    def test_site_css_met_en_forme_le_bandeau_de_l_accueil_et_la_fiche(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        self.assertIn(".contenu--accueil > h1:first-child + section {", css)
+        self.assertIn('section[aria-labelledby="titre-chiffres"] ul {', css)
+        self.assertIn(".fiche-membre::before {", css)
 
 
 class MessagesTests(SimpleTestCase):
@@ -298,3 +392,19 @@ class PiedDePageTests(TestCase):
             with self.subTest(page=lien.slug):
                 self.assertContains(reponse, f'<a href="/page/{lien.slug}/">{lien.libelle}</a>')
         self.assertNotContains(reponse, "À COMPLÉTER : liens vers les mentions légales")
+
+
+class BoutonsDesOutilsTests(SimpleTestCase):
+    """
+    Les boutons d'outils (type="button", comme la barre de l'éditeur d'article) gardent leur
+    propre style : seuls les boutons d'envoi prennent celui du bouton principal.
+    """
+
+    def test_le_style_du_bouton_principal_ne_vise_que_les_boutons_d_envoi(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        selecteurs = re.findall(r"\.contenu form:not\(\.filtres\) button[^,{]*", css)
+        self.assertTrue(selecteurs)
+        for selecteur in selecteurs:
+            with self.subTest(selecteur=selecteur):
+                self.assertIn(':not([type="button"])', selecteur)

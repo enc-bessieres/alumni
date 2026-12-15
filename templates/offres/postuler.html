@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block titre %}Postuler – {{ offre.titre }} – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <p><a href="{% url 'offres:detail' offre.pk %}">← Retour à l'offre</a></p>
+  <h1>Postuler : {{ offre.titre }}</h1>
+  <p>
+    Votre message est envoyé par e-mail à {{ offre.organisation }}. Votre adresse
+    ({{ request.user.email }}) lui est transmise pour vous répondre.
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <p><button type="submit">Envoyer ma candidature</button></p>
+  </form>
+{% endblock %}

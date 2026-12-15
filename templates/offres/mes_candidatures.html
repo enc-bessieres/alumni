@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes candidatures – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mes candidatures</h1>
+  <p><a href="{% url 'offres:liste' %}">← Toutes les offres</a></p>
+
+  <h2>Envoyées</h2>
+  {% for candidature in envoyees %}
+    <article class="candidature">
+      <h3>{{ candidature.offre.titre }}</h3>
+      <p>{{ candidature.offre.organisation }} · envoyée le {{ candidature.envoyee_le|date:"j F Y" }}</p>
+    </article>
+  {% empty %}
+    <p>Vous n'avez encore postulé à aucune offre.</p>
+  {% endfor %}
+
+  {% if recues %}
+    <h2>Reçues sur mes offres</h2>
+    {% for candidature in recues %}
+      <article class="candidature">
+        <h3>{{ candidature.offre.titre }}</h3>
+        <p>
+          {{ candidature.membre.prenom }} {{ candidature.membre.nom }} ·
+          <a href="mailto:{{ candidature.membre.email }}">{{ candidature.membre.email }}</a> ·
+          le {{ candidature.envoyee_le|date:"j F Y" }}
+        </p>
+        <div>{{ candidature.message|linebreaks }}</div>
+      </article>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

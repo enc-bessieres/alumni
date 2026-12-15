@@ -1,7 +1,7 @@
 # 0005 — Entrer sur le site sans attendre la validation
 
 **Date :** mardi 24 novembre 2026, précisée le jeudi 26 novembre
-**Statut :** décidée par M. Robert (démo du 23 novembre), précisée par écrit le 26 novembre ; pages légales à faire relire par le DPO (#81)
+**Statut :** décidée par M. Robert (démo du 23 novembre), précisée par écrit le 26 novembre et le 1er décembre ; pages légales à faire relire par le DPO (#81)
 
 ## Contexte
 
@@ -12,9 +12,13 @@ La répartition prévoyait une inscription « validée par un rôle Validateur �
 1. **Un nouvel inscrit entre sur le site dès que son adresse e-mail est vérifiée** : le lien de vérification le connecte.
 2. **L'annuaire et les fiches restent réservés aux membres dont l'inscription a été validée par un validateur.** Jusque-là, son inscription est « en attente » ; il voit une page qui l'explique.
 
+3. **En attendant, il règle déjà son compte** : Paramètres, puis le profil (parcours, #59). Il ne perd pas son temps, et son compte est prêt le jour de la validation.
+
 La règle est la même pour toutes les catégories, recruteurs compris.
 
 Précision de M. Robert, le 26 novembre : « l'annuaire et les fiches restent réservés aux membres dont l'inscription a été validée par un validateur. Un nouvel inscrit entre sur le site dès que son adresse est vérifiée, mais il ne voit l'annuaire qu'après validation. »
+
+Précision de M. Robert, le 1er décembre : un membre en attente peut déjà compléter Paramètres et son profil ; il ne voit toujours ni l'annuaire ni les fiches.
 
 ## Précautions
 
@@ -29,5 +33,6 @@ Précision de M. Robert, le 26 novembre : « l'annuaire et les fiches restent r�
 
 ## Ce que ça implique
 
+- Deux décorateurs dans `membres/droits.py`, le seul endroit où les droits sont définis : `reserve_aux_membres_valides` (annuaire, fiches, et les pages des autres domaines réservées aux membres) et `reserve_aux_membres_connectes` (les pages du membre sur son propre compte, ouvertes aussi en attente). La page « en attente » mène aux Paramètres.
 - Les validateurs ont une page dédiée, `/validation/` : les inscriptions en attente, de la plus ancienne à la plus récente, avec « Valider » et « Refuser ». Le membre reçoit un e-mail dans les deux cas. Le back-office permet aussi de changer le statut, mais sans e-mail : la page est le chemin normal.
 - Import Datalumni : l'export ne contient pas de statut d'inscription ; un compte activé chez Datalumni est considéré comme validé (`docs/migration/export-reel.md`). Les comptes jamais activés suivent la première connexion (#85).

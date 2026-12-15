@@ -10,6 +10,7 @@ qu'après la validation d'un validateur (reserve_aux_membres_valides, dans droit
 
 from django import forms
 from django.contrib import messages
+from django.utils import timezone
 
 from .models import Membre
 
@@ -51,6 +52,7 @@ class InscriptionForm(forms.Form):
         # Le statut est décidé ici, jamais par ce que le visiteur envoie : un champ
         # statut_inscription, is_staff ou groupes ajouté à la main est ignoré.
         user.statut_inscription = Membre.StatutInscription.EN_ATTENTE
+        user.cgu_acceptees_le = timezone.now()  # la case est obligatoire : il vient de les accepter
         user.save()
         messages.info(
             request,

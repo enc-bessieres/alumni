@@ -5,6 +5,11 @@
 {% block contenu %}
   <h1>Emplois &amp; stages</h1>
 
+  <p>
+    <a href="{% url 'offres:deposer' %}">Déposer une offre</a> ·
+    <a href="{% url 'offres:mes_offres' %}">Mes offres</a>
+  </p>
+
   {# Sans JavaScript, c'est un formulaire GET ordinaire (bouton « Rechercher »). #}
   {# Avec HTMX, la liste se met à jour pendant la saisie, et l'adresse suit les filtres. #}
   <form class="filtres" method="get" action="{% url 'offres:liste' %}" role="search"

@@ -1,0 +1,7 @@
+{% autoescape off %}Bonjour {{ offre.auteur.prenom }},
+
+Votre offre « {{ offre.titre }} » ({{ offre.organisation }}) est publiée.
+Les membres peuvent la consulter ici :
+{{ lien }}
+
+L'équipe Alumni ENC Bessières{% endautoescape %}

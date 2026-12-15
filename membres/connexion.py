@@ -36,6 +36,7 @@ from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import (
     url_has_allowed_host_and_scheme,
@@ -198,15 +199,36 @@ def activer(membre):
         membre.save(update_fields=["compte_active"])
 
 
+class DefinirMotDePasseForm(SetPasswordForm):
+    """
+    SetPasswordForm de Django : le nouveau mot de passe deux fois, jamais l'ancien, avec les
+    règles de AUTH_PASSWORD_VALIDATORS. Plus la case des CGU, tant que le membre ne les a pas
+    acceptées : un compte importé de Datalumni ne les a jamais acceptées chez l'ENC.
+    """
+
+    cgu = forms.BooleanField(
+        label="J'accepte les conditions générales d'utilisation",
+        error_messages={"required": "Vous devez accepter les CGU pour entrer sur le site."},
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(user, *args, **kwargs)
+        if user.cgu_acceptees_le:
+            del self.fields["cgu"]  # déjà acceptées : on ne redemande pas
+
+    def save(self, commit=True):
+        if "cgu" in self.fields:
+            self.user.cgu_acceptees_le = timezone.now()
+        return super().save(commit)
+
+
 def definir_mot_de_passe(request, uidb64, jeton):
     """La page ouverte par le lien : « Modifier » ou « Définir mon mot de passe »."""
     membre = membre_du_lien(uidb64, jeton)
     if membre is None:
         return render(request, "membres/definir_mot_de_passe.html", {"lien_valable": False})
 
-    # SetPasswordForm de Django : le nouveau mot de passe deux fois, jamais l'ancien, avec les
-    # règles de AUTH_PASSWORD_VALIDATORS.
-    formulaire = SetPasswordForm(membre, request.POST or None)
+    formulaire = DefinirMotDePasseForm(membre, request.POST or None)
     if request.method == "POST" and formulaire.is_valid():
         with transaction.atomic():
             formulaire.save()

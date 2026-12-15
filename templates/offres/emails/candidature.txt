@@ -1,0 +1,11 @@
+{% autoescape off %}Bonjour,
+
+{{ candidature.membre.prenom }} {{ candidature.membre.nom }}, membre du réseau Alumni ENC Bessières, postule à votre offre « {{ offre.titre }} » ({{ offre.organisation }}).
+
+Son message :
+
+{{ candidature.message }}
+
+Pour lui répondre, répondez simplement à cet e-mail : il arrivera à {{ candidature.membre.email }}.
+
+L'équipe Alumni ENC Bessières{% endautoescape %}

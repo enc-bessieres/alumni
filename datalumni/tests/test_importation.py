@@ -10,7 +10,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 from datalumni.export_factice import COLONNES, ecrire_export_factice, generer_export_factice
-from datalumni.importation import FormatInattendu, importer, lire_csv
+from datalumni.importation import Bilan, FormatInattendu, bilan, importer, lire_csv
 from membres.models import Membre
 from membres.views import membres_de_l_annuaire
 from referentiels.models import Diplome, Formation
@@ -353,3 +353,86 @@ class LectureEtCommandeTests(TestCase):
         trouve = self.client.get("/admin/membres/membre/", {"q": donnees["user_id"]})
 
         self.assertEqual([m.email for m in trouve.context["cl"].result_list], [donnees["email"]])
+
+
+def ecrire(dossier, lignes):
+    chemin = Path(dossier) / "directory.csv"
+    ecrire_export_factice(lignes, chemin)
+    return chemin
+
+
+class BilanTests(TestCase):
+    """Le bilan de fin d'import et l'option --rapport (#158)."""
+
+    def test_le_bilan_ne_compte_que_les_comptes_importes(self):
+        importer(
+            [
+                ligne(degree="BTS SIO", campus="ENC Bessières", promotion_year="2017"),
+                ligne(account_status="False", email="jamais@exemple.test", degree="DCG"),
+                ligne(category="", email="sans.categorie@exemple.test"),
+            ]
+        )
+        venu = Membre.objects.get(email="ines.martin.1@exemple.test")
+        venu.set_password("Un-mot-de-passe-2026")
+        venu.save()
+        EmailAddress.objects.filter(user=venu).update(verified=True)
+        # Inscrit sur le nouveau site, pas chez Datalumni : hors du bilan.
+        Membre.objects.create_superuser("admin@exemple.test", "x")
+
+        self.assertEqual(
+            bilan(),
+            Bilan(
+                comptes=3,
+                actives=2,
+                dans_l_annuaire=2,
+                mots_de_passe=1,
+                adresses_verifiees=1,
+                formations=2,
+                sans_site=1,
+                sans_promo=1,
+                sans_categorie=1,
+            ),
+        )
+
+    def test_la_commande_affiche_le_bilan_sans_donnee_personnelle(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            jamais = ligne(account_status="False", email="b@exemple.test")
+            chemin = ecrire(dossier, [ligne(), jamais])
+            sortie = StringIO()
+            call_command("importer_datalumni", str(chemin), stdout=sortie)
+
+        texte = sortie.getvalue()
+        self.assertIn(
+            "Bilan des comptes importés :\n"
+            "  2 comptes, dont 1 activés\n"
+            "  1 dans l'annuaire\n"
+            "  0 mots de passe définis, 0 adresses vérifiées\n"
+            "  0 formations, dont 0 sans site et 0 sans promo\n"
+            "  0 sans catégorie\n",
+            texte,
+        )
+        self.assertNotIn("exemple.test", texte)
+
+    def test_le_rapport_va_dans_le_fichier_et_le_terminal_garde_les_titres(self):
+        sans_email = ligne(email="")
+        titre = "Ignorés : pas d'adresse e-mail (elle est obligatoire) (1) :"
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = ecrire(dossier, [ligne(), sans_email])
+            fichier = Path(dossier) / "rapport.txt"
+            sortie = StringIO()
+            call_command("importer_datalumni", str(chemin), rapport=str(fichier), stdout=sortie)
+            contenu = fichier.read_text(encoding="utf-8")
+
+        self.assertIn(f"{titre}\n  {sans_email['user_id']}\n", contenu)
+        self.assertIn(titre, sortie.getvalue())
+        self.assertNotIn(sans_email["user_id"], sortie.getvalue())
+        self.assertIn(f"Rapport complet : {fichier}", sortie.getvalue())
+
+    def test_un_dossier_de_rapport_introuvable_est_refuse_avant_l_import(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = ecrire(dossier, [ligne()])
+            absent = Path(dossier) / "absent" / "rapport.txt"
+            with self.assertRaises(CommandError):
+                call_command("importer_datalumni", str(chemin), rapport=str(absent))
+
+        self.assertFalse(Membre.objects.exists())

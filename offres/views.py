@@ -1,13 +1,16 @@
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from membres.droits import reserve_aux_membres_valides
 
-from .forms import FiltresOffres
+from .forms import FiltresOffres, OffreForm
 from .models import Offre
 
 OFFRES_PAR_PAGE = 25
@@ -68,3 +71,59 @@ def liste(request):
 def detail(request, pk):
     offre = get_object_or_404(offres_publiees(), pk=pk)
     return render(request, "offres/detail.html", {"offre": offre})
+
+
+@require_http_methods(["GET", "POST"])
+@reserve_aux_membres_valides
+def deposer(request):
+    formulaire = OffreForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and formulaire.is_valid():
+        offre = formulaire.save(commit=False)
+        # Posés ici, jamais lus dans la requête : on ne publie pas soi-même son offre.
+        offre.auteur = request.user
+        offre.statut = Offre.Statut.EN_ATTENTE
+        offre.save()
+        messages.success(request, "Offre enregistrée. Elle sera visible après validation.")
+        return redirect("offres:mes_offres")
+    contexte = {"formulaire": formulaire, "titre": "Déposer une offre"}
+    return render(request, "offres/formulaire.html", contexte)
+
+
+@require_GET
+@reserve_aux_membres_valides
+def mes_offres(request):
+    offres = Offre.objects.filter(auteur=request.user).select_related("type_de_contrat")
+    contexte = {"offres": offres, "aujourd_hui": timezone.localdate()}
+    return render(request, "offres/mes_offres.html", contexte)
+
+
+@require_http_methods(["GET", "POST"])
+@reserve_aux_membres_valides
+@transaction.atomic
+def modifier(request, pk):
+    # L'offre d'un autre membre donne une 404 : on ne révèle même pas qu'elle existe.
+    # select_for_update : si l'administration la publie au même moment, l'enregistrement
+    # ne remet pas l'offre « en attente ».
+    offre = get_object_or_404(Offre.objects.select_for_update(), pk=pk, auteur=request.user)
+    if offre.statut != Offre.Statut.EN_ATTENTE:
+        raise PermissionDenied  # déjà relue par l'administration : elle ne se modifie plus
+    formulaire = OffreForm(request.POST if request.method == "POST" else None, instance=offre)
+    if request.method == "POST" and formulaire.is_valid():
+        formulaire.save()
+        messages.success(request, "Votre offre est modifiée.")
+        return redirect("offres:mes_offres")
+    contexte = {"formulaire": formulaire, "titre": "Modifier mon offre"}
+    return render(request, "offres/formulaire.html", contexte)
+
+
+@require_POST
+@reserve_aux_membres_valides
+@transaction.atomic
+def marquer_pourvue(request, pk):
+    offre = get_object_or_404(Offre.objects.select_for_update(), pk=pk, auteur=request.user)
+    if offre.statut != Offre.Statut.PUBLIEE:
+        raise PermissionDenied
+    offre.statut = Offre.Statut.POURVUE
+    offre.save(update_fields=["statut"])
+    messages.success(request, "Votre offre est marquée comme pourvue.")
+    return redirect("offres:mes_offres")

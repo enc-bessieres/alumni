@@ -27,6 +27,11 @@ class AccueilTests(TestCase):
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(reponse.content, b"ok")
 
+    def test_le_bandeau_presente_le_reseau(self):
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertNotContains(reponse, "À COMPLÉTER : phrase de présentation")
+
 
 def creer_membre(email, nom="Test", **champs):
     return Membre.objects.create_user(

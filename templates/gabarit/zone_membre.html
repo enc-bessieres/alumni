@@ -11,7 +11,7 @@
       {% endif %}
     </summary>
     <ul>
-      <li><a href="{% url 'gabarit:profil' %}">Profil</a></li>
+      <li><a href="{% url 'membres:profil' %}">Profil</a></li>
       <li><a href="{% url 'membres:parametres' %}">Paramètres</a></li>
       <li>
         <a href="{% url 'messagerie:liste' %}">
@@ -29,5 +29,9 @@
     </ul>
   </details>
 {% else %}
-  <a class="se-connecter" href="{{ url_connexion }}?next={{ request.path|urlencode }}">Se connecter</a>
+  {# Visiteur : l'inscription d'abord (sur ordinateur), puis la connexion. #}
+  <p class="entete-actions">
+    <a class="rejoindre" href="{% url 'account_signup' %}">Rejoindre le réseau</a>
+    <a class="se-connecter" href="{{ url_connexion }}?next={{ request.path|urlencode }}">Se connecter</a>
+  </p>
 {% endif %}

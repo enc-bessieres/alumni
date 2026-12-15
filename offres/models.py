@@ -69,3 +69,32 @@ class Offre(models.Model):
 
     def __str__(self):
         return f"{self.titre} ({self.organisation})"
+
+
+class Candidature(models.Model):
+    """La candidature d'un membre à une offre (#73). Une seule par membre et par offre."""
+
+    offre = models.ForeignKey(
+        Offre, verbose_name="offre", on_delete=models.CASCADE, related_name="candidatures"
+    )
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="candidat",
+        on_delete=models.CASCADE,
+        related_name="candidatures",
+    )
+    message = models.TextField("message", max_length=5000)
+    envoyee_le = models.DateTimeField("date d'envoi", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-envoyee_le"]
+        verbose_name = "candidature"
+        verbose_name_plural = "candidatures"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["offre", "membre"], name="une_candidature_par_membre_et_par_offre"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.membre} → {self.offre}"

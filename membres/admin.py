@@ -66,6 +66,11 @@ class MembreAdmin(UserAdmin):
         "visible_dans_annuaire",
         "email_visible",
         "linkedin",
+        "localisation",
+        "secteur",
+        "recherche_opportunite",
+        "visible_recruteurs",
+        "cgu_acceptees_le",
     ]
     filter_horizontal = ["groups", "user_permissions"]
 
@@ -75,9 +80,24 @@ class MembreAdmin(UserAdmin):
             "Identité",
             {"fields": ["civilite", "prenom", "nom", "nom_de_naissance", "categorie"]},
         ),
-        ("Inscription", {"fields": ["statut_inscription", "compte_active", "is_active"]}),
+        (
+            "Inscription",
+            {"fields": ["statut_inscription", "compte_active", "is_active", "cgu_acceptees_le"]},
+        ),
         # Les choix du membre (Paramètres) : l'équipe les voit, mais ne les change pas.
         ("Annuaire et fiche", {"fields": ["visible_dans_annuaire", "email_visible", "linkedin"]}),
+        # La situation (Profil), et visible_recruteurs repris de Datalumni (#169).
+        (
+            "Situation",
+            {
+                "fields": [
+                    "localisation",
+                    "secteur",
+                    "recherche_opportunite",
+                    "visible_recruteurs",
+                ]
+            },
+        ),
         # Le rôle = les groupes (Validateur, Administrateur), définis dans membres/droits.py.
         ("Rôle et droits", {"fields": ["groups", "is_staff", "is_superuser", "user_permissions"]}),
         ("Suivi", {"fields": ["legacy_id", "cree_le", "last_login"]}),
