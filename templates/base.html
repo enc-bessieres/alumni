@@ -22,7 +22,7 @@
   <header class="entete">
     <div class="entete-haut">
       <a class="marque" href="{% url 'accueil:index' %}">
-        <span class="logo">À COMPLÉTER : logo</span>
+        <img class="logo" src="{% static 'images/logo-enc-bessieres.png' %}" alt="ENC Bessières, École nationale de commerce" width="137" height="67">
         <span class="nom-du-site">Alumni ENC Bessières</span>
       </a>
       {% include "gabarit/zone_membre.html" %}
@@ -50,20 +50,36 @@
     {% block contenu %}{% endblock %}
   </main>
 
+  {# Pied de page : le réseau, ses rubriques et les deux écoles, puis le © et les pages légales. #}
   <footer class="pied">
-    <div class="sites">
-      <p><strong>ENC Bessières</strong><br>À COMPLÉTER : adresse</p>
-      <p><strong>ENC Bessières Apprentissage</strong><br>À COMPLÉTER : adresse</p>
-    </div>
-    {% if liens_du_pied %}
-      <nav class="liens-du-pied" aria-label="Informations légales">
+    <div class="pied-colonnes">
+      <div class="pied-marque">
+        <p class="pied-nom">Alumni ENC Bessières</p>
+        <p>Le réseau des anciens, des étudiants et de l'équipe de l'École nationale de commerce Bessières.</p>
+      </div>
+      <nav class="pied-rubriques" aria-label="Rubriques du site">
+        <p class="pied-titre">Le réseau</p>
         <ul>
-          {% for lien in liens_du_pied %}<li><a href="{{ lien.url }}">{{ lien.libelle }}</a></li>{% endfor %}
+          {% for entree in menu %}{% if not forloop.first %}<li><a href="{{ entree.url }}">{{ entree.libelle }}</a></li>{% endif %}{% endfor %}
         </ul>
       </nav>
-    {% else %}
-      <p>À COMPLÉTER : liens vers les mentions légales, les CGU et la confidentialité (issue #12).</p>
-    {% endif %}
+      <div class="sites">
+        <p><strong>ENC Bessières</strong><br>À COMPLÉTER : adresse</p>
+        <p><strong>ENC Bessières Apprentissage</strong><br>À COMPLÉTER : adresse</p>
+      </div>
+    </div>
+    <div class="pied-bas">
+      <p>© {% now "Y" %} ENC Bessières</p>
+      {% if liens_du_pied %}
+        <nav class="liens-du-pied" aria-label="Informations légales">
+          <ul>
+            {% for lien in liens_du_pied %}<li><a href="{{ lien.url }}">{{ lien.libelle }}</a></li>{% endfor %}
+          </ul>
+        </nav>
+      {% else %}
+        <p>À COMPLÉTER : liens vers les mentions légales, les CGU et la confidentialité (issue #12).</p>
+      {% endif %}
+    </div>
   </footer>
 
   {# Mobile : barre fixe en bas, 4 entrées puis « Plus » pour les autres. #}
