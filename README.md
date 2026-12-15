@@ -50,6 +50,8 @@ L'intégration continue (GitHub Actions) lance le style, les migrations et les t
 - [Prérequis et méthode](docs/04-prerequis.md)
 - [Choix technique](docs/05-choix-technique.md)
 - [Points durs de l'intégration](docs/06-points-durs.md)
+- [Gabarit et design du site](docs/gabarit-et-design.md)
+- [Mentorat et messagerie](docs/mentorat-et-messagerie.md)
 - [Procédure de bascule : données, comptes et annonce](docs/bascule.md)
 - [Référentiels et fausses données de développement](docs/donnees-de-developpement.md)
 - [Comptes, profils et annuaire](docs/comptes-profils-annuaire.md)
