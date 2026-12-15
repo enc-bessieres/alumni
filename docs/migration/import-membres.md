@@ -13,7 +13,7 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 
 ## Rejouable, tout ou rien
 
-- Un membre est retrouvé par son identifiant Datalumni (`user_id` → `legacy_id`) : relancer l'import **ne crée pas de doublon**. Il remet à jour ce que l'export contient (nom, catégorie, civilité, visibilité, dernière connexion), pour les comptes dont le titulaire n'est **pas encore venu** sur le nouveau site.
+- Un membre est retrouvé par son identifiant Datalumni (`user_id` → `legacy_id`) : relancer l'import **ne crée pas de doublon**. Il remet à jour ce que l'export contient (nom, catégorie, civilité, visibilité, situation, rôle de mentorat, dernière connexion), pour les comptes dont le titulaire n'est **pas encore venu** sur le nouveau site.
 - **Un membre déjà venu sur le nouveau site** (il a défini son mot de passe) **n'est plus touché du tout** par une relance : ses choix d'ici priment (retrait de l'annuaire, nouvelle adresse…). La commande le compte à part : « déjà venus sur le nouveau site ».
 - Le statut de l'inscription n'est fixé qu'à la création du compte : une relance ne le change jamais.
 - Une erreur au milieu annule tout : la base n'est jamais à moitié importée.
@@ -33,10 +33,17 @@ Le vrai fichier ne s'importe que sur le poste de la personne autorisée, depuis 
 | `import_date`, sinon `account_activation_date` | `cree_le` | |
 | `last_login` | `last_login` | |
 | `account_status` | `compte_active` | `True` : visible dans l'annuaire dès l'import. `False` (jamais activé chez Datalumni) : **hors de l'annuaire** jusqu'à ce que le membre définisse son mot de passe (#85) |
+| `location` | `localisation` | Telle quelle ; coupée à 100 caractères et signalée si elle est plus longue |
+| `business_sector` | `secteur` | Retrouvé par son nom dans le référentiel, sans tenir compte des majuscules ; **inconnu : signalé, jamais créé** |
+| `job_search` | `recherche_opportunite` | `True` → oui ; `False` ou vide → non |
+| `visibility_recruiters` | `visible_recruteurs` | `True` → oui ; `False` ou vide → non. La règle d'affichage pour les recruteurs reste à décider |
+| `mentoring_role` | `ProfilMentorat.role` | `mentor` → mentor ; `mentee` → mentoré ; `mentor / mentee` → les deux. Vide : pas de profil. Comme une formation, un rôle retiré chez Datalumni n'est pas supprimé ici. Les sujets et le nombre de mentorés ne sont pas dans l'export : 1 mentoré par défaut, sans sujet |
 | `degree`, `campus`, `promotion_year` | `Formation` (diplôme, site, promo) | Voir « Diplômes et promos » ci-dessous |
 
 **Pas encore importés :**
-- `location`, `phone`, poste actuel, secteur, préférences, mentorat : ils attendent les champs du profil.
+- `current_position`, `current_company` : l'export ne donne pas l'année de début, obligatoire pour une expérience (prochaine PR) ;
+- `notifications_newsletter`, `notifications_event`, `notifications_registration` : pas encore de champ ;
+- `phone` : abandonnée (minimisation, RGPD).
 
 ## Diplômes et promos
 
@@ -67,4 +74,5 @@ Une relance met à jour la promo et le site sans doublon : un diplôme ne compte
 | Sans catégorie, sans prénom ou sans nom | Importé, à vérifier | Compléter dans le back-office |
 | Plusieurs catégories | Importé avec la première, à vérifier | Corriger dans le back-office si besoin |
 | Plusieurs diplômes, deux sites, diplôme ou site inconnu, promo sans diplôme | Importé, à vérifier | Compléter ou corriger la formation dans le back-office |
+| Secteur ou rôle de mentorat inconnu, localisation coupée | Importé, à vérifier | Compléter dans le back-office |
 | Homonymes (même prénom et même nom, sans tenir compte des accents ni des majuscules) | Importés tous les deux | **Ne jamais fusionner sans preuve** : ce sont souvent deux personnes |

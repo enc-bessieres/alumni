@@ -8,12 +8,14 @@ from pathlib import Path
 from allauth.account.models import EmailAddress
 from django.core.management import CommandError, call_command
 from django.test import TestCase
+from django.urls import reverse
 
 from datalumni.export_factice import COLONNES, ecrire_export_factice, generer_export_factice
 from datalumni.importation import Bilan, FormatInattendu, bilan, importer, lire_csv
 from membres.models import Membre
 from membres.views import membres_de_l_annuaire
-from referentiels.models import Diplome, Formation
+from mentorat.models import ProfilMentorat
+from referentiels.models import Diplome, Formation, Secteur
 
 
 def ligne(**modifications):
@@ -208,6 +210,104 @@ class ImportTests(TestCase):
         self.assertFalse(Membre.objects.filter(password__startswith="pbkdf2").exists())
         # 1233 comptes activés chez Datalumni : les seuls de l'annuaire juste après l'import.
         self.assertEqual(Membre.objects.filter(compte_active=True).count(), 1233)
+        # Les volumes de docs/migration/export-reel.md, colonne par colonne.
+        self.assertEqual(Membre.objects.exclude(localisation="").count(), 663)
+        self.assertEqual(Membre.objects.exclude(secteur=None).count(), 340)
+        self.assertEqual(Membre.objects.filter(recherche_opportunite=True).count(), 283)
+        self.assertEqual(Membre.objects.filter(visible_recruteurs=True).count(), 642)
+        roles = [ProfilMentorat.objects.filter(role=r).count() for r in ProfilMentorat.Role]
+        self.assertEqual(roles, [166, 103, 13])  # mentor, mentoré, les deux
+
+
+class SituationEtMentoratTests(TestCase):
+    """location, business_sector, job_search, visibility_recruiters et mentoring_role."""
+
+    def test_la_situation_du_membre_est_reprise(self):
+        donnees = ligne(
+            location="Montreuil",
+            business_sector="CONSEIL / AUDIT",  # un seul secteur, retrouvé malgré les majuscules
+            job_search="True",
+            visibility_recruiters="True",
+        )
+
+        resume = importer([donnees])
+
+        membre = Membre.objects.get()
+        self.assertEqual(
+            (membre.localisation, membre.secteur.nom), ("Montreuil", "Conseil / Audit")
+        )
+        self.assertTrue(membre.recherche_opportunite)
+        self.assertTrue(membre.visible_recruteurs)
+        self.assertEqual(dict(resume.a_verifier), {})
+
+    def test_une_case_vide_veut_dire_non(self):
+        importer([ligne()])
+
+        membre = Membre.objects.get()
+        self.assertEqual((membre.localisation, membre.secteur), ("", None))
+        self.assertFalse(membre.recherche_opportunite)
+        self.assertFalse(membre.visible_recruteurs)
+        self.assertFalse(ProfilMentorat.objects.exists())
+
+    def test_un_secteur_ou_un_role_inconnu_est_signale_et_pas_cree(self):
+        donnees = ligne(business_sector="Astrologie", mentoring_role="coach")
+
+        resume = importer([donnees])
+
+        self.assertIsNone(Membre.objects.get().secteur)
+        self.assertEqual(Secteur.objects.count(), 26)
+        self.assertFalse(ProfilMentorat.objects.exists())
+        self.assertEqual(
+            resume.a_verifier,
+            {
+                "secteur inconnu : Astrologie": [donnees["user_id"]],
+                "rôle de mentorat inconnu : coach": [donnees["user_id"]],
+            },
+        )
+
+    def test_une_localisation_trop_longue_est_coupee_et_signalee(self):
+        donnees = ligne(location="x" * 101)
+
+        resume = importer([donnees])
+
+        self.assertEqual(Membre.objects.get().localisation, "x" * 100)
+        self.assertEqual(
+            resume.a_verifier, {"localisation coupée à 100 caractères": [donnees["user_id"]]}
+        )
+
+    def test_les_trois_roles_de_mentorat(self):
+        roles = ["mentor", "mentee", "mentor / mentee"]
+
+        importer([ligne(mentoring_role=r, email=f"{i}@exemple.test") for i, r in enumerate(roles)])
+
+        obtenus = [ProfilMentorat.objects.get(membre__email=f"{i}@exemple.test") for i in range(3)]
+        self.assertEqual([p.role for p in obtenus], ["mentor", "mentore", "mentor_et_mentore"])
+
+    def test_relancer_met_la_situation_et_le_role_a_jour_sans_doublon(self):
+        donnees = ligne(mentoring_role="mentee", location="Paris", job_search="True")
+        importer([donnees])
+
+        donnees |= {"mentoring_role": "mentor", "location": "Lyon", "job_search": "False"}
+        importer([donnees])
+
+        self.assertEqual(ProfilMentorat.objects.get().role, "mentor")
+        membre = Membre.objects.get()
+        self.assertEqual((membre.localisation, membre.recherche_opportunite), ("Lyon", False))
+
+    def test_une_relance_ne_touche_pas_la_situation_d_un_membre_deja_venu(self):
+        donnees = ligne(mentoring_role="mentor", location="Paris")
+        importer([donnees])
+        membre = Membre.objects.get()
+        membre.set_password("Un-mot-de-passe-2026")
+        membre.localisation = "Nantes"
+        membre.save()
+        membre.profil_mentorat.delete()  # il ne veut plus être mentor
+
+        importer([donnees])
+
+        membre.refresh_from_db()
+        self.assertEqual(membre.localisation, "Nantes")
+        self.assertFalse(ProfilMentorat.objects.exists())
 
 
 class FormationsImporteesTests(TestCase):
@@ -350,7 +450,9 @@ class LectureEtCommandeTests(TestCase):
         importer([donnees])
         self.client.force_login(Membre.objects.create_superuser("admin@exemple.test", "x"))
 
-        trouve = self.client.get("/admin/membres/membre/", {"q": donnees["user_id"]})
+        trouve = self.client.get(
+            reverse("admin:membres_membre_changelist"), {"q": donnees["user_id"]}
+        )
 
         self.assertEqual([m.email for m in trouve.context["cl"].result_list], [donnees["email"]])
 

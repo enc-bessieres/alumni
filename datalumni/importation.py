@@ -9,7 +9,8 @@ Datalumni ne fournit pas les mots de passe : chaque compte est créé sans mot d
 utilisable, et le membre définit le sien par un lien reçu par e-mail (#85).
 
 Les colonnes `degree`, `campus` et `promotion_year` deviennent les formations du membre
-(diplôme, site, promo), rattachées aux référentiels par leur nom.
+(diplôme, site, promo), rattachées aux référentiels par leur nom. `mentoring_role` devient son
+profil de mentorat.
 
 Le résumé liste les cas à traiter à la main, par identifiant Datalumni seulement (jamais de
 nom ni d'e-mail : ce sont des données réelles). Rien n'est fusionné automatiquement.
@@ -28,7 +29,8 @@ from django.db import transaction
 from datalumni.export_factice import COLONNES
 from membres.models import Membre
 from membres.views import membres_de_l_annuaire
-from referentiels.models import Diplome, Formation, Site
+from mentorat.models import ProfilMentorat
+from referentiels.models import Diplome, Formation, Secteur, Site
 
 # Sépare deux valeurs dans `category`, `campus` et `degree` seulement : certains secteurs
 # contiennent eux-mêmes « / » (« Conseil / Audit »).
@@ -49,6 +51,11 @@ CIVILITES = {
     "Monsieur": Membre.Civilite.MONSIEUR,
     "Non renseigné": "",
     "": "",
+}
+ROLES_DE_MENTORAT = {
+    "mentor": ProfilMentorat.Role.MENTOR,
+    "mentee": ProfilMentorat.Role.MENTORE,
+    "mentor / mentee": ProfilMentorat.Role.LES_DEUX,
 }
 PROMO_MIN, PROMO_MAX = 1950, 2100  # les bornes du champ Formation.promo
 
@@ -94,8 +101,11 @@ def moment(texte):
     return valeur if valeur.tzinfo else valeur.replace(tzinfo=UTC)
 
 
-def champs_du_membre(ligne):
-    """Les champs du Membre tirés d'une ligne, et la liste des cas à regarder (raisons)."""
+def champs_du_membre(ligne, secteurs):
+    """
+    Les champs du Membre tirés d'une ligne, et la liste des cas à regarder (raisons).
+    `secteurs` : {nom en minuscules : objet du référentiel}.
+    """
     if not ligne["email"]:
         raise CompteIgnore("pas d'adresse e-mail (elle est obligatoire)")
     a_regarder = []
@@ -113,6 +123,14 @@ def champs_du_membre(ligne):
     if ligne["civility"] not in CIVILITES:
         a_regarder.append(f"civilité inconnue : {ligne['civility']}")
 
+    # Coupée plutôt que refusée par PostgreSQL : une seule ligne trop longue annulerait tout.
+    longueur = Membre._meta.get_field("localisation").max_length
+    if len(ligne["location"]) > longueur:
+        a_regarder.append(f"localisation coupée à {longueur} caractères")
+    secteur = secteurs.get(ligne["business_sector"].casefold())
+    if ligne["business_sector"] and secteur is None:
+        a_regarder.append(f"secteur inconnu : {ligne['business_sector']}")
+
     champs = {
         "email": Membre.objects.normalize_email(ligne["email"]),
         "civilite": CIVILITES.get(ligne["civility"], ""),
@@ -124,6 +142,11 @@ def champs_du_membre(ligne):
         "categorie": CATEGORIES[categories[0]] if categories else "",
         # Toujours True chez Datalumni ; une case vide suit la même règle.
         "visible_dans_annuaire": ligne["visibility_directory"] != "False",
+        "localisation": ligne["location"][:longueur],
+        "secteur": secteur,
+        # Une case vide veut dire non : on n'affiche pas un choix que le membre n'a pas fait.
+        "recherche_opportunite": ligne["job_search"] == "True",
+        "visible_recruteurs": ligne["visibility_recruiters"] == "True",
         "last_login": moment(ligne["last_login"]),
         # Activé chez Datalumni (1233 comptes) : visible dans l'annuaire dès l'import. Jamais
         # activé (4905) : hors de l'annuaire jusqu'à sa première connexion ici (#85, accord sur
@@ -201,13 +224,15 @@ def importer(lignes):
     adresses = {a.user_id: a for a in EmailAddress.objects.filter(primary=True)}
     diplomes = {d.nom.casefold(): d for d in Diplome.objects.all()}
     sites = {s.nom.casefold(): s for s in Site.objects.all()}
+    secteurs = {s.nom.casefold(): s for s in Secteur.objects.all()}
+    profils = {p.membre_id: p for p in ProfilMentorat.objects.all()}
     # Les formations déjà en base des comptes importés : {(membre, diplôme) : formation}.
     existantes = {
         (f.membre_id, f.diplome_id): f
         for f in Formation.objects.filter(membre__legacy_id__isnull=False)
     }
     # Écrites en une fois à la fin : quelques requêtes au lieu d'une ou deux par formation.
-    a_creer, a_modifier = {}, []
+    a_creer, a_modifier, profils_a_creer = {}, [], []
 
     for ligne in lignes:
         identifiant = ligne["user_id"]
@@ -219,7 +244,7 @@ def importer(lignes):
             resume.deja_venus += 1
             continue
         try:
-            champs, a_regarder = champs_du_membre(ligne)
+            champs, a_regarder = champs_du_membre(ligne, secteurs)
         except CompteIgnore as raison:
             resume.ignores.append((identifiant, str(raison)))
             continue
@@ -273,8 +298,22 @@ def importer(lignes):
                 a_modifier.append(formation)
         resume.formations += len(formations)
 
+        # Les sujets et le nombre de mentorés ne sont pas dans l'export : le membre les choisira.
+        role = ROLES_DE_MENTORAT.get(ligne["mentoring_role"])
+        profil = profils.get(membre.pk)
+        if role is None and ligne["mentoring_role"]:
+            resume.a_verifier[f"rôle de mentorat inconnu : {ligne['mentoring_role']}"].append(
+                identifiant
+            )
+        elif role and profil is None:
+            profils_a_creer.append(ProfilMentorat(membre=membre, role=role))
+        elif role and profil.role != role:
+            profil.role = role
+            profil.save()
+
     Formation.objects.bulk_create(a_creer.values(), batch_size=1000)
     Formation.objects.bulk_update(a_modifier, ["site", "promo"], batch_size=1000)
+    ProfilMentorat.objects.bulk_create(profils_a_creer)
     reperer_homonymes(lignes, resume)
     return resume
 
