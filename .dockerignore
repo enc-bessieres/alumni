@@ -2,6 +2,8 @@
 .env
 _prof
 sources
+exports
+anciens-articles
 staticfiles
 **/__pycache__
 media
