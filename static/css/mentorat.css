@@ -1,0 +1,112 @@
+/* Mentorat : la liste des mentors et « Mes relations de mentorat ». Chargé par les pages du
+   mentorat seulement. Les initiales (.avatar), le bouton secondaire et les listes vides sont
+   des styles communs (site.css, pages.css). */
+
+.mentorat-intro {
+  max-width: 44rem;
+  color: var(--texte-doux);
+}
+
+.mentorat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+/* Les cartes des mentors et des relations : les initiales à gauche, le reste à droite. */
+.annuaire .fiche:is(.fiche--mentor, .fiche--relation) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.125rem 0.875rem;
+  align-content: start;
+  padding: 1.125rem 1.25rem;
+}
+
+.annuaire .fiche .avatar {
+  grid-row: span 2;
+}
+
+.annuaire .fiche > :not(.avatar, .fiche-nom, .fiche-categorie) {
+  grid-column: 1 / -1;
+}
+
+.sujets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sujets li {
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+}
+
+.fiche-places {
+  margin-top: 0.5rem;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+#contenu .fiche-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: none;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#contenu .fiche-actions button {
+  width: auto;
+}
+
+/* Le mot du membre qui sollicite, en citation. */
+.relation-message {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--bordeaux);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--fond-page);
+}
+
+/* L'état d'une demande : en attente (orange), acceptée (vert), refusée ou terminée (gris). */
+.statut {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--fond-page);
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+}
+
+.statut--en_attente {
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+}
+
+.statut--acceptee {
+  background: var(--succes-clair);
+  color: var(--succes);
+}
+
+.contenu > h2 {
+  margin: 2rem 0 1rem;
+  font-size: 1.25rem;
+}

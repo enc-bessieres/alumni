@@ -4,8 +4,7 @@
   <h1>Alumni ENC Bessières</h1>
 
   <section aria-labelledby="titre-bandeau">
-    <p id="titre-bandeau">À COMPLÉTER : phrase de présentation du réseau.</p>
-    {% if not user.is_authenticated %}
+    <p id="titre-bandeau">Retrouvez vos anciens camarades, trouvez un mentor, découvrez les offres d'emploi et les événements du réseau ENC Bessières.</p>    {% if not user.is_authenticated %}
       <p><a href="{% url 'account_signup' %}">Rejoindre le réseau</a></p>
     {% endif %}
   </section>
@@ -41,6 +40,21 @@
           <li>{{ membre.prenom }} {{ membre.nom }} ({{ membre.get_categorie_display }})</li>
         {% endfor %}
       </ul>
+    </section>
+  {% endif %}
+
+  {% if nb_mentors is not None %}
+    <section aria-labelledby="titre-mentorat">
+      <h2 id="titre-mentorat">Mentorat</h2>
+      {% if nb_mentors %}
+        <p>
+          <a href="{% url 'mentorat:liste' %}">{{ nb_mentors }} mentor{{ nb_mentors|pluralize }}</a>
+          prêt{{ nb_mentors|pluralize }} à vous accompagner.
+        </p>
+      {% else %}
+        <p>Aucun mentor pour l'instant : soyez le premier !</p>
+      {% endif %}
+      <p><a href="{% url 'mentorat:mes_preferences' %}">Devenir mentor ou être accompagné</a></p>
     </section>
   {% endif %}
 {% endblock %}

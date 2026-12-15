@@ -11,7 +11,7 @@ from texte_riche.champs import ChampTexteRiche
 
 class Article(models.Model):
     titre = models.CharField("titre", max_length=200)
-    slug = models.SlugField("adresse", unique=True)
+    slug = models.SlugField("adresse", max_length=200, unique=True)
     resume = models.CharField("résumé", max_length=200, blank=True)
     contenu = ChampTexteRiche("contenu")
     auteur = models.ForeignKey(
