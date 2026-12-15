@@ -6,9 +6,7 @@
       {# À COMPLÉTER : la photo du profil, quand le domaine « comptes » l'aura (#9). #}
       <span class="initiales" aria-hidden="true">{{ initiales }}</span>
       <span>{{ user.get_short_name|default:user.get_username }}</span>
-      {% if nb_non_lues %}
-        <span class="pastille">{{ nb_non_lues }}<span class="visuellement-cache"> conversation{{ nb_non_lues|pluralize }} non lue{{ nb_non_lues|pluralize }}</span></span>
-      {% endif %}
+      {% include "messagerie/_pastille.html" %}
     </summary>
     <ul>
       <li><a href="{% url 'membres:profil' %}">Profil</a></li>

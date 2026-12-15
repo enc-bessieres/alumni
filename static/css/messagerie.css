@@ -198,3 +198,8 @@
     padding: 1.25rem 1.5rem;
   }
 }
+
+/* La ligne invisible qui demande les nouveaux messages toutes les 5 secondes (#210). */
+.fil-suite {
+  display: none;
+}

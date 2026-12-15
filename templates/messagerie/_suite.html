@@ -1,0 +1,6 @@
+{# Toutes les 5 secondes, HTMX demande les messages arrivés après le dernier affiché et remplace cette ligne invisible par eux, suivis d'une nouvelle ligne (#210). Sans JavaScript, rien ne se passe. #}
+{% with dernier=bulles|last %}
+  <li id="suite" class="fil-suite" aria-hidden="true"
+      hx-get="{% url 'messagerie:nouveaux' conversation.pk %}{% if dernier %}?apres={{ dernier.message.pk }}{% endif %}"
+      hx-trigger="every 5s" hx-swap="outerHTML"></li>
+{% endwith %}

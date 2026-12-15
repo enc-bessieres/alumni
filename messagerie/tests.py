@@ -277,3 +277,90 @@ class FilDeDiscussionTests(TestCase):
 
         self.assertContains(reponse, 'class="composer"')
         self.assertContains(reponse, "Votre premier message ouvrira la conversation.")
+
+
+class MessagesEnDirectTests(TestCase):
+    """Les messages arrivent en direct dans la conversation ouverte (#210)."""
+
+    def setUp(self):
+        self.ines = creer_membre("Ines")
+        self.bruno = creer_membre("Bruno")
+        self.conversation = conversation_entre(self.bruno, self.ines, textes=["Salut Ines"])
+        self.premier = self.conversation.messages.get()
+        self.client.force_login(self.ines)
+
+    def nouveaux(self, apres=None, conversation=None):
+        adresse = reverse("messagerie:nouveaux", args=[(conversation or self.conversation).pk])
+        return self.client.get(adresse, {} if apres is None else {"apres": apres})
+
+    def test_la_conversation_demande_les_messages_suivants_toutes_les_5_secondes(self):
+        reponse = self.client.get(self.conversation.get_absolute_url())
+
+        adresse = reverse("messagerie:nouveaux", args=[self.conversation.pk])
+        self.assertContains(reponse, f'hx-get="{adresse}?apres={self.premier.pk}"')
+        self.assertContains(reponse, 'hx-trigger="every 5s"')
+
+    def test_seuls_les_messages_posterieurs_arrivent(self):
+        Message.objects.create(
+            conversation=self.conversation, auteur=self.bruno, texte="Tu es là ?"
+        )
+
+        reponse = self.nouveaux(apres=self.premier.pk)
+
+        self.assertContains(reponse, "Tu es là ?")
+        self.assertNotContains(reponse, "Salut Ines")
+        self.assertNotContains(reponse, "fil-jour")  # même jour que le message précédent
+        dernier = self.conversation.messages.last()
+        self.assertContains(reponse, f"?apres={dernier.pk}")
+
+    def test_sans_nouveau_message_la_reponse_est_vide(self):
+        reponse = self.nouveaux(apres=self.premier.pk)
+
+        self.assertEqual(reponse.status_code, 204)
+        self.assertEqual(reponse.content, b"")
+
+    def test_sans_apres_valide_tout_le_fil_revient(self):
+        for apres in (None, "abc"):
+            with self.subTest(apres=apres):
+                reponse = self.nouveaux(apres=apres)
+
+                self.assertContains(reponse, "Salut Ines")
+                self.assertContains(reponse, "Aujourd'hui")
+
+    def test_seuls_les_participants_recoivent_les_messages(self):
+        self.client.force_login(creer_membre("Chloe"))
+        self.assertEqual(self.nouveaux(apres=0).status_code, 404)
+
+        self.client.logout()
+        reponse = self.nouveaux(apres=0)
+        self.assertEqual(reponse.status_code, 302)
+        self.assertTrue(reponse.url.startswith(resolve_url(settings.LOGIN_URL)))
+
+    def test_recevoir_un_message_c_est_le_lire(self):
+        Lecture.objects.create(
+            conversation=self.conversation,
+            membre=self.ines,
+            lue_le=timezone.now() - timedelta(minutes=5),
+        )
+        Message.objects.create(conversation=self.conversation, auteur=self.bruno, texte="Nouveau")
+
+        self.nouveaux(apres=self.premier.pk)
+        reponse = self.client.get(reverse("messagerie:pastille"))
+
+        self.assertNotContains(reponse, 'class="pastille"')
+
+    def test_ses_propres_messages_ne_reviennent_pas_en_double(self):
+        envoi = self.client.post(self.conversation.get_absolute_url(), {"texte": "Me voilà"})
+        page = self.client.get(envoi.url)
+        dernier = self.conversation.messages.last()
+
+        self.assertContains(page, f"?apres={dernier.pk}")
+        self.assertEqual(self.nouveaux(apres=dernier.pk).status_code, 204)
+
+    def test_la_pastille_de_l_en_tete_se_met_a_jour_toutes_les_30_secondes(self):
+        accueil = self.client.get(reverse("accueil:index"))
+        pastille_seule = self.client.get(reverse("messagerie:pastille"))
+
+        self.assertContains(accueil, 'hx-trigger="every 30s"')
+        self.assertContains(pastille_seule, pastille(1), html=False)
+        self.assertContains(pastille_seule, 'id="pastille-non-lues"')
