@@ -6,24 +6,31 @@
 {% if mentors %}
   <ul class="annuaire">
     {% for profil in mentors %}
-      <li class="fiche">
+      <li class="fiche fiche--mentor">
+        <span class="avatar" aria-hidden="true">{{ profil.membre.prenom|first|upper }}{{ profil.membre.nom|first|upper }}</span>
         <p class="fiche-nom">
           <a href="{% url 'membres:fiche' profil.membre.pk %}">{{ profil.membre.prenom }} {{ profil.membre.nom }}</a>
         </p>
         <p class="fiche-categorie">{{ profil.membre.get_categorie_display }}</p>
         {% if profil.sujets.all %}
-          <p>Sujets : {{ profil.sujets.all|join:", " }}</p>
+          <ul class="sujets" aria-label="Sujets">
+            {% for sujet in profil.sujets.all %}<li>{{ sujet }}</li>{% endfor %}
+          </ul>
         {% endif %}
-        <p>Peut accompagner {{ profil.nb_max_mentores }} membre{{ profil.nb_max_mentores|pluralize }}.</p>
+        <p class="fiche-places">Peut accompagner {{ profil.nb_max_mentores }} membre{{ profil.nb_max_mentores|pluralize }}.</p>
         {% if profil.membre != user %}
-          <p>
-            <a class="bouton" href="{% url 'mentorat:solliciter' profil.membre.pk %}">Solliciter</a>
-            <a href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a>
+          <p class="fiche-actions">
+            {% if profil.nb_accompagnes >= profil.nb_max_mentores %}
+              <span><strong>Complet</strong> : ne prend plus de nouveau mentoré pour le moment.</span>
+            {% else %}
+              <a class="bouton" href="{% url 'mentorat:solliciter' profil.membre.pk %}">Solliciter</a>
+            {% endif %}
+            <a class="bouton bouton--secondaire" href="{% url 'messagerie:ecrire' profil.membre.pk %}">Écrire</a>
           </p>
         {% endif %}
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p>Aucun mentor ne correspond pour le moment.</p>
+  <p class="liste-vide">Aucun mentor ne correspond pour le moment.</p>
 {% endif %}
