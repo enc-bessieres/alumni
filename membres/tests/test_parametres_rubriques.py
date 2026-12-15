@@ -25,9 +25,11 @@ class RubriquesDesParametresTests(TestCase):
 
         self.assertContains(reponse, "lea.martin@exemple.test")
         self.assertContains(reponse, "Inscription validée")
-        for adresse in ("account_change_password", "account_email", "mentorat:mes_preferences"):
+        for adresse in ("account_change_password", "mentorat:mes_preferences"):
             with self.subTest(adresse=adresse):
                 self.assertContains(reponse, reverse(adresse))
+        # L'adresse de connexion s'affiche, sans lien pour la changer (#208).
+        self.assertNotContains(reponse, reverse("account_email"))
 
     def test_en_attente_la_page_ne_mene_ni_a_la_fiche_ni_au_mentorat(self):
         # Paramètres est ouvert aux membres en attente (décision 0005), pas leur fiche ni le

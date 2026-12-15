@@ -77,8 +77,8 @@
             <a class="bouton bouton--secondaire" href="{% url 'account_change_password' %}">Modifier</a>
           </li>
           <li>
+            {# Pas de bouton : un membre ne change pas seul son adresse de connexion (#153, #208). #}
             <div><p class="reglage-titre">Adresse e-mail de connexion</p><p class="reglage-aide">{{ user.email }}</p></div>
-            <a class="bouton bouton--secondaire" href="{% url 'account_email' %}">Gérer</a>
           </li>
         </ul>
       </section>
