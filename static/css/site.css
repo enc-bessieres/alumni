@@ -1170,6 +1170,203 @@ summary::-webkit-details-marker {
 }
 
 /* Tablette : plus d'air, les deux sites côte à côte dans le pied de page. */
+/* Fiche d'un membre (domaine d'Alex) : une carte, un bandeau bordeaux, le nom en grand. */
+
+/* Une carte avec un bandeau bordeaux en haut, le nom en grand dessous. */
+.fiche-membre {
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+  padding: 0 1.5rem 1.5rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.fiche-membre::before {
+  content: "";
+  display: block;
+  height: 5rem;
+  margin: 0 -1.5rem 1.25rem;
+  background: linear-gradient(120deg, var(--bordeaux), var(--bordeaux-fonce));
+}
+
+.fiche-membre h1 {
+  margin: 0;
+}
+
+.fiche-membre h2 {
+  margin: 1.75rem 0 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--bordure);
+  font-size: 1.0625rem;
+}
+
+.fiche-membre ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche-membre .fiche-categorie {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+  font-size: var(--taille-petite);
+  font-weight: 700;
+}
+
+/* Accueil (domaine de Marie-Dominique), mis en forme d'après son gabarit, sans le modifier. */
+
+/* Le bandeau : le titre et la phrase d'accueil sur un aplat bordeaux, puis l'appel à
+   rejoindre le réseau en orange, la couleur de l'école. */
+.contenu.contenu--accueil > h1:first-child {
+  margin: 0;
+  padding: 2.5rem 1.5rem 0.75rem;
+  border-radius: var(--rayon-grand) var(--rayon-grand) 0 0;
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  letter-spacing: -0.03em;
+}
+
+.contenu--accueil > h1:first-child + section {
+  margin: 0 0 2.5rem;
+  padding: 0 1.5rem 2.5rem;
+  border-radius: 0 0 var(--rayon-grand) var(--rayon-grand);
+  background: linear-gradient(180deg, var(--bordeaux), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+}
+
+.contenu--accueil > h1:first-child + section p {
+  max-width: 38rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.contenu--accueil > h1:first-child + section p + p {
+  margin-top: 1.75rem;
+}
+
+.contenu--accueil > h1:first-child + section a {
+  display: inline-block;
+  padding: 0.875rem 1.5rem;
+  border-radius: var(--rayon);
+  background: var(--orange-enc);
+  color: var(--texte);
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform var(--duree) var(--courbe);
+}
+
+.contenu--accueil > h1:first-child + section a:hover {
+  transform: translateY(-1px);
+}
+
+/* Les sections suivantes : un titre, puis leur contenu en cartes. */
+.contenu--accueil > section {
+  margin-bottom: 2.5rem;
+}
+
+.contenu--accueil > section > h2 {
+  margin: 0 0 1rem;
+  font-size: 1.375rem;
+}
+
+/* Les chiffres : trois tuiles, de grands nombres. */
+.contenu--accueil section[aria-labelledby="titre-chiffres"] ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.contenu--accueil section[aria-labelledby="titre-chiffres"] li {
+  padding: 1.25rem 0.75rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+.contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
+  display: block;
+  color: var(--bordeaux);
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  line-height: 1.1;
+}
+
+/* Derniers inscrits : des étiquettes côte à côte. */
+.contenu--accueil section[aria-labelledby="titre-inscrits"] ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.contenu--accueil section[aria-labelledby="titre-inscrits"] li {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--bordure);
+  border-radius: 2rem;
+  background: var(--fond);
+  font-size: var(--taille-petite);
+}
+
+/* À la une : les articles en cartes. */
+.contenu--accueil section[aria-labelledby="titre-une"] article {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+
+.contenu--accueil section[aria-labelledby="titre-une"] article > * {
+  margin: 0.25rem 0 0;
+}
+
+.contenu--accueil section[aria-labelledby="titre-une"] h3 a {
+  color: var(--texte);
+  text-decoration: none;
+}
+
+/* Mentorat : un encart bordeaux clair. */
+.contenu--accueil section[aria-labelledby="titre-mentorat"] {
+  padding: 1.5rem;
+  border-radius: var(--rayon);
+  background: var(--bordeaux-clair);
+}
+
+.contenu--accueil section[aria-labelledby="titre-mentorat"] h2 {
+  color: var(--bordeaux);
+}
+
+@media (min-width: 48rem) {
+  .contenu.contenu--accueil > h1:first-child {
+    padding: 4rem 3rem 1rem;
+  }
+
+  .contenu--accueil > h1:first-child + section {
+    padding: 0 3rem 3.5rem;
+  }
+
+  .fiche-membre {
+    padding: 0 2rem 2rem;
+  }
+
+  .fiche-membre::before {
+    margin: 0 -2rem 1.5rem;
+  }
+}
+
 @media (min-width: 48rem) {
   .entete-haut {
     padding: 1rem 1.5rem;

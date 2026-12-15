@@ -309,6 +309,18 @@ class ApplicationInstallableTests(TestCase):
         self.assertContains(reponse, 'rel="apple-touch-icon"')
 
 
+class AccueilEtFicheTests(SimpleTestCase):
+    """L'accueil et la fiche d'un membre sont mis en forme par site.css, sans changer leurs
+    gabarits (domaines de Marie-Dominique et d'Alex)."""
+
+    def test_site_css_met_en_forme_le_bandeau_de_l_accueil_et_la_fiche(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+
+        self.assertIn(".contenu--accueil > h1:first-child + section {", css)
+        self.assertIn('section[aria-labelledby="titre-chiffres"] ul {', css)
+        self.assertIn(".fiche-membre::before {", css)
+
+
 class MessagesTests(SimpleTestCase):
     def afficher_la_page(self, *textes, niveau=messages.SUCCESS):
         requete = RequestFactory().get("/")
