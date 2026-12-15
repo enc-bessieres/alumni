@@ -55,6 +55,7 @@ L'intégration continue (GitHub Actions) lance le style, les migrations et les t
 - [Procédure de bascule : données, comptes et annonce](docs/bascule.md)
 - [Référentiels et fausses données de développement](docs/donnees-de-developpement.md)
 - [Comptes, profils et annuaire](docs/comptes-profils-annuaire.md)
+- [Contenus et vie du réseau](docs/contenus-et-vie-du-reseau.md)
 - [Exports réels de Datalumni : format et volumes](docs/migration/export-reel.md)
 - [Export factice au format Datalumni](docs/migration/export-factice.md)
 - [Recette de la migration et de l'administration](docs/recette/migration.md)

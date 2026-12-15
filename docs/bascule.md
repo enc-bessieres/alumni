@@ -37,6 +37,7 @@ Les commandes supposent que le site tourne avec Docker Compose sur le serveur, c
 
 1. Datalumni passe en **lecture seule** : plus personne ne peut s'inscrire ni modifier son profil.
 2. Récupérer le **dernier `directory.csv`** et le déposer **directement sur le serveur**, dans `exports/`. Jamais sur un poste personnel, jamais dans le dépôt, une issue, Slack ou une IA (décision 0006).
+3. Déposer de même le dossier `anciens-articles/` d'`alumni-donnees` (le fichier `articles.json` et ses images) dans `exports/` : **ce dossier seulement**, pas tout le dépôt.
 
 ### 2.2 Créer les tables
 
@@ -61,10 +62,10 @@ Une erreur au milieu annule tout : la base n'est jamais à moitié importée. On
 Puis les anciens articles, repris de Datalumni avec leur adresse et leur date d'origine (#175) :
 
 ```bash
-docker compose exec web python manage.py importer_anciens_articles sources/anciens-articles/articles.json
+docker compose exec web python manage.py importer_anciens_articles exports/anciens-articles/articles.json
 ```
 
-→ « 15 articles créés, 0 mis à jour. » Quelques secondes. Si un article a une erreur, la commande dit lequel et n'écrit **aucun** article : corriger le fichier et relancer.
+→ « 15 articles créés, 0 mis à jour. » Quelques secondes. Si un article a une erreur, la commande dit lequel et n'écrit **aucun** article : corriger le fichier et relancer.  **À ne plus relancer une fois le site ouvert** (voir [contenus-et-vie-du-reseau.md](contenus-et-vie-du-reseau.md)).
 
 ### 2.4 Lire le bilan
 

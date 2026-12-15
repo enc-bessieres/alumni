@@ -45,7 +45,7 @@ Si le réseau grandit beaucoup, ou si les abus deviennent fréquents, cette déc
 
 - Un contenu inapproprié peut rester visible jusqu'à ce qu'un membre le signale et que l'équipe le retire.
 - La liste noire se contourne en changeant l'orthographe d'un mot : elle filtre l'évident, pas tout.
-- Pour la bascule, les commentaires ne peuvent pas encore être signalés : la liste noire et le retrait dans le back-office suffisent (décision de M. Robert sur #148).
+- Pour la bascule, les posts et les commentaires ne peuvent pas encore être signalés : la liste noire et le retrait dans le back-office suffisent (décision de M. Robert sur #148).
 
 ## Ce qui reste à décider
 

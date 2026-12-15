@@ -29,24 +29,24 @@ Domaine de Marie-Dominique : pages libres, accueil, blog, fil d'actualité, comm
 **Reprendre les anciens articles** :
 
 ```bash
-docker compose exec web python manage.py importer_anciens_articles anciens-articles/articles.json
+docker compose exec web python manage.py importer_anciens_articles sources/anciens-articles/articles.json
 ```
 
 - Le fichier est une liste d'articles. Champs obligatoires : `adresse`, `titre`, `contenu` (HTML), `publie_le` (AAAA-MM-JJ). Champs facultatifs : `resume`, `image` (chemin depuis le dossier du fichier JSON, par exemple `images/nom-de-l-article.jpg`) et `texte_alternatif`, obligatoire dès qu'il y a une image.
 - **Tout est vérifié avant d'écrire** : un champ manquant, une date mal écrite, une image introuvable ou de plus de 5 Mo, une image sans texte alternatif, un texte trop long, une adresse avec espace ou accent, ou une adresse en double arrêtent la commande. Aucun article n'est alors créé.
-- **Rejouable** : un article est retrouvé par son adresse. Relancer la commande met les articles à jour, sans doublon.
+- **Rejouable** : un article est retrouvé par son adresse. Relancer la commande met les articles à jour, sans doublon. **À ne plus relancer une fois le site ouvert** : une relance remet chaque article comme dans le fichier (un article retiré par l'équipe serait republié, une correction faite dans le back-office serait écrasée).
 - **Ajouter un article publié depuis** :
-    1. Enregistrer son image (en JPG, nommée comme l'adresse de l'article) dans `anciens-articles/images/`.
-    2. Dans le navigateur, sur l'article : F12, clic droit sur le bloc qui contient tout le texte, Copy › Copy outerHTML, et coller tel quel dans `anciens-articles/contenu.html`.
+    1. Enregistrer son image (en JPG, nommée comme l'adresse de l'article) dans `sources/anciens-articles/images/`.
+    2. Dans le navigateur, sur l'article : F12, clic droit sur le bloc qui contient tout le texte, Copy › Copy outerHTML, et coller tel quel dans `sources/anciens-articles/contenu.html`.
     3. Ajouter l'article à la fin de `articles.json` (adresse, titre, date, image, texte alternatif), avec un contenu vide.
     4. Mettre le contenu en place : les `<br>` deviennent des paragraphes, et le module `json` protège les guillemets.
 
        ```bash
-       docker compose exec -T web python -c "import json, re; f = 'anciens-articles/articles.json'; a = json.load(open(f, encoding='utf-8')); t = open('anciens-articles/contenu.html', encoding='utf-8').read(); t = re.sub(r'<br\s*/?>', '</p><p>', t); a[-1]['contenu'] = ' '.join(t.split()); open(f, 'w', encoding='utf-8').write(json.dumps(a, ensure_ascii=False, indent=2) + '\n')"
+       docker compose exec -T web python -c "import json, re; f = 'sources/anciens-articles/articles.json'; a = json.load(open(f, encoding='utf-8')); t = open('sources/anciens-articles/contenu.html', encoding='utf-8').read(); t = re.sub(r'<br\s*/?>', '</p><p>', t); a[-1]['contenu'] = ' '.join(t.split()); open(f, 'w', encoding='utf-8').write(json.dumps(a, ensure_ascii=False, indent=2) + '\n')"
        ```
 
     5. Relancer la commande, puis ouvrir l'article : pas de titre en double, pas de `\` dans le texte, et aucun lien vers un profil ou une page de l'ancien site (à retirer en gardant le texte).
-- **Les vrais fichiers ne vont jamais dans ce dépôt** : ils contiennent de vraies personnes (noms, photos). Le dossier `anciens-articles/` est dans le `.gitignore`, et les fichiers sont rangés dans le dépôt privé `alumni-donnees` (décision de M. Robert, fiche 0006).
+- **Les vrais fichiers ne vont jamais dans ce dépôt** : ils contiennent de vraies personnes (noms, photos). Le dossier `sources/anciens-articles/` est dans le `.gitignore`, et les fichiers sont rangés dans le dépôt privé `alumni-donnees` (décision de M. Robert, fiche 0006).
 
 ## Vérifier en 5 minutes
 
@@ -78,7 +78,7 @@ docker compose exec web python manage.py charger_donnees_dev
 
 ## Ce qui reste
 
-- **Pagination du blog** (#166) : prête sur sa branche, la PR suit la fusion de #182.
+- **Pagination du blog** (#166) : prête sur sa branche, avec ses tests. #182 est fusionnée, la PR peut donc partir si M. Robert est d'accord.
 - **Texte des CGU et de la politique de confidentialité** : texte de M. Chenut corrigé avec l'équipe, en attente des dernières réponses avant la PR (migration 0004 des pages libres).
 - **Textes d'À propos, des mentions légales et de la charte du mentorat** (#190) : à fournir par l'ENC. Les mentions légales sont obligatoires avant la mise en ligne.
 - **Image dans le formulaire « Écrire un article »** (#191) : pour l'instant, seul le back-office permet d'ajouter une image à un article.
