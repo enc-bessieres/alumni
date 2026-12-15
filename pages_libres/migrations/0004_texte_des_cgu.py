@@ -12,6 +12,7 @@ Une page déjà remplie dans le back-office n'est pas écrasée : on ne remplace
 from pathlib import Path
 
 from django.db import migrations
+from django.utils import timezone
 
 from django_prose_editor.fields import create_sanitizer
 
@@ -37,7 +38,10 @@ def remplir_les_pages(apps, schema_editor):
     Page = apps.get_model("pages_libres", "Page")
     for slug, fichier in PAGES.items():
         texte = nettoyer((TEXTES / fichier).read_text(encoding="utf-8"))
-        Page.objects.filter(slug=slug, contenu__contains="À COMPLÉTER").update(contenu=texte)
+        # update() ne touche pas à modifiee_le (auto_now) : on la met à jour nous-mêmes.
+        Page.objects.filter(slug=slug, contenu__contains="À COMPLÉTER").update(
+            contenu=texte, modifiee_le=timezone.now()
+        )
 
 
 class Migration(migrations.Migration):

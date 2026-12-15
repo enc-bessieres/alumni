@@ -1,8 +1,10 @@
+from datetime import timedelta
 from importlib import import_module
 
 from django.apps import apps
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Page
 
@@ -39,3 +41,14 @@ class TexteDesCguTests(TestCase):
         self.assertEqual(
             Page.objects.get(slug="cgu").contenu, "<p>Texte saisi dans le back-office</p>"
         )
+
+    def test_la_migration_met_a_jour_la_date_de_modification(self):
+        ancienne = timezone.now() - timedelta(days=30)
+        Page.objects.filter(slug="cgu").update(
+            contenu="<p>À COMPLÉTER : CGU</p>", modifiee_le=ancienne
+        )
+
+        migration.remplir_les_pages(apps, None)
+
+        page = Page.objects.get(slug="cgu")
+        self.assertEqual(timezone.localdate(page.modifiee_le), timezone.localdate())
