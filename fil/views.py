@@ -7,13 +7,14 @@ from django.views.decorators.http import require_POST
 from blog.models import Article
 from evenements.models import Evenement
 from membres.droits import reserve_aux_membres_valides
+from offres.views import offres_publiees
 
 from .forms import CommentaireForm, PostForm
 from .models import Commentaire, Post
 
 
 def elements_du_fil():
-    """Posts, articles et événements publiés, mélangés du plus récent au plus ancien."""
+    """Posts, articles, événements et offres publiés, mélangés du plus récent au plus ancien."""
     posts = (
         Post.objects.filter(retire=False)
         .select_related("auteur")
@@ -21,6 +22,7 @@ def elements_du_fil():
     )
     articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
     evenements = Evenement.objects.filter(publie=True)
+    offres = offres_publiees()
     elements = (
         [{"type": "post", "date": post.cree_le, "objet": post} for post in posts]
         + [
@@ -31,6 +33,7 @@ def elements_du_fil():
             {"type": "evenement", "date": evenement.cree_le, "objet": evenement}
             for evenement in evenements
         ]
+        + [{"type": "offre", "date": offre.creee_le, "objet": offre} for offre in offres]
     )
     return sorted(elements, key=lambda element: element["date"], reverse=True)
 
