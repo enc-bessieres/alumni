@@ -25,6 +25,8 @@ Les commandes supposent que le site tourne avec Docker Compose sur le serveur, c
 - [ ] les CGU et la politique de confidentialité de l'ENC sont publiées ;
 - [ ] la date et l'heure de la lecture seule sont convenues avec Datalumni.
 
+**Les anciens articles** (#175) : le fichier `articles.json` et ses images sont dans le dépôt privé `alumni-donnees`, dossier `anciens-articles/` (décision 0006). La veille, regarder le blog de Datalumni : un article publié depuis le dernier ajout (15 articles au 15 décembre 2026) est à ajouter au fichier, avec la méthode de [contenus-et-vie-du-reseau.md](contenus-et-vie-du-reseau.md).
+
 **Une migration à blanc sur le serveur**, avec un export récent, dans une base à part : mêmes étapes que le jour J (§ 2), pour mesurer la durée sur le vrai serveur et lire un premier bilan. Puis supprimer cette base et ce fichier. La marche à suivre en local est dans [recette/migration.md](recette/migration.md).
 
 **L'annonce, envoyée avant la bascule** aux comptes activés (§ 4.1, décision du 30 novembre, #86) : elle donne la date d'ouverture et l'adresse de la page de connexion.
@@ -55,6 +57,14 @@ docker compose exec web python manage.py importer_datalumni exports/directory.cs
 → « N membres créés, 0 mis à jour, 0 ignorés, en … s. », le nombre de formations, puis le bilan (2.4), les titres des cas à vérifier, et « Rapport complet : exports/rapport-bascule.txt ». Environ 10 s.
 
 Une erreur au milieu annule tout : la base n'est jamais à moitié importée. On peut corriger et relancer.
+
+Puis les anciens articles, repris de Datalumni avec leur adresse et leur date d'origine (#175) :
+
+```bash
+docker compose exec web python manage.py importer_anciens_articles sources/anciens-articles/articles.json
+```
+
+→ « 15 articles créés, 0 mis à jour. » Quelques secondes. Si un article a une erreur, la commande dit lequel et n'écrit **aucun** article : corriger le fichier et relancer.
 
 ### 2.4 Lire le bilan
 
@@ -89,6 +99,7 @@ Le rapport contient des identifiants de personnes réelles : il reste sur le ser
 Avec l'adresse provisoire du serveur (À COMPLÉTER), connecté avec le compte d'administration :
 - l'annuaire affiche **A membres** (plus le compte d'administration s'il y est) ;
 - un ancien lien `/profile/<identifiant>` d'un membre activé mène à sa fiche ; `/directory` mène à l'annuaire ;
+- le blog affiche les 15 anciens articles avec leur image, et un ancien lien `/blog/<adresse>` mène au bon article ;
 - `/connexion/` avec l'adresse d'un membre de l'équipe : la page « Modifiez votre mot de passe » ou « Bienvenue ! », et l'e-mail part bien (vérifier qu'il arrive et n'est pas classé en spam).
 - le réglage du proxy (§ 1) : `docker compose exec web python manage.py shell -c "from django.conf import settings; print(settings.ALLAUTH_TRUSTED_PROXY_COUNT)"` affiche le nombre donné par l'hébergeur, et la connexion par mot de passe du compte d'administration (`/compte/login/`) a fonctionné : une valeur trop grande y provoque une erreur 500.
 
