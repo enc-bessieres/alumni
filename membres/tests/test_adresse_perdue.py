@@ -9,15 +9,26 @@ from allauth.account.models import EmailAddress
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
+from django.urls import reverse
 
 from membres.models import DemandeAdresse, Membre
 
 from .test_droits import creer
 from .test_premiere_connexion import NOUVEAU
 
-FORMULAIRE = "/adresse-perdue/"
-TRANSMISE = "/adresse-perdue/transmise/"
-LISTE = "/admin/membres/demandeadresse/"
+FORMULAIRE = reverse("membres:adresse_perdue")
+TRANSMISE = reverse("membres:demande_transmise")
+LISTE = reverse("admin:membres_demandeadresse_changelist")
+AJOUT = reverse("admin:membres_demandeadresse_add")
+CONNEXION = reverse("membres:connexion")
+
+
+def fiche_demande(demande):
+    return reverse("admin:membres_demandeadresse_change", args=[demande.pk])
+
+
+def changer_l_adresse(demande):
+    return reverse("admin:membres_demandeadresse_changer_adresse", args=[demande.pk])
 
 
 def demande(**champs):
@@ -38,7 +49,7 @@ class FormulaireTests(TestCase):
         cache.clear()  # la limite d'allauth compte dans le cache
 
     def test_la_page_de_connexion_y_mene(self):
-        self.assertContains(self.client.get("/connexion/"), f'href="{FORMULAIRE}"')
+        self.assertContains(self.client.get(CONNEXION), f'href="{FORMULAIRE}"')
 
     def test_le_formulaire_s_ouvre_sans_connexion(self):
         reponse = self.client.get(FORMULAIRE)
@@ -126,13 +137,13 @@ class BackOfficeTests(TestCase):
 
     def test_on_ne_cree_pas_de_demande_depuis_le_back_office(self):
         self.client.force_login(creer("admin@exemple.test", groupe="Administrateur"))
-        self.assertEqual(self.client.get(LISTE + "add/").status_code, 403)
+        self.assertEqual(self.client.get(AJOUT).status_code, 403)
 
     def test_l_administrateur_change_le_statut_mais_pas_les_adresses(self):
         self.client.force_login(creer("admin@exemple.test", groupe="Administrateur"))
         demande_ = DemandeAdresse.objects.get()
         reponse = self.client.post(
-            f"{LISTE}{demande_.pk}/change/",
+            fiche_demande(demande_),
             {"statut": "traitee", "nouvelle_adresse": "pirate@exemple.test"},
         )
         self.assertEqual(reponse.status_code, 302)
@@ -178,18 +189,18 @@ class ChangerAdresseTests(TestCase):
         return lea
 
     def changer(self, demande):
-        return self.client.post(f"{LISTE}{demande.pk}/changer-adresse/", follow=True)
+        return self.client.post(changer_l_adresse(demande), follow=True)
 
     def test_le_bouton_s_affiche_pour_une_demande_reliee_a_un_compte(self):
         demande = self.demande_pour(self.lea_importee())
-        page = self.client.get(f"{LISTE}{demande.pk}/change/")
+        page = self.client.get(fiche_demande(demande))
         self.assertContains(page, "Changer l'adresse et envoyer le lien")
 
     def test_pas_de_bouton_sans_compte_ni_pour_une_demande_traitee(self):
         sans_compte = self.demande_pour(None)
         traitee = self.demande_pour(self.lea_importee(), statut=DemandeAdresse.Statut.TRAITEE)
         for demande in (sans_compte, traitee):
-            page = self.client.get(f"{LISTE}{demande.pk}/change/")
+            page = self.client.get(fiche_demande(demande))
             self.assertNotContains(page, "Changer l'adresse et envoyer le lien")
 
     def test_l_adresse_change_et_le_lien_part_a_la_nouvelle(self):
@@ -208,7 +219,7 @@ class ChangerAdresseTests(TestCase):
 
         lien, avertissement = mail.outbox
         self.assertEqual(lien.to, ["lea.nouvelle@exemple.test"])
-        self.assertIn("/connexion/", lien.body)
+        self.assertIn(CONNEXION, lien.body)
         self.assertEqual(avertissement.to, ["lea.martin@enc-exemple.test"])
         self.assertIn("lea.martin@enc-exemple.test", avertissement.body)
 
@@ -217,8 +228,9 @@ class ChangerAdresseTests(TestCase):
         self.changer(self.demande_pour(lea))
         self.client.logout()
 
-        lien = re.search(r"http://testserver(/connexion/\S+/)", mail.outbox[0].body).group(1)
-        self.client.post(lien, {"new_password1": NOUVEAU, "new_password2": NOUVEAU})
+        lien = re.search(rf"http://testserver({CONNEXION}\S+/)", mail.outbox[0].body).group(1)
+        # Le compte importé accepte les CGU sur la page du lien (#189).
+        self.client.post(lien, {"new_password1": NOUVEAU, "new_password2": NOUVEAU, "cgu": "on"})
 
         lea.refresh_from_db()
         self.assertTrue(lea.check_password(NOUVEAU))
@@ -231,7 +243,7 @@ class ChangerAdresseTests(TestCase):
         prevenue, avertissement = mail.outbox
         self.assertEqual(prevenue.to, ["ines@exemple.test"])
         self.assertIn("votre mot de passe habituel", prevenue.body)
-        self.assertNotIn("/connexion/", prevenue.body)
+        self.assertNotIn(CONNEXION, prevenue.body)
         self.assertEqual(avertissement.to, ["ines@enc-exemple.test"])
 
     def test_une_adresse_deja_prise_ne_change_rien(self):
@@ -257,13 +269,13 @@ class ChangerAdresseTests(TestCase):
 
     def test_seulement_en_post(self):
         demande = self.demande_pour(self.lea_importee())
-        reponse = self.client.get(f"{LISTE}{demande.pk}/changer-adresse/")
+        reponse = self.client.get(changer_l_adresse(demande))
         self.assertEqual(reponse.status_code, 405)
 
     def test_un_validateur_ne_peut_pas_changer_l_adresse(self):
         demande = self.demande_pour(self.lea_importee())
         self.client.force_login(creer("valid@exemple.test", groupe="Validateur"))
-        reponse = self.client.post(f"{LISTE}{demande.pk}/changer-adresse/")
+        reponse = self.client.post(changer_l_adresse(demande))
         self.assertEqual(reponse.status_code, 403)
         demande.refresh_from_db()
         self.assertEqual(demande.membre.email, "lea.martin@enc-exemple.test")
@@ -271,7 +283,7 @@ class ChangerAdresseTests(TestCase):
     def test_un_administrateur_ne_change_pas_l_adresse_d_un_superutilisateur(self):
         chef = creer("chef@enc-exemple.test", is_superuser=True, is_staff=True)
         demande = self.demande_pour(chef)
-        reponse = self.client.post(f"{LISTE}{demande.pk}/changer-adresse/")
+        reponse = self.client.post(changer_l_adresse(demande))
         self.assertEqual(reponse.status_code, 403)
         chef.refresh_from_db()
         self.assertEqual(chef.email, "chef@enc-exemple.test")
@@ -279,5 +291,5 @@ class ChangerAdresseTests(TestCase):
     def test_la_page_lien_envoye_mene_au_formulaire(self):
         self.client.logout()
         self.lea_importee()
-        reponse = self.client.post("/connexion/", {"email": "lea.martin@enc-exemple.test"})
+        reponse = self.client.post(CONNEXION, {"email": "lea.martin@enc-exemple.test"})
         self.assertContains(reponse, f'href="{FORMULAIRE}"')
