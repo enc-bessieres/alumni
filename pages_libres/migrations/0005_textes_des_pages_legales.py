@@ -17,6 +17,7 @@ TEXTES = Path(__file__).parent / "textes"
 PAGES = {
     "a-propos": "0005_a-propos.html",
     "charte-du-mentorat": "0005_charte-du-mentorat.html",
+    "mentions-legales": "0005_mentions-legales.html",
 }
 
 # Même liste que les migrations 0003 et 0004, figée pour la même raison.

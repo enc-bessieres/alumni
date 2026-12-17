@@ -18,3 +18,12 @@ class AProposTests(TestCase):
         self.assertContains(reponse, "<h2>Ce que vous y trouvez</h2>", html=True)
         self.assertContains(reponse, 'href="mailto:bessieres.alumni@enc-bessieres.org"')
         self.assertNotContains(reponse, "À COMPLÉTER : présentation")
+
+
+class MentionsLegalesTests(TestCase):
+    def test_les_mentions_legales_sont_remplies(self):
+        reponse = self.client.get(reverse("pages_libres:detail", args=["mentions-legales"]))
+
+        self.assertContains(reponse, "<h2>Éditeur du site</h2>", html=True)
+        self.assertContains(reponse, 'href="/page/confidentialite/"')
+        self.assertNotContains(reponse, "À COMPLÉTER : texte des mentions légales")

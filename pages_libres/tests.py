@@ -8,7 +8,7 @@ from .models import Page
 PAGES_DE_DEPART = ["a-propos", "mentions-legales", "cgu", "confidentialite", "charte-du-mentorat"]
 
 # Remplies avec le texte de l'ENC par la migration 0004 (#81).
-PAGES_REMPLIES = {"a-propos", "cgu", "confidentialite", "charte-du-mentorat"}
+PAGES_REMPLIES = {"a-propos", "cgu", "confidentialite", "charte-du-mentorat", "mentions-legales"}
 
 class PagesLibresTests(TestCase):
     def test_l_adresse_d_une_page(self):
