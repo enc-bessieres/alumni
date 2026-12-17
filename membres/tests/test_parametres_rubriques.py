@@ -42,3 +42,15 @@ class RubriquesDesParametresTests(TestCase):
         self.assertContains(reponse, "attend la validation")
         self.assertNotContains(reponse, reverse("membres:fiche", args=[self.membre.pk]))
         self.assertNotContains(reponse, reverse("mentorat:mes_preferences"))
+
+    def test_mes_donnees_donne_l_adresse_de_contact_de_l_enc(self):
+        reponse = self.client.get(PARAMETRES)
+        # Des guillemets droits : avec des guillemets typographiques (“ ”), le navigateur
+        # prend le lien pour une adresse du site et ouvre une page d'erreur.
+        self.assertContains(
+            reponse,
+            '<a href="mailto:bessieres.alumni@enc-bessieres.org">'
+            "bessieres.alumni@enc-bessieres.org</a>",
+            html=True,
+        )
+        self.assertNotContains(reponse, "adresse de contact de l'ENC pour ces demandes")
