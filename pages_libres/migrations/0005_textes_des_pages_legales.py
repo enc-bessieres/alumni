@@ -14,7 +14,10 @@ from django.utils import timezone
 from django_prose_editor.fields import create_sanitizer
 
 TEXTES = Path(__file__).parent / "textes"
-PAGES = {"charte-du-mentorat": "0005_charte-du-mentorat.html"}
+PAGES = {
+    "a-propos": "0005_a-propos.html",
+    "charte-du-mentorat": "0005_charte-du-mentorat.html",
+}
 
 # Même liste que les migrations 0003 et 0004, figée pour la même raison.
 EXTENSIONS = {
