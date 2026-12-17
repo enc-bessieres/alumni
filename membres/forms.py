@@ -72,12 +72,30 @@ class ParametresForm(forms.ModelForm):
         }
 
 
+class ExperienceForm(forms.ModelForm):
+    """
+    Une ligne du parcours. L'année de début est obligatoire, sauf pour une ligne déjà enregistrée
+    sans année : le poste actuel repris de Datalumni (#214). Sans ça, le membre importé devrait
+    inventer une année pour enregistrer son profil.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk and self.instance.debut is None:
+            self.fields[
+                "debut"
+            ].help_text = "Reprise de Datalumni sans année : ajoutez-la si vous voulez."
+        else:
+            self.fields["debut"].required = True
+
+
 # Le parcours (#59) : toutes les expériences du membre dans un seul formulaire, plus une ligne vide
 # pour en ajouter une. Le jeu de formulaires est lié au membre connecté : il ne peut ni voir ni
 # modifier les expériences d'un autre, même en trafiquant les identifiants envoyés.
 ParcoursFormSet = forms.inlineformset_factory(
     Membre,
     Experience,
+    form=ExperienceForm,
     fields=["intitule", "organisation", "secteur", "lieu", "debut", "fin"],
     extra=1,
     can_delete=True,

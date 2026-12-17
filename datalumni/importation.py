@@ -10,7 +10,8 @@ utilisable, et le membre définit le sien par un lien reçu par e-mail (#85).
 
 Les colonnes `degree`, `campus` et `promotion_year` deviennent les formations du membre
 (diplôme, site, promo), rattachées aux référentiels par leur nom. `mentoring_role` devient son
-profil de mentorat.
+profil de mentorat. `current_position` et `current_company` deviennent son poste actuel, sans
+année de début (l'export ne la donne pas).
 
 Le résumé liste les cas à traiter à la main, par identifiant Datalumni seulement (jamais de
 nom ni d'e-mail : ce sont des données réelles). Rien n'est fusionné automatiquement.
@@ -27,7 +28,7 @@ from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.db import transaction
 
 from datalumni.export_factice import COLONNES
-from membres.models import Membre
+from membres.models import Experience, Membre
 from membres.views import membres_de_l_annuaire
 from mentorat.models import ProfilMentorat
 from referentiels.models import Diplome, Formation, Secteur, Site
@@ -198,6 +199,23 @@ def formations_du_compte(ligne, diplomes, sites):
     return formations, a_regarder
 
 
+def poste_actuel(ligne):
+    """
+    Le poste actuel tiré d'une ligne : (intitulé, entreprise) ou None, et les cas à regarder.
+    Il faut les deux : le parcours n'accepte pas une ligne sans poste ou sans entreprise.
+    """
+    intitule, organisation = ligne["current_position"], ligne["current_company"]
+    if not (intitule or organisation):
+        return None, []
+    if not (intitule and organisation):
+        return None, ["poste actuel sans intitulé ou sans entreprise : non repris"]
+    longueur = Experience._meta.get_field("intitule").max_length  # 150, comme organisation
+    a_regarder = []
+    if len(intitule) > longueur or len(organisation) > longueur:
+        a_regarder.append(f"poste actuel coupé à {longueur} caractères")
+    return (intitule[:longueur], organisation[:longueur]), a_regarder
+
+
 def cle_du_nom(ligne):
     """Le prénom et le nom sans accents ni majuscules : « Inès MARTIN » → « ines martin »."""
     texte = unicodedata.normalize("NFKD", f"{ligne['first_name']} {ligne['last_name']}")
@@ -226,6 +244,11 @@ def importer(lignes):
     sites = {s.nom.casefold(): s for s in Site.objects.all()}
     secteurs = {s.nom.casefold(): s for s in Secteur.objects.all()}
     profils = {p.membre_id: p for p in ProfilMentorat.objects.all()}
+    # Le poste repris par un import précédent : en cours (pas de fin) et sans année de début.
+    postes = {
+        e.membre_id: e
+        for e in Experience.objects.filter(membre__legacy_id__isnull=False, debut=None, fin=None)
+    }
     # Les formations déjà en base des comptes importés : {(membre, diplôme) : formation}.
     existantes = {
         (f.membre_id, f.diplome_id): f
@@ -233,6 +256,7 @@ def importer(lignes):
     }
     # Écrites en une fois à la fin : quelques requêtes au lieu d'une ou deux par formation.
     a_creer, a_modifier, profils_a_creer = {}, [], []
+    postes_a_creer, postes_a_modifier = [], []
 
     for ligne in lignes:
         identifiant = ligne["user_id"]
@@ -311,9 +335,25 @@ def importer(lignes):
             profil.role = role
             profil.save()
 
+        # Une colonne vidée chez Datalumni ne retire pas le poste, comme pour le mentorat.
+        poste, a_regarder = poste_actuel(ligne)
+        for raison in a_regarder:
+            resume.a_verifier[raison].append(identifiant)
+        existant = postes.get(membre.pk)
+        if poste and existant is None:
+            intitule, organisation = poste
+            postes_a_creer.append(
+                Experience(membre=membre, intitule=intitule, organisation=organisation)
+            )
+        elif poste and (existant.intitule, existant.organisation) != poste:
+            existant.intitule, existant.organisation = poste
+            postes_a_modifier.append(existant)
+
     Formation.objects.bulk_create(a_creer.values(), batch_size=1000)
     Formation.objects.bulk_update(a_modifier, ["site", "promo"], batch_size=1000)
     ProfilMentorat.objects.bulk_create(profils_a_creer)
+    Experience.objects.bulk_create(postes_a_creer, batch_size=1000)
+    Experience.objects.bulk_update(postes_a_modifier, ["intitule", "organisation"], batch_size=1000)
     reperer_homonymes(lignes, resume)
     return resume
 

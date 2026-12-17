@@ -143,6 +143,65 @@ class ParcoursSurLaFicheTests(TestCase):
         # Le poste actuel avant les anciens.
         self.assertLess(contenu.index("Comptable"), contenu.index("Assistante"))
 
+    def test_une_experience_sans_annee_de_debut(self):
+        # Le poste actuel repris de Datalumni n'a pas d'année de début (#214).
+        lea = creer()
+        Experience.objects.create(membre=lea, intitule="Comptable", organisation="Exemple SA")
+        Experience.objects.create(
+            membre=lea, intitule="Assistante", organisation="Studio Factice", fin=2017
+        )
+        self.client.force_login(creer("Ines", "Lecteur"))
+
+        reponse = self.client.get(reverse("membres:fiche", args=[lea.pk]))
+
+        contenu = " ".join(reponse.content.decode().split())
+        self.assertIn("<strong>Comptable</strong>, Exemple SA (aujourd'hui)", contenu)
+        self.assertIn("<strong>Assistante</strong>, Studio Factice </li>", contenu)  # rien
+        self.assertNotIn("None", contenu)
+
+
+class ParcoursSansAnneeTests(TestCase):
+    """L'année de début, facultative en base pour le poste repris de Datalumni (#214)."""
+
+    def setUp(self):
+        self.membre = creer()
+        self.client.force_login(self.membre)
+        self.repris = Experience.objects.create(
+            membre=self.membre, intitule="Comptable", organisation="Exemple SA"
+        )
+
+    def test_le_membre_importe_enregistre_son_profil_sans_inventer_d_annee(self):
+        ligne_reprise = {
+            "id": str(self.repris.pk),
+            "intitule": "Comptable",
+            "organisation": "Exemple SA",
+        }
+
+        reponse = self.client.post(PROFIL, parcours(ligne_reprise, initiales=1), follow=True)
+
+        self.assertContains(reponse, "Votre profil est enregistré.")
+        self.assertContains(reponse, "Reprise de Datalumni sans année")
+        self.repris.refresh_from_db()
+        self.assertIsNone(self.repris.debut)
+
+    def test_l_annee_reste_obligatoire_pour_une_nouvelle_ligne(self):
+        nouvelle = {"intitule": "Assistante", "organisation": "Studio Factice"}
+
+        reponse = self.client.post(PROFIL, parcours(nouvelle))
+
+        self.assertFalse(reponse.context["parcours"].is_valid())
+        self.assertEqual(self.membre.experiences.count(), 1)
+
+    def test_on_ne_peut_pas_effacer_l_annee_d_une_ligne_qui_en_a_une(self):
+        experience = Experience.objects.create(membre=self.membre, **COMPTABLE)
+        effacee = {"id": str(experience.pk), **COMPTABLE, "debut": ""}
+
+        reponse = self.client.post(PROFIL, parcours(effacee, initiales=1))
+
+        self.assertFalse(reponse.context["parcours"].is_valid())
+        experience.refresh_from_db()
+        self.assertEqual(experience.debut, 2018)
+
 
 class SituationTests(TestCase):
     """Localisation, secteur et recherche d'opportunité : repris de Datalumni (#169)."""

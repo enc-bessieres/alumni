@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from datalumni.export_factice import COLONNES, ecrire_export_factice, generer_export_factice
 from datalumni.importation import Bilan, FormatInattendu, bilan, importer, lire_csv
-from membres.models import Membre
+from membres.models import Experience, Membre
 from membres.views import membres_de_l_annuaire
 from mentorat.models import ProfilMentorat
 from referentiels.models import Diplome, Formation, Secteur
@@ -217,6 +217,7 @@ class ImportTests(TestCase):
         self.assertEqual(Membre.objects.filter(visible_recruteurs=True).count(), 642)
         roles = [ProfilMentorat.objects.filter(role=r).count() for r in ProfilMentorat.Role]
         self.assertEqual(roles, [166, 103, 13])  # mentor, mentoré, les deux
+        self.assertEqual(Experience.objects.filter(debut=None, fin=None).count(), 357)
 
 
 class SituationEtMentoratTests(TestCase):
@@ -308,6 +309,81 @@ class SituationEtMentoratTests(TestCase):
         membre.refresh_from_db()
         self.assertEqual(membre.localisation, "Nantes")
         self.assertFalse(ProfilMentorat.objects.exists())
+
+
+class PosteActuelTests(TestCase):
+    """current_position et current_company : le poste actuel, sans année de début (#214)."""
+
+    def test_le_poste_actuel_est_repris_sans_annee(self):
+        resume = importer([ligne(current_position="Comptable", current_company="Exemple SA")])
+
+        poste = Experience.objects.get()
+        self.assertEqual(
+            (poste.membre, poste.intitule, poste.organisation),
+            (Membre.objects.get(), "Comptable", "Exemple SA"),
+        )
+        self.assertEqual((poste.debut, poste.fin), (None, None))
+        self.assertTrue(poste.poste_actuel)
+        self.assertEqual(dict(resume.a_verifier), {})
+
+    def test_sans_poste_ni_entreprise_rien_n_est_cree(self):
+        importer([ligne()])
+
+        self.assertFalse(Experience.objects.exists())
+
+    def test_un_poste_sans_entreprise_ou_l_inverse_est_signale_et_pas_cree(self):
+        sans_entreprise = ligne(current_position="Comptable", email="a@exemple.test")
+        sans_poste = ligne(current_company="Exemple SA", email="b@exemple.test")
+
+        resume = importer([sans_entreprise, sans_poste])
+
+        self.assertFalse(Experience.objects.exists())
+        self.assertEqual(
+            resume.a_verifier,
+            {
+                "poste actuel sans intitulé ou sans entreprise : non repris": [
+                    sans_entreprise["user_id"],
+                    sans_poste["user_id"],
+                ]
+            },
+        )
+
+    def test_un_poste_trop_long_est_coupe_et_signale(self):
+        donnees = ligne(current_position="x" * 151, current_company="Exemple SA")
+
+        resume = importer([donnees])
+
+        self.assertEqual(Experience.objects.get().intitule, "x" * 150)
+        self.assertEqual(
+            resume.a_verifier, {"poste actuel coupé à 150 caractères": [donnees["user_id"]]}
+        )
+
+    def test_relancer_met_le_poste_a_jour_sans_doublon(self):
+        donnees = ligne(current_position="Comptable", current_company="Exemple SA")
+        importer([donnees])
+
+        donnees |= {"current_position": "Directrice financière"}
+        importer([donnees])
+        importer([donnees | {"current_position": "", "current_company": ""}])
+
+        poste = Experience.objects.get()  # gardé quand les colonnes sont vidées
+        self.assertEqual(poste.intitule, "Directrice financière")
+
+    def test_une_relance_ne_touche_pas_le_parcours_d_un_membre_deja_venu(self):
+        donnees = ligne(current_position="Comptable", current_company="Exemple SA")
+        importer([donnees])
+        membre = Membre.objects.get()
+        membre.set_password("Un-mot-de-passe-2026")
+        membre.save()
+        poste = Experience.objects.get()
+        poste.debut = 2019  # il a complété son poste sur le nouveau site
+        poste.save()
+
+        importer([donnees | {"current_position": "Directrice financière"}])
+
+        poste.refresh_from_db()
+        self.assertEqual((poste.intitule, poste.debut), ("Comptable", 2019))
+        self.assertEqual(Experience.objects.count(), 1)
 
 
 class FormationsImporteesTests(TestCase):

@@ -8,7 +8,7 @@ Domaine de Luc (issues #10, #39, #84, #158, #159, #161, #162, #177). Cette page 
 
 | Élément | Où | Rôle |
 |---|---|---|
-| **Import de l'annuaire** | `datalumni/importation.py`, commande `importer_datalumni` | Lit le `directory.csv` de Datalumni et crée un compte par ligne, avec sa situation, son rôle de mentorat et ses formations (diplôme, site, promo). Rejouable sans doublon, tout ou rien |
+| **Import de l'annuaire** | `datalumni/importation.py`, commande `importer_datalumni` | Lit le `directory.csv` de Datalumni et crée un compte par ligne, avec sa situation, son rôle de mentorat, son poste actuel et ses formations (diplôme, site, promo). Rejouable sans doublon, tout ou rien |
 | **Bilan et rapport** | `datalumni/importation.py` (`bilan()`), option `--rapport` | À la fin de l'import : les contrôles en nombres, puis les cas à vérifier, regroupés par cause, avec l'identifiant Datalumni seulement (#158) |
 | **Export factice** | `datalumni/export_factice.py`, commande `generer_export_factice` | Un faux `directory.csv` au format réel : 6138 comptes inventés, avec les cas difficiles du vrai fichier. Même graine, même fichier |
 | **Compte activé** | champ `compte_active` du membre (Alex, #85), rempli par l'import | `account_status` de Datalumni : seuls les comptes activés là-bas entrent dans l'annuaire |
@@ -92,8 +92,7 @@ Après la bascule, « activés » compte aussi les membres activés par leur pre
 
 ## Ce qui reste
 
-- **Les colonnes que l'import ne reprend pas encore** ([ecarts-datalumni.md](migration/ecarts-datalumni.md), § 1) : le poste actuel (`current_position`, `current_company`), dont l'export ne donne pas l'année de début. `phone` est abandonnée (minimisation, RGPD) ; `notifications_event` et `notifications_registration` sont à décider avec Alex et Steeve.
+- **Les colonnes que l'import ne reprend pas encore** ([ecarts-datalumni.md](migration/ecarts-datalumni.md), § 1) : `phone` est abandonnée (minimisation, RGPD) ; `notifications_event` et `notifications_registration` sont à décider avec Alex et Steeve.
 - **Le consentement à la newsletter** (`notifications_newsletter`, 300 comptes) : à garder avant la bascule.
-- **Les CGU de l'ENC pour les comptes importés**, acceptées à la première connexion : issue #189 (Alex).
 - **La migration à blanc n° 3**, puis la même sur le serveur : leurs durées vont dans [bascule.md](bascule.md).
 - **Après la bascule** : l'import CSV des promos sortantes, le changement de catégorie en masse, l'export des membres ([ecarts-datalumni.md](migration/ecarts-datalumni.md), § 3).
