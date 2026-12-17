@@ -8,7 +8,7 @@ from .models import Page
 PAGES_DE_DEPART = ["a-propos", "mentions-legales", "cgu", "confidentialite", "charte-du-mentorat"]
 
 # Remplies avec le texte de l'ENC par la migration 0004 (#81).
-PAGES_REMPLIES = {"cgu", "confidentialite"}
+PAGES_REMPLIES = {"cgu", "confidentialite", "charte-du-mentorat"}
 
 
 class PagesLibresTests(TestCase):
