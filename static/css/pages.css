@@ -307,3 +307,106 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ---------- Formulaires : une vraie carte, des champs travaillés (toutes rubriques) ---------- */
+
+/* La carte du formulaire : un filet bordeaux et orange en haut, une ombre plus franche.
+   Placé dans pages.css, chargé après site.css : ces règles priment à spécificité égale. */
+.contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea) {
+  position: relative;
+  overflow: hidden;
+  max-width: 42rem;
+  padding: 2.25rem clamp(1.25rem, 4vw, 2.5rem) 2rem;
+  border: 0;
+  box-shadow: var(--ombre);
+}
+
+.contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.375rem;
+  background: linear-gradient(90deg, var(--bordeaux), var(--bordeaux-survol) 55%, var(--orange-enc));
+}
+
+/* Un long formulaire (offre, événement, profil) : deux colonnes sur ordinateur, et les zones
+   de texte, les cases à cocher et le bouton sur toute la largeur. */
+@media (min-width: 64rem) {
+  .contenu form:not(.filtres):has(> div:nth-of-type(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    max-width: none;
+  }
+
+  .contenu form:not(.filtres):has(> div:nth-of-type(4))
+    > :is(div:has(textarea, [contenteditable], input[type="checkbox"]), p, fieldset, ul) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Les libellés : plus marqués, en bordeaux foncé. */
+.contenu form:not(.filtres) label,
+.contenu form legend {
+  color: var(--bordeaux-fonce);
+  font-size: var(--taille-petite);
+  font-weight: 750;
+  letter-spacing: 0.005em;
+}
+
+/* Les champs : fond teinté au repos, blanc et halo bordeaux pendant la saisie. */
+.contenu form:not(.filtres)
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  padding: 0.875rem 1rem;
+  border: 1.5px solid transparent;
+  background: var(--fond-page);
+  transition:
+    background-color var(--duree),
+    border-color var(--duree),
+    box-shadow var(--duree);
+}
+
+.contenu form:not(.filtres)
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):hover {
+  border-color: var(--bordure-forte);
+}
+
+.contenu form:not(.filtres)
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):focus {
+  border-color: var(--bordeaux);
+  background: var(--fond);
+}
+
+/* Le bouton d'envoi : un dégradé bordeaux, plus grand, qui se soulève au survol. */
+.contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea)
+  button:not([type="button"]) {
+  padding: 0.875rem 2rem;
+  background: linear-gradient(135deg, var(--bordeaux-survol), var(--bordeaux-fonce));
+  font-size: var(--taille-texte);
+  box-shadow: var(--ombre);
+  transition:
+    transform var(--duree) var(--courbe),
+    box-shadow var(--duree);
+}
+
+.contenu form:not(.filtres):has(input:not([type="hidden"]), select, textarea)
+  button:not([type="button"]):hover {
+  transform: translateY(-2px);
+}
+
+/* Le texte d'aide sous un champ, discret. */
+.contenu form:not(.filtres) :is(.helptext, small) {
+  color: var(--texte-doux);
+}
+
+/* Paramètres : le formulaire est déjà dans la carte de sa rubrique, il n'en prend pas une
+   seconde (ni filet, ni ombre, ni marge intérieure). */
+.contenu form.parametres:has(input:not([type="hidden"]), select, textarea) {
+  overflow: visible;
+  padding: 0;
+  box-shadow: none;
+}
+
+.contenu form.parametres:has(input:not([type="hidden"]), select, textarea)::before {
+  display: none;
+}
