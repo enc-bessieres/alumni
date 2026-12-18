@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titre %}Notifications — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Notifications</h1>
+  {% if notifications %}
+    <form method="post" action="{% url 'notifications:tout_lire' %}">
+      {% csrf_token %}
+      <button type="submit">Tout marquer comme lu</button>
+    </form>
+    <ul class="notifications">
+      {% for notification in notifications %}
+        <li class="carte">
+          {% if notification.lue %}
+            <p>{{ notification.texte }}</p>
+          {% else %}
+            <p><strong><span class="visuellement-cache">Non lue : </span>{{ notification.texte }}</strong></p>
+          {% endif %}
+          <p><time datetime="{{ notification.creee_le|date:'c' }}">{{ notification.creee_le|date:"j F Y à H:i" }}</time></p>
+          {# Un formulaire : ouvrir la notification la marque comme lue, puis mène à la page. #}
+          <form method="post" action="{% url 'notifications:ouvrir' notification.pk %}">
+            {% csrf_token %}
+            <button type="submit">Voir</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Aucune notification pour l'instant. Vous serez prévenu ici des demandes de mentorat et de leurs réponses.</p>
+  {% endif %}
+{% endblock %}

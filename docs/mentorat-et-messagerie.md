@@ -72,7 +72,7 @@ Deux faux membres suffisent : `ines.dupont.1@exemple.test` et un autre membre va
 | Fonction | Où elle en est |
 |---|---|
 | Groupes et clubs (création validée, adhésion, posts du groupe) | Non commencé : la page affiche « Bientôt ». Datalumni n'avait qu'un club, en attente de validation (`docs/migration/ecarts-datalumni.md`) |
-| Notifications dans le site (cloche, liste, marquer comme lu) | Non commencé. Premier usage : prévenir un mentor d'une nouvelle demande |
+| Notifications dans le site | Livré : application `notifications` (liste, ouvrir, tout marquer comme lu, pastille dans le menu du compte) ; le mentorat prévient d'une demande, d'une réponse et d'une fin de relation. Reste : la pastille sur le résumé du compte (en-tête), et d'autres usages (nouveau message, inscription validée) en appelant `notifications.models.notifier()` |
 | Chat en direct (SSE) : salon public, présence des connectés, messagerie flottante | Non commencé (`docs/02-repartition.md`) |
 | E-mail pour un message reçu hors connexion | Non commencé |
 | Reprise de `mentoring_role` (282 comptes) à l'import | À décider avec Luc (`docs/migration/ecarts-datalumni.md`) : le champ existe (`ProfilMentorat.role`) |

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "mentorat",  # Steeve : mentorat
     "messagerie",  # Steeve : messagerie privée
     "moderation",
+    "notifications",  # Steeve : notifications dans le site
     "offres",
     "pages_libres",
     "referentiels",  # Luc : sites, niveaux, diplômes
