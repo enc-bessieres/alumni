@@ -35,6 +35,7 @@
   --ombre-carte: 0 1px 2px rgb(31 36 48 / 4%), 0 6px 20px -8px rgb(31 36 48 / 10%);
   --ombre-survol: 0 2px 4px rgb(31 36 48 / 4%), 0 16px 36px -12px rgb(55 0 40 / 22%);
   --ombre: 0 18px 40px -12px rgb(55 0 40 / 28%);
+  --ombre-initiales: 0 4px 12px -4px rgb(55 0 40 / 45%);
   /* Bouton orange (« Rejoindre le réseau ») : son survol et son texte foncé. */
   --orange-survol: #ffa31a;
   --sur-orange: #1f1a1c;
@@ -1593,4 +1594,90 @@ summary::-webkit-details-marker {
 .vignette {
   max-width: 12rem;
   height: auto;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Caractère : chaque rubrique s'ouvre sur un bandeau bordeaux à la lueur orange, comme
+   l'accueil. Les initiales prennent le dégradé de l'école, les chiffres aussi. Placé en fin
+   de fichier : ces règles priment sur l'allure de base, à spécificité égale.
+   --------------------------------------------------------------------------------------- */
+
+/* Un léger voile bordeaux en haut de chaque page, qui s'efface en descendant. */
+body {
+  background:
+    radial-gradient(60rem 28rem at 90% -8rem, var(--bordeaux-clair), transparent 70%),
+    var(--fond-page);
+}
+
+/* Le titre de la page devient un bandeau. L'accueil garde le sien, et les pages du compte
+   (connexion, inscription) leur titre centré au-dessus du formulaire.
+   first-of-type et pas first-child : le mentorat charge sa feuille de style avant son titre. */
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 2rem;
+  padding: clamp(1.75rem, 5vw, 3.25rem) clamp(1.25rem, 4vw, 2.75rem);
+  border-radius: var(--rayon-grand);
+  background:
+    radial-gradient(circle at 100% 0%, var(--orange-halo), transparent 45%),
+    linear-gradient(135deg, var(--bordeaux), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  box-shadow: var(--ombre);
+}
+
+/* Sous le titre, le trait orange de l'école. */
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-top: 1rem;
+  border-radius: var(--rayon-pilule);
+  background: var(--orange-enc);
+}
+
+/* Initiales des membres : le dégradé bordeaux, en blanc. */
+.avatar {
+  background: linear-gradient(135deg, var(--bordeaux-survol), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+  box-shadow: var(--ombre-initiales);
+}
+
+.initiales {
+  background: linear-gradient(135deg, var(--bordeaux-survol), var(--bordeaux-fonce));
+  box-shadow: 0 0 0 2px var(--orange-enc);
+}
+
+/* Les chiffres du réseau, du bordeaux à l'orange. */
+.contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
+  background: linear-gradient(120deg, var(--bordeaux), var(--orange-enc));
+  background-clip: text;
+  color: transparent;
+}
+
+/* Une seule entrée animée : le bandeau de la page glisse en place à l'ouverture. Rien pour
+   qui a demandé moins d'animations à son système. */
+@media (prefers-reduced-motion: no-preference) {
+  .contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type,
+  .contenu--accueil > h1:first-child,
+  .contenu--accueil > h1:first-child + section {
+    animation: bandeau-entree 700ms var(--courbe) both;
+  }
+}
+
+@keyframes bandeau-entree {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* Menu principal (ordinateur) : la rubrique ouverte en bordeaux plein. */
+@media (min-width: 64rem) {
+  .menu-principal [aria-current="page"],
+  .menu-principal [aria-current="page"]:hover {
+    background: var(--bordeaux);
+    color: var(--sur-bordeaux);
+  }
 }
