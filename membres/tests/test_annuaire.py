@@ -90,6 +90,13 @@ class AnnuaireTests(TestCase):
         reponse = self.client.get(ANNUAIRE, filtres)
         return {str(membre) for membre in reponse.context["page"].object_list}
 
+    def test_chaque_carte_montre_les_initiales_et_la_couleur_de_la_categorie(self):
+        reponse = self.client.get(ANNUAIRE)
+
+        self.assertContains(reponse, '<span class="avatar" aria-hidden="true">HL</span>', html=True)
+        self.assertContains(reponse, 'class="fiche-categorie categorie--etudiant"')
+        self.assertContains(reponse, 'class="fiche-categorie categorie--enseignant"')
+
     def test_affiche_seulement_les_membres_visibles_actifs_et_valides(self):
         creer("Masqué", "Choix", visible_dans_annuaire=False)
         creer("Ancien", "Inactif", is_active=False)

@@ -6,11 +6,13 @@
 {% if page.object_list %}
   <ul class="annuaire">
     {% for membre in page.object_list %}
-      <li class="fiche">
+      <li class="fiche fiche--annuaire">
+        <span class="avatar" aria-hidden="true">{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}</span>
         <p class="fiche-nom">
           <a href="{% url 'membres:fiche' membre.pk %}">{{ membre.prenom }} {{ membre.nom }}</a>
         </p>
-        <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+        {# La catégorie en étiquette de couleur : une teinte par catégorie (pages.css). #}
+        <p class="fiche-categorie categorie--{{ membre.categorie }}">{{ membre.get_categorie_display }}</p>
         {% if membre.formations.all %}
           <ul class="fiche-formations">
             {% for formation in membre.formations.all %}
