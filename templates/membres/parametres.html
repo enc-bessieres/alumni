@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titre %}Paramètres — Alumni ENC Bessières{% endblock %}
+{% block titre %}{{ titre_rubrique }} · Paramètres — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/parametres.css' %}">
@@ -9,17 +9,20 @@
   <p class="parametres-intro">Votre compte, ce que les autres membres voient de vous, et vos accès.</p>
 
   <div class="parametres-page">
+    {# Une page par rubrique : le menu mène à chacune et signale celle qui est ouverte. #}
     <nav class="parametres-menu" aria-label="Rubriques des paramètres">
       <ul>
-        <li><a href="#compte">Mon compte</a></li>
-        <li><a href="#visibilite">Visibilité</a></li>
-        <li><a href="#securite">Sécurité</a></li>
-        <li><a href="#mentorat">Mentorat</a></li>
-        <li><a href="#donnees">Mes données</a></li>
+        {% for cle, nom in rubriques.items %}
+          <li>
+            <a href="{% if cle == 'compte' %}{% url 'membres:parametres' %}{% else %}{% url 'membres:parametres_rubrique' cle %}{% endif %}"
+               {% if cle == rubrique %}aria-current="page"{% endif %}>{{ nom }}</a>
+          </li>
+        {% endfor %}
       </ul>
     </nav>
 
     <div class="parametres-rubriques">
+      {% if rubrique == "compte" %}
       <section id="compte" class="rubrique" aria-labelledby="titre-compte">
         <h2 id="titre-compte">Mon compte</h2>
         <div class="compte-identite">
@@ -50,11 +53,13 @@
           <p class="rubrique-aide">Votre inscription attend la validation de l'école : votre fiche, l'annuaire et le mentorat s'ouvriront ensuite.</p>
         {% endif %}
       </section>
+      {% endif %}
 
+      {% if rubrique == "visibilite" %}
       <section id="visibilite" class="rubrique" aria-labelledby="titre-visibilite">
         <h2 id="titre-visibilite">Visibilité</h2>
         <p class="rubrique-aide">Ce que les membres validés voient de vous dans l'annuaire et sur votre fiche.</p>
-        <form class="parametres" method="post" action="{% url 'membres:parametres' %}" novalidate>
+        <form class="parametres" method="post" action="{% url 'membres:parametres_rubrique' 'visibilite' %}" novalidate>
           {% csrf_token %}
           <fieldset>
             <legend>Annuaire</legend>
@@ -68,7 +73,9 @@
           <p><button type="submit">Enregistrer</button></p>
         </form>
       </section>
+      {% endif %}
 
+      {% if rubrique == "securite" %}
       <section id="securite" class="rubrique" aria-labelledby="titre-securite">
         <h2 id="titre-securite">Sécurité</h2>
         <ul class="reglages">
@@ -82,7 +89,9 @@
           </li>
         </ul>
       </section>
+      {% endif %}
 
+      {% if rubrique == "mentorat" %}
       <section id="mentorat" class="rubrique" aria-labelledby="titre-mentorat">
         <h2 id="titre-mentorat">Mentorat</h2>
         <ul class="reglages">
@@ -95,8 +104,9 @@
           </li>
         </ul>
       </section>
+      {% endif %}
 
-
+      {% if rubrique == "donnees" %}
       <section id="donnees" class="rubrique" aria-labelledby="titre-donnees">
         <h2 id="titre-donnees">Mes données</h2>
         <p class="rubrique-aide">
@@ -105,6 +115,7 @@
         </p>
         <p class="rubrique-actions"><a href="{% url 'pages_libres:detail' 'confidentialite' %}">Lire la politique de confidentialité</a></p>
       </section>
+      {% endif %}
     </div>
   </div>
 {% endblock %}

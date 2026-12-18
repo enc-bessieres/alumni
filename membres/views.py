@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_http_methods
@@ -104,13 +105,28 @@ def fiche(request, pk):
     return render(request, "membres/fiche.html", {"membre": membre})
 
 
+# Les rubriques de Paramètres, une page chacune, dans l'ordre du menu.
+RUBRIQUES_DES_PARAMETRES = {
+    "compte": "Mon compte",
+    "visibilite": "Visibilité",
+    "securite": "Sécurité",
+    "mentorat": "Mentorat",
+    "donnees": "Mes données",
+}
+
+
 @require_http_methods(["GET", "POST"])
 @reserve_aux_membres_connectes  # ouvert aussi en attente de validation (décision 0005)
-def parametres(request):
+def parametres(request, rubrique="compte"):
     """
-    Le membre règle ses propres paramètres. Pas d'identifiant dans l'adresse : on modifie
-    toujours le compte connecté (request.user), jamais celui d'un autre.
+    Le membre règle ses propres paramètres, une rubrique par page. Pas d'identifiant dans
+    l'adresse : on modifie toujours le compte connecté (request.user), jamais celui d'un autre.
     """
+    if rubrique not in RUBRIQUES_DES_PARAMETRES:
+        raise Http404("Rubrique inconnue.")
+    # Seule la rubrique « Visibilité » a un formulaire à envoyer.
+    if request.method == "POST" and rubrique != "visibilite":
+        return HttpResponseNotAllowed(["GET"])
     # Une case décochée n'est pas envoyée : le formulaire doit être lié dès qu'il y a un POST.
     donnees = request.POST if request.method == "POST" else None
     formulaire = ParametresForm(donnees, instance=request.user)
@@ -118,8 +134,14 @@ def parametres(request):
         formulaire.save()
         messages.success(request, "Vos paramètres sont enregistrés.")
         # Redirection après l'envoi : recharger la page ne renvoie pas le formulaire.
-        return redirect("membres:parametres")
-    return render(request, "membres/parametres.html", {"formulaire": formulaire})
+        return redirect("membres:parametres_rubrique", rubrique="visibilite")
+    contexte = {
+        "formulaire": formulaire,
+        "rubrique": rubrique,
+        "titre_rubrique": RUBRIQUES_DES_PARAMETRES[rubrique],
+        "rubriques": RUBRIQUES_DES_PARAMETRES,
+    }
+    return render(request, "membres/parametres.html", contexte)
 
 
 @require_http_methods(["GET", "POST"])

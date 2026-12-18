@@ -6,7 +6,10 @@ from django.urls import reverse
 
 from membres.models import Membre
 
-PARAMETRES = reverse("membres:parametres")
+# Le formulaire est sur la page « Visibilité » (une page par rubrique).
+PARAMETRES = reverse("membres:parametres_rubrique", args=["visibilite"])
+# La première page des paramètres, celle du menu du compte.
+ACCUEIL_PARAMETRES = reverse("membres:parametres")
 ANNUAIRE = reverse("membres:annuaire")
 
 
@@ -40,7 +43,7 @@ class AccesParametresTests(TestCase):
 
         reponse = self.client.get(ANNUAIRE)
 
-        self.assertContains(reponse, f'<a href="{PARAMETRES}">Paramètres</a>')
+        self.assertContains(reponse, f'<a href="{ACCUEIL_PARAMETRES}">Paramètres</a>')
 
 
 class ParametresTests(TestCase):
@@ -143,7 +146,7 @@ class MembreEnAttenteTests(TestCase):
 
     def test_la_page_d_attente_mene_aux_parametres(self):
         reponse = self.client.get(ANNUAIRE)
-        self.assertContains(reponse, f'href="{PARAMETRES}"', status_code=403)
+        self.assertContains(reponse, f'href="{ACCUEIL_PARAMETRES}"', status_code=403)
 
     def test_il_n_apparait_pas_dans_l_annuaire_pour_autant(self):
         self.client.post(PARAMETRES, {"visible_dans_annuaire": "on"})

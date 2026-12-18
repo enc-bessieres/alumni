@@ -32,6 +32,18 @@
   white-space: nowrap;
 }
 
+/* La rubrique ouverte : en bordeaux plein, avec un trait orange à gauche. */
+.parametres-menu a:hover {
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+}
+
+.parametres-menu a[aria-current="page"] {
+  background: linear-gradient(135deg, var(--bordeaux), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+  box-shadow: inset 0.25rem 0 0 var(--orange-enc), var(--ombre-carte);
+}
+
 .parametres-rubriques {
   display: grid;
   gap: 1.25rem;

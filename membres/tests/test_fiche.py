@@ -6,7 +6,8 @@ from django.urls import reverse
 from membres.models import Membre
 from referentiels.models import Diplome, Formation, Site
 
-PARAMETRES = reverse("membres:parametres")
+# Le formulaire des paramètres est sur la page « Visibilité » (une page par rubrique).
+PARAMETRES = reverse("membres:parametres_rubrique", args=["visibilite"])
 
 
 def creer(prenom, nom, **champs):

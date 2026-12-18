@@ -8,6 +8,10 @@ from membres.models import Membre
 PARAMETRES = reverse("membres:parametres")
 
 
+def rubrique(nom):
+    return reverse("membres:parametres_rubrique", args=[nom])
+
+
 class RubriquesDesParametresTests(TestCase):
     def setUp(self):
         self.membre = Membre.objects.create_user(
@@ -25,11 +29,38 @@ class RubriquesDesParametresTests(TestCase):
 
         self.assertContains(reponse, "lea.martin@exemple.test")
         self.assertContains(reponse, "Inscription validée")
-        for adresse in ("account_change_password", "mentorat:mes_preferences"):
-            with self.subTest(adresse=adresse):
-                self.assertContains(reponse, reverse(adresse))
+        self.assertContains(
+            self.client.get(rubrique("securite")), reverse("account_change_password")
+        )
+        self.assertContains(
+            self.client.get(rubrique("mentorat")), reverse("mentorat:mes_preferences")
+        )
         # L'adresse de connexion s'affiche, sans lien pour la changer (#208).
-        self.assertNotContains(reponse, reverse("account_email"))
+        self.assertNotContains(self.client.get(rubrique("securite")), reverse("account_email"))
+
+    def test_une_page_par_rubrique_et_le_menu_signale_la_rubrique_ouverte(self):
+        for nom, titre in [
+            ("compte", "Mon compte"),
+            ("visibilite", "Visibilité"),
+            ("securite", "Sécurité"),
+            ("mentorat", "Mentorat"),
+            ("donnees", "Mes données"),
+        ]:
+            with self.subTest(rubrique=nom):
+                reponse = self.client.get(rubrique(nom))
+
+                self.assertEqual(reponse.status_code, 200)
+                self.assertContains(reponse, f'id="titre-{nom}"')
+                self.assertContains(reponse, f"<title>{titre} · Paramètres")
+                self.assertContains(reponse, 'aria-current="page"', count=1)
+        # Chaque page ne montre que sa rubrique.
+        self.assertNotContains(self.client.get(PARAMETRES), 'id="titre-securite"')
+
+    def test_une_rubrique_inconnue_donne_404(self):
+        self.assertEqual(self.client.get(rubrique("inconnue")).status_code, 404)
+
+    def test_seule_la_visibilite_accepte_un_envoi(self):
+        self.assertEqual(self.client.post(rubrique("securite")).status_code, 405)
 
     def test_en_attente_la_page_ne_mene_ni_a_la_fiche_ni_au_mentorat(self):
         # Paramètres est ouvert aux membres en attente (décision 0005), pas leur fiche ni le
@@ -41,4 +72,6 @@ class RubriquesDesParametresTests(TestCase):
 
         self.assertContains(reponse, "attend la validation")
         self.assertNotContains(reponse, reverse("membres:fiche", args=[self.membre.pk]))
-        self.assertNotContains(reponse, reverse("mentorat:mes_preferences"))
+        self.assertNotContains(
+            self.client.get(rubrique("mentorat")), reverse("mentorat:mes_preferences")
+        )

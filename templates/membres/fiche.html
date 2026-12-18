@@ -9,7 +9,7 @@
     <ul class="messages">
       <li>
         Votre fiche n'apparaît pas dans l'annuaire : vous seul la voyez.
-        <a href="{% url 'membres:parametres' %}">Changer dans Paramètres</a>
+        <a href="{% url 'membres:parametres_rubrique' 'visibilite' %}">Changer dans Paramètres</a>
       </li>
     </ul>
   {% endif %}
@@ -67,7 +67,7 @@
   </article>
 
   {% if membre == user %}
-    <p><a href="{% url 'membres:parametres' %}">Modifier ce que je montre</a></p>
+    <p><a href="{% url 'membres:parametres_rubrique' 'visibilite' %}">Modifier ce que je montre</a></p>
   {% else %}
     <p><a class="bouton" href="{% url 'messagerie:ecrire' membre.pk %}">Écrire</a></p>
   {% endif %}
