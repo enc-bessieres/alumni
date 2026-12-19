@@ -1676,6 +1676,37 @@ img:is(.avatar, .initiales, .compte-avatar) {
     background: var(--bordeaux-clair);
     color: var(--bordeaux);
   }
+
+  /* Sous-menu : un panneau sous l'entrée, ouvert au survol ou quand le clavier y entre. */
+  .sous-menu {
+    position: relative;
+  }
+
+  .menu-principal .sous-menu ul {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 12rem;
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--fond);
+    box-shadow: var(--ombre-survol);
+  }
+
+  .menu-principal .sous-menu:hover ul,
+  .menu-principal .sous-menu:focus-within ul {
+    display: flex;
+  }
+
+  .menu-principal .sous-menu ul a {
+    border-radius: 0.5rem;
+  }
 }
 
 @media (min-width: 80rem) {

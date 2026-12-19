@@ -16,6 +16,9 @@ class Entree:
     nom_url: str
     # Libellé de la barre du bas sur mobile, quand le libellé complet n'y tient pas.
     libelle_court: str = ""
+    # Les pages regroupées sous cette entrée : un sous-menu au survol sur ordinateur, des lignes
+    # de « Plus » sur mobile. L'entrée elle-même mène à nom_url.
+    sous: tuple["Entree", ...] = ()
 
 
 MENU = [
@@ -24,8 +27,15 @@ MENU = [
     # deuxième entrée, visible dans la barre du bas sur mobile. « Actualités » reste le blog.
     Entree("Fil d'actualité", "fil:fil", libelle_court="Fil"),
     Entree("Annuaire", "membres:annuaire"),
-    Entree("Mentorat", "mentorat:liste"),
-    Entree("Coup de main", "entraide:liste"),
+    # Deux façons de s'entraider sous une seule entrée : dix entrées ne tiennent pas sur une ligne.
+    Entree(
+        "Mentorat",
+        "mentorat:liste",
+        sous=(
+            Entree("Mentorat", "mentorat:liste"),
+            Entree("Coup de main", "entraide:liste"),
+        ),
+    ),
     Entree("Groupes", "groupes:liste"),
     Entree("Actualités", "blog:liste"),
     Entree("Emplois & stages", "offres:liste"),
