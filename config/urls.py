@@ -36,6 +36,7 @@ urlpatterns = [
     path("messages/", include("messagerie.urls")),
     path("notifications/", include("notifications.urls")),
     path("page/", include("pages_libres.urls")),
+    path("recherche/", include("recherche.urls")),
     path("ressources/", include("ressources.urls")),
     # Les applications sans début d'adresse, à la fin et dans cet ordre : gabarit en dernier,
     # car ses pages provisoires « Bientôt disponible » ne doivent rien masquer.

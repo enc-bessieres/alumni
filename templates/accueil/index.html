@@ -27,6 +27,8 @@
     </section>
   {% endif %}
 
+  {# Les chiffres présentent le réseau à un visiteur ; un membre a « Pour vous » à la place. #}
+  {% if not pour_vous %}
   <section aria-labelledby="titre-chiffres">
     <h2 id="titre-chiffres">Le réseau en chiffres</h2>
     <ul>
@@ -35,6 +37,7 @@
       <li><strong>{{ chiffres.diplomes }}</strong> diplôme{{ chiffres.diplomes|pluralize }}</li>
     </ul>
   </section>
+  {% endif %}
 
   {% if derniers_inscrits %}
     <section aria-labelledby="titre-inscrits">
