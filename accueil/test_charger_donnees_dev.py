@@ -127,8 +127,13 @@ class ChargerDonneesDevTests(TestCase):
         for membre in Membre.objects.filter(categorie="alumni").prefetch_related("formations"):
             self.assertIn(membre.formations.count(), (1, 2))
 
-    @override_settings(DEBUG=False)
+    @override_settings(DEBUG=False, FAUSSES_DONNEES=False)
     def test_refuse_de_tourner_hors_developpement(self):
         with self.assertRaises(CommandError):
             charger("--nombre", "1")
         self.assertEqual(Membre.objects.count(), 0)
+
+    @override_settings(DEBUG=False, FAUSSES_DONNEES=True)
+    def test_la_recette_l_autorise_sans_le_mode_debogage(self):
+        charger("--nombre", "3")
+        self.assertEqual(Membre.objects.count(), 3)

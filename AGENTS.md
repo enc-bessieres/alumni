@@ -22,6 +22,7 @@ Remplacer la plateforme alumni louée par l'ENC Bessières à **Datalumni** (htt
 | `docs/05-choix-technique.md` | Comparatif des techniques |
 | `docs/06-points-durs.md` | Migration des comptes, Google/LinkedIn, e-mails, domaine, RGPD |
 | `docs/migration/export-reel.md` | Format réel des exports Datalumni : colonnes, volumes, cas à traiter |
+| `docs/deploiement.md` | Mettre le site sur un serveur : recette, puis production (fichiers dans `deploiement/`) |
 | `docs/decisions/` | Décisions prises, une par fichier |
 
 ## Technique

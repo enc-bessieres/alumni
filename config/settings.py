@@ -13,6 +13,16 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost").split(",")
 
+# Sur un serveur, le site est derrière un proxy qui porte le HTTPS (docs/deploiement.md).
+# DJANGO_HTTPS=1 : Django fait confiance à l'en-tête du proxy pour savoir que la page est en
+# HTTPS, n'envoie ses cookies que par HTTPS, et accepte les formulaires venus de ces adresses.
+HTTPS = os.environ.get("DJANGO_HTTPS") == "1"
+if HTTPS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = [f"https://{hote}" for hote in ALLOWED_HOSTS]
+
 INSTALLED_APPS = [
     "config.apps.AdminDuProjet",  # le back-office de Django (voir config/admin.py)
     "django.contrib.auth",
@@ -174,8 +184,16 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # E-mails : en développement, tout part dans Mailpit (http://localhost:8026).
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "mailpit")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "1025"))
+# Pour un vrai service d'envoi (production) : identifiant, mot de passe et chiffrement.
+# Vides en développement et en recette, où tout part dans Mailpit.
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "1"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "alumni@bessieres-alumni.org")
 
 # Mot de passe commun des faux membres créés par charger_donnees_dev (développement uniquement :
 # la commande refuse de tourner sans DJANGO_DEBUG=1).
 MOT_DE_PASSE_DONNEES_DEV = os.environ.get("MOT_DE_PASSE_DONNEES_DEV", "motdepasse-factice")
+# Sur un serveur de recette, DJANGO_DEBUG reste à 0 (pas de page d'erreur détaillée en ligne) :
+# FAUSSES_DONNEES=1 autorise quand même charger_donnees_dev. Jamais en production.
+FAUSSES_DONNEES = os.environ.get("FAUSSES_DONNEES") == "1"
