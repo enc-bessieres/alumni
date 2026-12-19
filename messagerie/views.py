@@ -50,17 +50,43 @@ def bulles(messages, jour_precedent=None):
     return resultat
 
 
+def lignes_de(membre):
+    """Les conversations du membre, la plus récente en premier, pour le volet de gauche."""
+    dernier = Message.objects.filter(conversation=OuterRef("pk")).order_by("-envoye_le", "-pk")
+    conversations = membre.conversations.annotate(
+        dernier_message=Subquery(dernier.values("texte")[:1]),
+        dernier_auteur=Subquery(dernier.values("auteur")[:1]),
+        non_lue=Exists(messages_non_lus(membre)),
+    ).prefetch_related("participants")
+    return [(c, interlocuteurs(c, membre)) for c in conversations]
+
+
+def est_vu(conversation, membre):
+    """Le dernier message est-il du membre, et lu par tous ses interlocuteurs ? (« Vu »)"""
+    dernier = conversation.messages.order_by("-envoye_le", "-pk").first()
+    if dernier is None or dernier.auteur_id != membre.pk:
+        return False
+    autres = conversation.participants.exclude(pk=membre.pk).count()
+    lecteurs = (
+        conversation.lectures.exclude(membre=membre).filter(lue_le__gte=dernier.envoye_le).count()
+    )
+    return autres > 0 and lecteurs == autres
+
+
 @require_GET
 @reserve_aux_membres_valides
 def liste(request):
-    """Les conversations du membre connecté, la plus récente en premier."""
-    dernier = Message.objects.filter(conversation=OuterRef("pk")).order_by("-envoye_le", "-pk")
-    conversations = request.user.conversations.annotate(
-        dernier_message=Subquery(dernier.values("texte")[:1]),
-        non_lue=Exists(messages_non_lus(request.user)),
-    ).prefetch_related("participants")
-    lignes = [(c, interlocuteurs(c, request.user)) for c in conversations]
-    return render(request, "messagerie/liste.html", {"lignes": lignes})
+    """
+    Les conversations du membre connecté. Avec ?volet=1, seulement la liste : le volet de
+    gauche la redemande toutes les 15 secondes (?ouverte= garde la conversation ouverte en
+    surbrillance).
+    """
+    contexte = {"lignes": lignes_de(request.user), **jours()}
+    if request.GET.get("volet"):
+        ouverte = request.GET.get("ouverte", "")
+        contexte["ouverte"] = int(ouverte) if ouverte.isdigit() else None
+        return render(request, "messagerie/_conversations.html", contexte)
+    return render(request, "messagerie/liste.html", contexte)
 
 
 @require_http_methods(["GET", "POST"])
@@ -70,13 +96,19 @@ def conversation(request, pk):
     # dire qu'elle existe.
     conversation = get_object_or_404(request.user.conversations, pk=pk)
     formulaire = NouveauMessage(request.POST if request.method == "POST" else None)
+    en_direct = request.method == "POST" and "HX-Request" in request.headers
     if formulaire.is_valid():
         Message.objects.create(
             conversation=conversation, auteur=request.user, texte=formulaire.cleaned_data["texte"]
         )
         conversation.save(update_fields=["modifiee_le"])
+        if en_direct:
+            # Envoi sans recharger la page : la réponse est la suite du fil, message compris.
+            return suite_du_fil(request, conversation, request.POST.get("apres", ""))
         # Après un envoi, on revient sur la page : un rechargement ne renvoie pas le message.
         return redirect(conversation)
+    if en_direct:
+        return HttpResponse(status=422)  # message vide ou trop long : rien ne change à l'écran
     # Ouvrir la conversation, c'est la lire : elle n'est plus « non lue ».
     Lecture.objects.update_or_create(
         conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
@@ -84,8 +116,12 @@ def conversation(request, pk):
     contexte = {
         "conversation": conversation,
         "interlocuteurs": interlocuteurs(conversation, request.user),
-        "bulles": bulles(conversation.messages.select_related("auteur")),
+        "bulles": (les_bulles := bulles(conversation.messages.select_related("auteur"))),
+        "dernier_pk": les_bulles[-1]["message"].pk if les_bulles else None,
+        "vu": est_vu(conversation, request.user),
         "formulaire": formulaire,
+        "lignes": lignes_de(request.user),
+        "ouverte": conversation.pk,
         **jours(),
     }
     return render(request, "messagerie/conversation.html", contexte)
@@ -97,26 +133,39 @@ def nouveaux(request, pk):
     """
     Les messages arrivés depuis le dernier affiché (?apres=<identifiant>), que HTMX ajoute à la
     fin du fil toutes les 5 secondes (#210). Rien de nouveau : 204, HTMX ne change rien.
-    Sans apres valide, tout le fil.
+    Sans apres valide, tout le fil. La même réponse sert à l'envoi d'un message en direct.
     """
     conversation = get_object_or_404(request.user.conversations, pk=pk)
+    return suite_du_fil(request, conversation, request.GET.get("apres", ""))
+
+
+def suite_du_fil(request, conversation, apres):
+    """
+    Ce qui a changé dans le fil depuis le message n° apres : les nouveaux messages, et
+    l'accusé « Vu ». La page dit ce qu'elle affiche déjà (?vu=1) : si rien n'a changé, 204.
+    """
     messages = conversation.messages.select_related("auteur")
     precedent = None
-    apres = request.GET.get("apres", "")
     if apres.isdigit():
         precedent = conversation.messages.filter(pk=int(apres)).first()
         messages = messages.filter(pk__gt=int(apres))
     messages = list(messages)
-    if not messages:
+    vu = est_vu(conversation, request.user)
+    vu_affiche = (request.GET.get("vu") or request.POST.get("vu")) == "1"
+    if not messages and vu == vu_affiche:
         return HttpResponse(status=204)
-    # Recevoir un message dans la conversation ouverte, c'est le lire.
-    Lecture.objects.update_or_create(
-        conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
-    )
+    if messages:
+        # Recevoir un message dans la conversation ouverte, c'est le lire.
+        Lecture.objects.update_or_create(
+            conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
+        )
     jour_precedent = timezone.localdate(precedent.envoye_le) if precedent else None
+    dernier_pk = messages[-1].pk if messages else (int(apres) if apres.isdigit() else None)
     contexte = {
         "conversation": conversation,
         "bulles": bulles(messages, jour_precedent),
+        "dernier_pk": dernier_pk,
+        "vu": vu,
         **jours(),
     }
     return render(request, "messagerie/_nouveaux.html", contexte)

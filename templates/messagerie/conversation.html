@@ -6,13 +6,17 @@
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
   <script src="{% static 'js/messagerie.js' %}" defer></script>
-  <div class="messagerie">
+  <div class="messagerie messagerie--conversation">
+    <aside class="messagerie-liste" aria-label="Mes conversations">
+      <p class="liste-entete">Messages <a class="bouton bouton--secondaire" href="{% url 'membres:annuaire' %}">Nouveau</a></p>
+      {% include "messagerie/_conversations.html" %}
+    </aside>
     <section class="messagerie-panneau" aria-labelledby="titre-conversation">
       <header class="panneau-entete">
         <a class="panneau-retour" href="{% url 'messagerie:liste' %}" aria-label="Toutes les conversations">←</a>
-        <span class="avatar" aria-hidden="true">{% for membre in interlocuteurs|slice:":1" %}{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}{% empty %}?{% endfor %}</span>
+        {% if interlocuteurs %}{% include "gabarit/_avatar.html" with membre=interlocuteurs.0 %}{% else %}<span class="avatar" aria-hidden="true">?</span>{% endif %}
         <h2 id="titre-conversation">
-          {% for membre in interlocuteurs %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
+          {% for membre in interlocuteurs %}<a href="{% url 'membres:fiche' membre.pk %}">{{ membre.prenom }} {{ membre.nom }}</a>{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
         </h2>
       </header>
       {% include "messagerie/_fil.html" %}

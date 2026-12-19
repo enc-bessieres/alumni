@@ -1,5 +1,7 @@
 {# La zone de saisie, en bas de la conversation. Entrée envoie, Maj + Entrée va à la ligne. #}
-<form class="composer" method="post">
+{# Dans une conversation ouverte, HTMX envoie le message sans recharger la page : la réponse #}
+{# (la suite du fil) remplace la ligne #suite. Sans JavaScript, l'envoi classique fonctionne. #}
+<form class="composer" method="post"{% if conversation %} hx-post="{{ conversation.get_absolute_url }}" hx-target="#suite" hx-swap="outerHTML"{% endif %}>
   {% csrf_token %}
   {{ formulaire.non_field_errors }}
   <label class="visuellement-cache" for="{{ formulaire.texte.id_for_label }}">Votre message</label>
