@@ -61,6 +61,15 @@ GROUPES = {
         "entraide.add_sorte",
         "entraide.change_sorte",
         "entraide.delete_sorte",
+        # Fiches entreprises : site, présentation, contacts par service.
+        "entreprises.view_fiche",
+        "entreprises.add_fiche",
+        "entreprises.change_fiche",
+        "entreprises.delete_fiche",
+        "entreprises.view_contact",
+        "entreprises.add_contact",
+        "entreprises.change_contact",
+        "entreprises.delete_contact",
         # Événements (#60).
         "evenements.view_evenement",
         "evenements.add_evenement",

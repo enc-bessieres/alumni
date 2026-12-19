@@ -8,6 +8,8 @@ from django.urls import reverse
 
 from membres.models import Experience
 
+from .models import Contact, Fiche
+
 LISTE = reverse("entreprises:liste")
 EXEMPLE = reverse("entreprises:detail", args=["exemple-sa"])
 
@@ -79,3 +81,55 @@ class EntreprisesTests(TestCase):
         self.assertContains(fiche, f'<a href="{EXEMPLE}">Exemple SA</a>')
         offres = self.client.get(reverse("offres:liste"))
         self.assertContains(offres, f'href="{LISTE}"')
+
+
+class FicheEntrepriseTests(TestCase):
+    """Ce que l'école ajoute dans le back-office : site, présentation, SIREN, contacts."""
+
+    def setUp(self):
+        self.alice, self.bruno = membre("Alice"), membre("Bruno")
+        Experience.objects.create(
+            membre=self.alice,
+            intitule="Comptable",
+            organisation="Exemple SA",
+            service="Comptabilité",
+            debut=2022,
+        )
+        Experience.objects.create(
+            membre=self.bruno, intitule="Vendeur", organisation="Exemple SA", debut=2023
+        )
+        self.client.force_login(self.bruno)
+
+    def test_sans_fiche_la_page_cherche_l_entreprise_sur_pappers_et_societe_com(self):
+        reponse = self.client.get(EXEMPLE)
+        self.assertContains(reponse, "https://www.pappers.fr/recherche?q=Exemple+SA")
+        self.assertContains(reponse, "https://www.societe.com/cgi-bin/search?champs=Exemple+SA")
+        self.assertNotContains(reponse, ">Site web<")
+
+    def test_les_membres_en_poste_sont_ranges_par_service(self):
+        services = self.client.get(EXEMPLE).context["services"]
+        self.assertEqual([s["nom"] for s in services], ["Comptabilité", "Autres services"])
+        self.assertEqual([e.membre for e in services[0]["experiences"]], [self.alice])
+        self.assertEqual([e.membre for e in services[1]["experiences"]], [self.bruno])
+
+    def test_la_fiche_ajoute_le_site_le_siren_et_les_contacts(self):
+        fiche = Fiche.objects.create(
+            nom="exemple sa", site_web="https://exemple.test", siren="123456789"
+        )
+        Contact.objects.create(
+            fiche=fiche, service="comptabilité", nom="Mme Factice", email="rh@exemple.test"
+        )
+        Contact.objects.create(fiche=fiche, service="Ressources humaines", nom="M. Inventé")
+        reponse = self.client.get(EXEMPLE)
+        self.assertContains(reponse, 'href="https://exemple.test"')
+        self.assertContains(reponse, "https://www.pappers.fr/entreprise/123456789")
+        services = {s["nom"]: s for s in reponse.context["services"]}
+        # Le contact rejoint le service des membres, quelle que soit l'écriture.
+        self.assertEqual(len(services["comptabilité"]["contacts"]), 1)
+        self.assertEqual(len(services["comptabilité"]["experiences"]), 1)
+        self.assertContains(reponse, "mailto:rh@exemple.test")
+        self.assertContains(reponse, "M. Inventé")
+        # Une fiche suffit à donner une page, même sans membre ni offre.
+        Fiche.objects.create(nom="Nouvelle SARL")
+        nouvelle = self.client.get(reverse("entreprises:detail", args=["nouvelle-sarl"]))
+        self.assertEqual(nouvelle.status_code, 200)
