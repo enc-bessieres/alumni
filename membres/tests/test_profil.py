@@ -136,7 +136,11 @@ class ParcoursSurLaFicheTests(TestCase):
         contenu = " ".join(
             reponse.content.decode().split()
         )  # espaces et retours à la ligne réduits
-        self.assertIn("<strong>Comptable</strong>, Cabinet Exemple Audit", contenu)
+        self.assertIn(
+            '<strong>Comptable</strong>, <a href="/entreprises/cabinet-exemple-audit/">'
+            "Cabinet Exemple Audit</a>",
+            contenu,
+        )
         self.assertIn("(2018 – aujourd'hui)", contenu)
         self.assertIn("(2014 – 2017)", contenu)
         self.assertContains(reponse, "<small>Comptabilité · Lyon</small>", html=True)
@@ -157,8 +161,16 @@ class ParcoursSurLaFicheTests(TestCase):
         reponse = self.client.get(reverse("membres:fiche", args=[lea.pk]))
 
         contenu = " ".join(reponse.content.decode().split())
-        self.assertIn("<strong>Comptable</strong>, Exemple SA (aujourd'hui)", contenu)
-        self.assertIn("<strong>Assistante</strong>, Studio Factice </li>", contenu)  # rien
+        self.assertIn(
+            '<strong>Comptable</strong>, <a href="/entreprises/exemple-sa/">Exemple SA</a> '
+            "(aujourd'hui)",
+            contenu,
+        )
+        self.assertIn(  # rien après le nom : ni années, ni « aujourd'hui »
+            '<strong>Assistante</strong>, <a href="/entreprises/studio-factice/">'
+            "Studio Factice</a> </li>",
+            contenu,
+        )
         self.assertNotIn("None", contenu)
 
 

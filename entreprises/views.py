@@ -1,0 +1,109 @@
+"""
+Les pages entreprises : pour chaque entreprise, les membres qui y travaillent ou y sont passés
+et ses offres en cours. Aucune table : tout est déduit du parcours des membres
+(membres.Experience) et des offres publiées, regroupés par le nom de l'entreprise.
+"""
+
+from collections import Counter
+
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import render
+from django.utils.text import slugify
+from django.views.decorators.http import require_GET
+
+from membres.droits import reserve_aux_membres_valides
+from membres.models import Experience
+from membres.views import membres_de_l_annuaire
+from offres.views import offres_publiees
+
+ENTREPRISES_PAR_PAGE = 30
+
+
+def cle(nom):
+    """« Société Générale » et « societe generale » sont la même entreprise, et la même adresse."""
+    return slugify(nom)
+
+
+def experiences_visibles():
+    """Le parcours des seuls membres de l'annuaire (règle 5), poste actuel d'abord."""
+    return (
+        Experience.objects.filter(membre__in=membres_de_l_annuaire())
+        .select_related("membre")
+        .order_by("fin", "-debut", "pk")
+    )
+
+
+def entreprises():
+    """Toutes les entreprises du réseau, par leur clé : nom, membres, membres en poste, offres."""
+    trouvees = {}
+
+    def fiche(nom):
+        return trouvees.setdefault(
+            cle(nom), {"noms": Counter(), "membres": set(), "en_poste": set(), "offres": 0}
+        )
+
+    lignes = experiences_visibles().values_list("organisation", "membre_id", "fin")
+    for nom, membre, fin in lignes:
+        if not cle(nom):
+            continue
+        entreprise = fiche(nom)
+        entreprise["noms"][nom.strip()] += 1
+        entreprise["membres"].add(membre)
+        if fin is None:
+            entreprise["en_poste"].add(membre)
+    for nom in offres_publiees().values_list("organisation", flat=True):
+        if cle(nom):
+            entreprise = fiche(nom)
+            entreprise["noms"][nom.strip()] += 1
+            entreprise["offres"] += 1
+    return [
+        {
+            "slug": slug,
+            # L'écriture la plus fréquente du nom.
+            "nom": entreprise["noms"].most_common(1)[0][0],
+            "nb_membres": len(entreprise["membres"]),
+            "nb_en_poste": len(entreprise["en_poste"]),
+            "nb_offres": entreprise["offres"],
+        }
+        for slug, entreprise in trouvees.items()
+    ]
+
+
+@require_GET
+@reserve_aux_membres_valides
+def liste(request):
+    """Les entreprises où le réseau est présent, les plus représentées d'abord. ?q= cherche."""
+    q = request.GET.get("q", "").strip()[:100]
+    toutes = entreprises()
+    if q:
+        toutes = [e for e in toutes if cle(q) in e["slug"]]
+    toutes.sort(key=lambda e: (-e["nb_en_poste"], -e["nb_membres"], -e["nb_offres"], e["nom"]))
+    page = Paginator(toutes, ENTREPRISES_PAR_PAGE).get_page(request.GET.get("page"))
+    return render(request, "entreprises/liste.html", {"page": page, "q": q, "total": len(toutes)})
+
+
+@require_GET
+@reserve_aux_membres_valides
+def detail(request, slug):
+    experiences = [e for e in experiences_visibles() if cle(e.organisation) == slug]
+    offres = [offre for offre in offres_publiees() if cle(offre.organisation) == slug]
+    if not experiences and not offres:
+        raise Http404
+    noms = Counter(e.organisation.strip() for e in experiences) or Counter(
+        offre.organisation.strip() for offre in offres
+    )
+    # Un membre n'apparaît qu'une fois, avec son poste le plus récent dans l'entreprise.
+    en_poste, passes, vus = [], [], set()
+    for experience in experiences:
+        if experience.membre_id not in vus:
+            vus.add(experience.membre_id)
+            (en_poste if experience.poste_actuel else passes).append(experience)
+    contexte = {
+        "nom": noms.most_common(1)[0][0],
+        "en_poste": en_poste,
+        "passes": passes,
+        "offres": offres,
+        "villes": [v for v, _ in Counter(e.lieu for e in experiences if e.lieu).most_common(3)],
+    }
+    return render(request, "entreprises/detail.html", contexte)
