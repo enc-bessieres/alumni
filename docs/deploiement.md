@@ -15,6 +15,10 @@ Les fichiers sont dans le dossier `deploiement/`. Le `compose.yaml` à la racine
 
 Caddy obtient et renouvelle seul le certificat HTTPS, auprès de Let's Encrypt.
 
+La pile s'appelle `alumni-serveur` : ses conteneurs et ses volumes portent ce préfixe. Elle ne se confond pas avec la pile de développement, `alumni`, si les deux se trouvent un jour sur la même machine.
+
+**Toutes les commandes de cette page se lancent sur le serveur**, une fois connecté en SSH : la ligne de commande commence alors par `root@`. Lancée sur un poste Windows, la pile ne démarre pas, parce que Git y convertit les fins de ligne.
+
 ## Ce qu'il faut avant de commencer
 
 - Un serveur Linux avec Docker et son extension `compose` (`docker compose version` répond).
