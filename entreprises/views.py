@@ -9,6 +9,7 @@ from collections import Counter
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import render
+from django.utils.http import urlencode
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
 
@@ -16,6 +17,8 @@ from membres.droits import reserve_aux_membres_valides
 from membres.models import Experience
 from membres.views import membres_de_l_annuaire
 from offres.views import offres_publiees
+
+from .models import Fiche
 
 ENTREPRISES_PAR_PAGE = 30
 
@@ -83,16 +86,60 @@ def liste(request):
     return render(request, "entreprises/liste.html", {"page": page, "q": q, "total": len(toutes)})
 
 
+def liens_officiels(nom, fiche):
+    """Les pages de l'entreprise sur Pappers et societe.com (données légales publiques).
+
+    Avec le SIREN de la fiche, Pappers ouvre la bonne société ; sinon, une recherche par le nom.
+    """
+    recherche = urlencode({"q": nom})
+    pappers = (
+        f"https://www.pappers.fr/entreprise/{fiche.siren}"
+        if fiche and fiche.siren
+        else f"https://www.pappers.fr/recherche?{recherche}"
+    )
+    societe = f"https://www.societe.com/cgi-bin/search?{urlencode({'champs': nom})}"
+    return {"pappers": pappers, "societe": societe}
+
+
+def services(en_poste, contacts):
+    """Les membres en poste et les contacts de l'école, rangés par service.
+
+    Vide si personne n'a indiqué de service : la page garde alors sa liste simple. Les membres
+    sans service vont dans « Autres services », en dernier.
+    """
+    ranges = {}
+
+    def service(nom):
+        return ranges.setdefault(slugify(nom), {"nom": nom, "contacts": [], "experiences": []})
+
+    for contact in contacts:
+        service(contact.service.strip())["contacts"].append(contact)
+    sans_service = []
+    for experience in en_poste:
+        if slugify(experience.service):
+            service(experience.service.strip())["experiences"].append(experience)
+        else:
+            sans_service.append(experience)
+    if not ranges:
+        return []
+    resultat = sorted(ranges.values(), key=lambda s: slugify(s["nom"]))
+    if sans_service:
+        resultat.append({"nom": "Autres services", "contacts": [], "experiences": sans_service})
+    return resultat
+
+
 @require_GET
 @reserve_aux_membres_valides
 def detail(request, slug):
     experiences = [e for e in experiences_visibles() if cle(e.organisation) == slug]
     offres = [offre for offre in offres_publiees() if cle(offre.organisation) == slug]
-    if not experiences and not offres:
+    fiche = Fiche.objects.filter(cle=slug).prefetch_related("contacts").first()
+    if not experiences and not offres and fiche is None:
         raise Http404
     noms = Counter(e.organisation.strip() for e in experiences) or Counter(
         offre.organisation.strip() for offre in offres
     )
+    nom = fiche.nom if fiche else noms.most_common(1)[0][0]
     # Un membre n'apparaît qu'une fois, avec son poste le plus récent dans l'entreprise.
     en_poste, passes, vus = [], [], set()
     for experience in experiences:
@@ -100,7 +147,10 @@ def detail(request, slug):
             vus.add(experience.membre_id)
             (en_poste if experience.poste_actuel else passes).append(experience)
     contexte = {
-        "nom": noms.most_common(1)[0][0],
+        "nom": nom,
+        "fiche": fiche,
+        "liens": liens_officiels(nom, fiche),
+        "services": services(en_poste, fiche.contacts.all() if fiche else []),
         "en_poste": en_poste,
         "passes": passes,
         "offres": offres,

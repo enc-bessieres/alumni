@@ -116,7 +116,7 @@ ParcoursFormSet = forms.inlineformset_factory(
     Membre,
     Experience,
     form=ExperienceForm,
-    fields=["intitule", "organisation", "secteur", "lieu", "debut", "fin"],
+    fields=["intitule", "organisation", "service", "secteur", "lieu", "debut", "fin"],
     extra=1,
     can_delete=True,
     can_delete_extra=False,  # pas de case « Supprimer » sur la ligne vide

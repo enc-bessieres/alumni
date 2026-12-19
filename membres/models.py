@@ -296,6 +296,13 @@ class Experience(models.Model):
     )
     intitule = models.CharField("poste", max_length=150)
     organisation = models.CharField("entreprise ou organisation", max_length=150)
+    # Facultatif : la page de l'entreprise range les membres en poste par service.
+    service = models.CharField(
+        "service ou département",
+        max_length=100,
+        blank=True,
+        help_text="Facultatif. Exemple : Comptabilité, Ressources humaines.",
+    )
     secteur = models.CharField("secteur", max_length=100, blank=True)
     lieu = models.CharField("ville", max_length=100, blank=True)
     # Vide seulement pour le poste actuel repris de Datalumni, qui ne donne pas l'année (#214) :
