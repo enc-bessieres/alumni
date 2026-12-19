@@ -5,7 +5,10 @@
 # - le code est dans l'image, pas partagé avec le poste : on reconstruit pour mettre à jour ;
 # - seul Caddy est ouvert sur Internet (ports 80 et 443), il porte le HTTPS ;
 # - PostgreSQL n'est joignable que par les autres conteneurs.
-name: alumni
+#
+# Le nom diffère de celui de la pile de développement (« alumni ») : lancée par mégarde sur un
+# poste, cette pile ne prend ni ses conteneurs ni sa base.
+name: alumni-serveur
 
 services:
   web:

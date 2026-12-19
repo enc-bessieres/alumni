@@ -50,6 +50,5 @@ Puis, avec les fausses données, ouvrir l'accueil, l'annuaire, une fiche, les of
 
 ## Ce qui reste à faire
 
-- Les adresses des deux écoles dans le pied de page (`À COMPLÉTER`).
 - La photo du profil dans `gabarit/_avatar.html`, quand Alex l'aura ajoutée.
 - Confirmer les couleurs avec la charte graphique de l'école (relevées sur son site).
