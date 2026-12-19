@@ -32,6 +32,7 @@ from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
 from evenements.models import Evenement
 from offres.models import Offre
 from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
+from ressources.exemples import creer_exemples
 
 # Première connexion (#85) : rang du faux membre dans sa dizaine -> compte activé chez Datalumni.
 IMPORTES_SANS_MOT_DE_PASSE = {8: True, 9: False}
@@ -147,12 +148,14 @@ class Command(BaseCommand):
         ]
         Evenement.objects.bulk_create(nouveaux_evenements)
 
+        ressources = creer_exemples()
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
                 f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
                 f"{evenements_supprimes} faux événements supprimés, "
                 f"{len(nouveaux_evenements)} créés. "
+                f"{ressources} ressources d'exemple. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )

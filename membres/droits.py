@@ -128,6 +128,15 @@ GROUPES = {
         "referentiels.add_tag",
         "referentiels.change_tag",
         "referentiels.delete_tag",
+        # Ressources (#74) : liens et documents classés par catégorie.
+        "ressources.view_categorie",
+        "ressources.add_categorie",
+        "ressources.change_categorie",
+        "ressources.delete_categorie",
+        "ressources.view_ressource",
+        "ressources.add_ressource",
+        "ressources.change_ressource",
+        "ressources.delete_ressource",
     ],
 }
 

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Ressources — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <h1>Ressources</h1>
+
+  {# Sans JavaScript, un formulaire GET ordinaire. Avec HTMX, la liste suit la saisie et l'adresse suit la recherche. #}
+  <form id="recherche-ressources" class="filtres ressources-recherche" method="get" action="{% url 'ressources:liste' %}" role="search"
+        hx-get="{% url 'ressources:liste' %}" hx-trigger="input delay:300ms, submit"
+        hx-target="#ressources" hx-push-url="true" hx-sync="this:replace">
+    <label class="visuellement-cache" for="q-ressources">Chercher une ressource</label>
+    <input type="search" id="q-ressources" name="q" value="{{ q }}" placeholder="Chercher un guide, un site, un modèle…">
+    <button type="submit">Chercher</button>
+    <a class="bouton bouton--secondaire" href="{% url 'ressources:proposer' %}">Proposer une ressource</a>
+  </form>
+
+  <div id="ressources">
+    {% include "ressources/_liste.html" %}
+  </div>
+{% endblock %}

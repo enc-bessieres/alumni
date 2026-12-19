@@ -1,0 +1,34 @@
+{# La liste des ressources : incluse dans la page, ou renvoyée seule à HTMX. #}
+{# Le champ caché appartient au formulaire de recherche (attribut form) : chercher garde la catégorie choisie. #}
+{% if categorie %}<input type="hidden" name="categorie" value="{{ categorie.pk }}" form="recherche-ressources">{% endif %}
+
+{% if categories %}
+  <nav class="pastilles" aria-label="Catégories">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" hx-get="?{% if q %}q={{ q|urlencode }}{% endif %}" hx-target="#ressources" hx-push-url="true"{% if not categorie %} aria-current="true"{% endif %}>Toutes <span>{{ total }}</span></a>
+    {% for c in categories %}
+      <a href="?categorie={{ c.pk }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}" hx-get="?categorie={{ c.pk }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}" hx-target="#ressources" hx-push-url="true"{% if c == categorie %} aria-current="true"{% endif %}>{{ c.nom }} <span>{{ c.nombre }}</span></a>
+    {% endfor %}
+  </nav>
+{% endif %}
+
+<p class="nombre-de-resultats" aria-live="polite">
+  {% with nombre=ressources|length %}{{ nombre }} ressource{{ nombre|pluralize }}{% endwith %}
+</p>
+
+{% if ressources %}
+  {% if a_la_une %}
+    <h2 class="ressources-rang">À la une</h2>
+    <ul class="ressources ressources--une">
+      {% for ressource in a_la_une %}{% include "ressources/_carte.html" with une=True %}{% endfor %}
+    </ul>
+    {% if autres %}<h2 class="ressources-rang">Toutes les ressources</h2>{% endif %}
+  {% endif %}
+  <ul class="ressources">
+    {% for ressource in autres %}{% include "ressources/_carte.html" with une=False %}{% endfor %}
+  </ul>
+{% else %}
+  <div class="ressources-vide">
+    <p><strong>{% if q or categorie %}Aucune ressource ne correspond à votre recherche.{% else %}Aucune ressource pour l'instant.{% endif %}</strong></p>
+    <p>Vous connaissez un site ou un guide utile aux anciens ? <a href="{% url 'ressources:proposer' %}">Proposez-le.</a></p>
+  </div>
+{% endif %}

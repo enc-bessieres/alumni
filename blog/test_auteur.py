@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.text import slugify
 
-from .models import Article
+from .models import Article, Commentaire
 from .views import ARTICLES_PAR_PAGE
 
 LISTE = reverse("blog:liste")
@@ -87,6 +87,12 @@ class AuteurTests(TestCase):
             self.assertEqual(self.client.post(adresse).status_code, 404)
             Article.objects.update(statut=Article.Statut.PUBLIE)
         self.assertTrue(Article.objects.exists())
+
+    def test_un_commentaire_montre_l_avatar_de_son_auteur(self):
+        Commentaire.objects.create(article=self.article, auteur=self.bruno, texte="Bravo !")
+        self.client.force_login(self.alice)
+        reponse = self.client.get(self.adresse)
+        self.assertContains(reponse, 'class="avatar avatar--petit"')
 
 
 class PaginationTests(TestCase):

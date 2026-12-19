@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "offres",
     "pages_libres",
     "referentiels",  # Luc : sites, niveaux, diplômes
+    "ressources",
     "texte_riche",
 ]
 

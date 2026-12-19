@@ -1,0 +1,281 @@
+/* Ressources : recherche, pastilles de catégories et cartes. Chargée par la rubrique seulement.
+   Chaque sorte de ressource (PDF, document, vidéo, site) a sa tuile de couleur. */
+
+/* La recherche : un champ en pilule avec son bouton, puis « Proposer » poussé à droite.
+   Pas de carte autour : les règles communes des filtres sont remises à plat ici. */
+.contenu .filtres.ressources-recherche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ressources-recherche input[type="search"] {
+  flex: 1 1 16rem;
+  width: auto;
+  min-width: 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--rayon-pilule);
+  box-shadow: var(--ombre-carte);
+}
+
+.ressources-recherche input[type="search"]:focus-visible {
+  border-color: var(--bordeaux);
+  outline: none;
+  box-shadow: var(--anneau);
+}
+
+.ressources-recherche button {
+  width: auto;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--rayon-pilule);
+}
+
+.ressources-recherche .bouton {
+  margin-left: auto;
+}
+
+/* Les catégories : des pastilles, celle qui est choisie est pleine. */
+.pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.pastilles a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-pilule);
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--duree) var(--courbe),
+    border-color var(--duree) var(--courbe),
+    color var(--duree) var(--courbe);
+}
+
+.pastilles a span {
+  padding: 0 0.4375rem;
+  border-radius: var(--rayon-pilule);
+  background: var(--fond-page);
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+}
+
+.pastilles a:hover {
+  border-color: var(--bordeaux);
+  color: var(--bordeaux);
+}
+
+.pastilles a[aria-current="true"] {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+}
+
+.pastilles a[aria-current="true"] span {
+  background: var(--sur-bordeaux-filet);
+  color: var(--sur-bordeaux);
+}
+
+/* La grille de cartes. */
+.ressources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ressource a {
+  display: flex;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.125rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+  color: var(--texte);
+  text-decoration: none;
+  transition:
+    transform var(--duree) var(--courbe),
+    box-shadow var(--duree) var(--courbe),
+    border-color var(--duree) var(--courbe);
+}
+
+.ressource a:hover,
+.ressource a:focus-visible {
+  border-color: var(--bordure-forte);
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-3px);
+}
+
+/* La tuile : un carré de couleur qui dit la sorte. */
+.ressource-tuile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.875rem;
+  background: linear-gradient(135deg, var(--bleu-texte), var(--bordeaux-fonce));
+  box-shadow: var(--ombre-initiales);
+  color: var(--sur-bordeaux);
+  font-size: var(--taille-mini);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.ressource--pdf .ressource-tuile {
+  background: linear-gradient(135deg, var(--erreur), var(--bordeaux));
+}
+
+.ressource--document .ressource-tuile {
+  background: linear-gradient(135deg, var(--succes), var(--bleu-texte));
+}
+
+.ressource--video .ressource-tuile {
+  background: linear-gradient(135deg, var(--orange-survol), var(--orange-enc));
+  color: var(--sur-orange);
+  font-size: 1.125rem;
+}
+
+.ressource-corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.ressource-etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ressource-titre {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.ressource-description {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  line-height: 1.5;
+}
+
+/* Le pied reste en bas de la carte, quelle que soit la longueur de la description. */
+.ressource-pied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+}
+
+.ressource-action {
+  color: var(--bordeaux);
+  font-size: var(--taille-petite);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ressource-action span {
+  display: inline-block;
+  transition: transform var(--duree) var(--courbe);
+}
+
+.ressource a:hover .ressource-action span {
+  transform: translateX(4px);
+}
+
+/* À la une : une carte large, sur le dégradé de la marque. */
+.ressource--une a {
+  border-color: var(--bordeaux-fonce);
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--orange-halo), transparent 55%),
+    linear-gradient(135deg, var(--bordeaux), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+}
+
+.ressource--une .ressource-tuile {
+  background: var(--sur-bordeaux-filet);
+  box-shadow: none;
+  color: var(--sur-bordeaux);
+}
+
+.ressource--une .ressource-titre {
+  font-size: 1.25rem;
+}
+
+.ressource--une :is(.ressource-description, .ressource-pied) {
+  color: var(--sur-bordeaux-doux);
+}
+
+.ressource--une .ressource-action {
+  color: var(--orange-survol);
+}
+
+.ressource--une .etiquette {
+  background: var(--sur-bordeaux-filet);
+  color: var(--sur-bordeaux);
+}
+
+/* Les mises en avant ont leur propre rangée, en cartes plus larges. */
+.ressources--une {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+.ressources-rang {
+  margin: 1.5rem 0 0.75rem;
+  color: var(--texte-doux);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 48rem) {
+  .ressource--une a {
+    padding: 1.5rem;
+  }
+}
+
+.ressources-vide {
+  padding: 2.5rem 1.5rem;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon);
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ressource a,
+  .ressource-action span {
+    transition: none;
+  }
+
+  .ressource a:hover,
+  .ressource a:focus-visible,
+  .ressource a:hover .ressource-action span {
+    transform: none;
+  }
+}
