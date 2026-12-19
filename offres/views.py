@@ -54,7 +54,13 @@ def liste(request):
     parametres = request.GET.copy()
     parametres.pop("page", None)
     lien_page = f"?{parametres.urlencode()}&page=" if parametres else "?page="
-    contexte = {"formulaire": formulaire, "page": page, "lien_page": lien_page}
+    contexte = {
+        "formulaire": formulaire,
+        "page": page,
+        "lien_page": lien_page,
+        # La recherche en cours, pour préremplir « M'alerter des nouvelles offres ».
+        "criteres": parametres.urlencode(),
+    }
 
     # HTMX ne redemande que la liste ; un retour arrière du navigateur redemande la page entière.
     partiel = (

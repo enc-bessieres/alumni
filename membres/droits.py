@@ -105,6 +105,8 @@ GROUPES = {
         "offres.change_offre",
         "offres.delete_offre",
         "offres.valider_offre",
+        "offres.view_alerte",
+        "offres.delete_alerte",
         # Pages libres (#23) : mentions légales, CGU…
         "pages_libres.view_page",
         "pages_libres.add_page",

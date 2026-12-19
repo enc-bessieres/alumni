@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes alertes – Emplois & stages – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mes alertes</h1>
+
+  <p><a href="{% url 'offres:liste' %}">← Emplois &amp; stages</a></p>
+  <p>Une alerte vous prévient, par la cloche du site et par e-mail, dès qu'une offre qui correspond est publiée. Laissez les trois champs vides pour être prévenu de toutes les offres.</p>
+
+  <form method="post" action="{% url 'offres:alertes' %}">
+    {% csrf_token %}
+    {{ formulaire.as_p }}
+    <p><button type="submit">Créer l'alerte</button></p>
+  </form>
+
+  <h2>Vos alertes <small>{{ alertes|length }} sur {{ maximum }}</small></h2>
+  {% for alerte in alertes %}
+    <article class="carte">
+      <div class="carte-entete">
+        <p><strong>🔔 {{ alerte.resume }}</strong> <small>créée le {{ alerte.creee_le|date:"j F Y" }}</small></p>
+      </div>
+      <form class="carte-actions" method="post" action="{% url 'offres:supprimer_alerte' alerte.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="carte-action-discrete">Supprimer</button>
+      </form>
+    </article>
+  {% empty %}
+    <p>Vous n'avez pas encore d'alerte.</p>
+  {% endfor %}
+{% endblock %}

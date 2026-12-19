@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from django.db.models import Case, Value, When
 
-from .models import Offre
+from .models import Alerte, Offre
 from .validation import publier_offre, refuser_offre
 
 
@@ -52,3 +52,17 @@ class OffreAdmin(admin.ModelAdmin):
         if sans_email:
             texte = f"{sans_email} auteur(s) non prévenu(s) : offre sans auteur ou e-mail en échec."
             self.message_user(request, texte, messages.WARNING)
+
+
+@admin.register(Alerte)
+class AlerteAdmin(admin.ModelAdmin):
+    """Les alertes des membres : à consulter, et à supprimer si un membre le demande."""
+
+    list_display = ["membre", "resume", "creee_le"]
+    search_fields = ["membre__nom", "membre__prenom", "q", "lieu"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

@@ -2,6 +2,7 @@
 <p class="nombre-de-resultats" aria-live="polite">
   {% with total=page.paginator.count %}{{ total }} offre{{ total|pluralize }}{% endwith %}
 </p>
+<p class="offres-alerte"><a href="{% url 'offres:alertes' %}{% if criteres %}?{{ criteres }}{% endif %}">🔔 M'alerter des nouvelles offres{% if criteres %} pour cette recherche{% endif %}</a></p>
 
 {% for offre in page.object_list %}
   <article class="offre">
