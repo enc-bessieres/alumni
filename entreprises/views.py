@@ -97,7 +97,8 @@ def liens_officiels(nom, fiche):
         if fiche and fiche.siren
         else f"https://www.pappers.fr/recherche?{recherche}"
     )
-    societe = f"https://www.societe.com/cgi-bin/search?{urlencode({'champs': nom})}"
+    # Vérifié le 20 décembre 2026 : l'ancienne adresse (cgi-bin/search?champs=) perd la recherche.
+    societe = f"https://www.societe.com/recherche?{recherche}"
     return {"pappers": pappers, "societe": societe}
 
 
