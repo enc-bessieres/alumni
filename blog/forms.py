@@ -1,14 +1,24 @@
 from django import forms
 
+from images.formulaires import ImageNettoyeeMixin
 from moderation.filtres import mots_trouves
 
 from .models import Article, Commentaire, Signalement
 
 
-class ArticleForm(forms.ModelForm):
+class ArticleForm(ImageNettoyeeMixin, forms.ModelForm):
     class Meta:
         model = Article
-        fields = ["titre", "resume", "contenu"]
+        fields = ["titre", "resume", "image", "texte_alternatif", "contenu"]
+        labels = {"image": "Image de tête"}
+        help_texts = {
+            "image": "Elle illustre l'article dans la liste et en haut de sa page. 5 Mo au plus.",
+            "contenu": (
+                "Le bouton image place une photo dans le texte. Pour une vidéo YouTube ou une "
+                "publication LinkedIn, Instagram, TikTok, Facebook ou X, collez son adresse "
+                "seule sur une ligne."
+            ),
+        }
 
     def clean(self):
         donnees = super().clean()

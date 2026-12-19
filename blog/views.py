@@ -57,7 +57,7 @@ def adresse_unique(titre):
 @reserve_aux_membres_valides
 def ecrire(request):
     if request.method == "POST":
-        formulaire = ArticleForm(request.POST)
+        formulaire = ArticleForm(request.POST, request.FILES)
         if formulaire.is_valid():
             article = formulaire.save(commit=False)
             article.auteur = request.user

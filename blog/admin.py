@@ -1,12 +1,11 @@
 from django import forms
 from django.contrib import admin
-from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Count
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.text import Truncator
 
-from images.outils import nettoyer_image, verifier_taille
+from images.formulaires import ImageNettoyeeMixin
 
 from .models import Article, Commentaire, Signalement
 
@@ -37,7 +36,7 @@ def marquer_traites(modeladmin, request, queryset):
     sans_compteur(queryset).update(traite=True)
 
 
-class ArticleAdminForm(forms.ModelForm):
+class ArticleAdminForm(ImageNettoyeeMixin, forms.ModelForm):
     class Meta:
         model = Article
         fields = [
@@ -51,19 +50,6 @@ class ArticleAdminForm(forms.ModelForm):
             "statut",
             "publie_le",
         ]
-
-    def clean_image(self):
-        image = self.cleaned_data.get("image")
-        if isinstance(image, UploadedFile):
-            verifier_taille(image)
-            return nettoyer_image(image)
-        return image
-
-    def clean(self):
-        donnees = super().clean()
-        if donnees.get("image") and not donnees.get("texte_alternatif"):
-            self.add_error("texte_alternatif", "Décrivez l'image en une phrase.")
-        return donnees
 
 
 @admin.register(Article)

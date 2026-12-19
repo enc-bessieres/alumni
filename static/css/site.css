@@ -773,6 +773,72 @@ summary::-webkit-details-marker {
   text-underline-offset: 0.15em;
 }
 
+/* Une image placée dans le texte, avec sa légende (bouton image de l'éditeur). */
+.contenu-riche figure {
+  margin: 2rem 0;
+}
+
+.contenu-riche img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--rayon);
+}
+
+.contenu-riche figcaption {
+  margin-top: 0.5rem;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  font-style: italic;
+  text-align: center;
+}
+
+/* Une vidéo YouTube : le lecteur garde le format 16/9 à toutes les largeurs. */
+.contenu-riche .video {
+  margin: 2rem 0;
+  overflow: hidden;
+  border-radius: var(--rayon);
+  aspect-ratio: 16 / 9;
+  background: var(--bordeaux-fonce);
+}
+
+.contenu-riche .video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Une publication d'un réseau social (LinkedIn, Instagram, TikTok, Facebook, X) : un encadré
+   qui mène à la publication. */
+.contenu-riche .publication {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--orange-enc);
+  border-radius: var(--rayon);
+  background: var(--fond-page);
+  font-weight: 600;
+}
+
+.contenu-riche .publication a::after {
+  content: " →";
+}
+
+/* La petite fenêtre d'envoi d'image que l'éditeur ouvre (templates/images/fenetre.html). */
+.fenetre-contenu {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+
+.fenetre-contenu img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--rayon);
+}
+
 /* Pied de page : bordeaux foncé, en colonnes (le réseau, ses rubriques, les deux écoles), puis
    une ligne avec le © et les pages légales. */
 .pied {

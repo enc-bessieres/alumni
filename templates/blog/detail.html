@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static integrations %}
 
 {% block titre %}{{ article.titre }} — Alumni ENC Bessières{% endblock %}
 
@@ -15,7 +15,7 @@
   <img class="image-article" src="{{ article.image.url }}" alt="{{ article.texte_alternatif }}">
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
-<div class="contenu-riche">{{ article.contenu|safe }}</div>
+<div class="contenu-riche">{{ article.contenu|avec_integrations }}</div>
 <div class="article-actions">
 <p class="article-jaimes">{{ nb_jaimes }} J'aime</p>
 {% if peut_aimer %}

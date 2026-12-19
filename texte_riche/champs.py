@@ -16,6 +16,11 @@ EXTENSIONS = {
     "ListItem": True,
     "Blockquote": True,
     "Link": {"enableTarget": False, "protocols": ["http", "https", "mailto"]},
+    # Une image dans le texte, avec sa légende. « Parcourir… » ouvre la page d'envoi
+    # (images/views.py) ; un test vérifie que cette adresse est bien la sienne.
+    "Image": True,
+    "Caption": True,
+    "Figure": {"pickerUrl": "/images/envoyer/"},
 }
 
 # Pour les migrations de données et l'import : ils ne passent pas par un formulaire,
