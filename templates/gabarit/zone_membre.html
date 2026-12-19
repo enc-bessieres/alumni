@@ -3,8 +3,7 @@
   {% conversations_non_lues user as nb_non_lues %}
   <details class="zone-membre">
     <summary>
-      {# À COMPLÉTER : la photo du profil, quand le domaine « comptes » l'aura (#9). #}
-      <span class="initiales" aria-hidden="true">{{ initiales }}</span>
+      {% if user.photo %}<img class="initiales" src="{{ user.photo.url }}" alt="">{% else %}<span class="initiales" aria-hidden="true">{{ initiales }}</span>{% endif %}
       <span>{{ user.get_short_name|default:user.get_username }}</span>
       {% include "messagerie/_pastille.html" %}
     </summary>

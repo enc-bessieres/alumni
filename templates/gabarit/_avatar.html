@@ -1,2 +1,2 @@
-{# Initiales d'un membre dans un rond. Usage : {% include "gabarit/_avatar.html" with membre=post.auteur %} ; ajouter « petit=True » pour un commentaire. À COMPLÉTER : la photo du profil, quand le domaine « comptes » l'aura (#9). #}
-<span class="avatar{% if petit %} avatar--petit{% endif %}" aria-hidden="true">{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}</span>
+{# La photo d'un membre dans un rond, ou ses initiales s'il n'en a pas. Usage : {% include "gabarit/_avatar.html" with membre=post.auteur %} ; ajouter « petit=True » pour un commentaire, « grand=True » pour une fiche. #}
+{% if membre.photo %}<img class="avatar{% if petit %} avatar--petit{% endif %}{% if grand %} avatar--grand{% endif %}" src="{{ membre.photo.url }}" alt="" loading="lazy">{% else %}<span class="avatar{% if petit %} avatar--petit{% endif %}{% if grand %} avatar--grand{% endif %}" aria-hidden="true">{{ membre.prenom|first|upper }}{{ membre.nom|first|upper }}</span>{% endif %}

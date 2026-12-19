@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from referentiels.models import Formation
 
 from .droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
-from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet, SituationForm
+from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet, PhotoForm, SituationForm
 from .models import Membre
 
 MEMBRES_PAR_PAGE = 25
@@ -138,3 +138,30 @@ def profil(request):
         messages.success(request, "Votre profil est enregistré.")
         return redirect("membres:profil")
     return render(request, "membres/profil.html", {"situation": situation, "parcours": parcours})
+
+
+@require_http_methods(["GET", "POST"])
+@reserve_aux_membres_connectes  # comme Paramètres : toujours son propre compte
+def photo(request):
+    """
+    Le membre choisit sa photo : un fichier de son poste, ou une prise de vue de sa webcam
+    (static/js/photo-webcam.js, qui dépose l'image dans le même champ de fichier).
+    « Retirer ma photo » fait revenir les initiales.
+    """
+    membre = request.user
+    ancienne = membre.photo.name
+    if request.method == "POST" and "retirer" in request.POST:
+        membre.photo.delete(save=True)
+        messages.success(request, "Votre photo est retirée.")
+        return redirect("membres:photo")
+    formulaire = PhotoForm(request.POST or None, request.FILES or None, instance=membre)
+    if request.method == "POST" and formulaire.is_valid():
+        formulaire.save()
+        if ancienne:
+            # L'ancienne photo ne reste pas sur le serveur.
+            membre.photo.storage.delete(ancienne)
+        messages.success(request, "Votre photo est enregistrée.")
+        return redirect("membres:photo")
+    # Un formulaire refusé a déjà posé le fichier refusé sur le compte en mémoire.
+    membre.photo.name = ancienne
+    return render(request, "membres/photo.html", {"formulaire": formulaire})

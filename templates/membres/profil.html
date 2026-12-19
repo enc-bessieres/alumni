@@ -10,6 +10,8 @@
     visible des membres validés.
   </p>
 
+  <p><a class="bouton bouton--secondaire" href="{% url 'membres:photo' %}">{% if user.photo %}Changer ma photo{% else %}Ajouter ma photo{% endif %}</a></p>
+
   <form class="parcours-formulaire" method="post" action="{% url 'membres:profil' %}" novalidate>
     {% csrf_token %}
     <fieldset>

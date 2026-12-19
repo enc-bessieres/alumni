@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Ma photo — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Ma photo</h1>
+  <p>Elle remplace vos initiales dans l'annuaire, le fil, le mentorat et la messagerie. Seuls les membres connectés la voient.</p>
+
+  <form class="photo-formulaire" method="post" enctype="multipart/form-data" data-photo>
+    {% csrf_token %}
+    <div class="photo-apercu">
+      {% include "gabarit/_avatar.html" with membre=user grand=True %}
+      {# La webcam s'affiche ici, puis la photo prise (static/js/photo-webcam.js). #}
+      <video data-photo-video autoplay playsinline muted hidden></video>
+      <img data-photo-prise alt="Aperçu de votre nouvelle photo" hidden>
+    </div>
+    {{ formulaire.photo.errors }}
+    <p>
+      <label for="{{ formulaire.photo.id_for_label }}">Choisir une image de votre appareil</label>
+      {{ formulaire.photo }}
+    </p>
+    {# Cachés tant que le script n'a pas vérifié que le navigateur donne accès à une caméra. #}
+    <p class="photo-webcam" data-photo-webcam hidden>
+      <button type="button" class="bouton bouton--secondaire" data-photo-ouvrir>Utiliser ma webcam</button>
+      <button type="button" class="bouton bouton--secondaire" data-photo-prendre hidden>Prendre la photo</button>
+      <span data-photo-message role="status"></span>
+    </p>
+    <button type="submit">Enregistrer ma photo</button>
+  </form>
+
+  {% if user.photo %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="retirer" value="1" class="bouton bouton--secondaire">Retirer ma photo</button>
+    </form>
+  {% endif %}
+
+  <p><a href="{% url 'membres:parametres' %}">← Paramètres</a></p>
+  <script src="{% static 'js/photo-webcam.js' %}"></script>
+{% endblock %}

@@ -9,6 +9,7 @@ urlpatterns = [
     path("annuaire/<int:pk>/", views.fiche, name="fiche"),
     path("parametres/", views.parametres, name="parametres"),
     path("profil/", views.profil, name="profil"),
+    path("profil/photo/", views.photo, name="photo"),
 ]
 
 # « Je n'ai plus accès à cette adresse » (#153). Ajoutée à part, comme les blocs ci-dessous.

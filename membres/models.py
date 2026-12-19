@@ -6,6 +6,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from images.outils import verifier_taille
+
 # Seule une adresse de profil LinkedIn est acceptée : https://www.linkedin.com/in/prenom-nom/.
 # Le lien s'affiche sur la fiche : on refuse tout autre site (et donc « javascript: »).
 valider_linkedin = RegexValidator(
@@ -145,6 +147,13 @@ class Membre(AbstractBaseUser, PermissionsMixin):
         blank=True,
         validators=[valider_linkedin],
         help_text="Choisi par le membre : un lien vers son profil apparaît sur sa fiche.",
+    )
+    photo = models.ImageField(
+        "photo",
+        upload_to="photos/",
+        blank=True,
+        validators=[verifier_taille],
+        help_text="Choisie par le membre : elle remplace ses initiales pour les membres connectés.",
     )
 
     # Identifiant (UUID) chez Datalumni : import rejouable sans doublon, anciens liens redirigés.
