@@ -233,11 +233,21 @@ Dans les deux cas, on déclare l'**adresse de retour** : celle où Google ou Lin
 
 ### Google
 
-1. Ouvrir <https://console.cloud.google.com/>, créer un projet (« Alumni ENC Bessières »).
-2. Menu **API et services › Écran de consentement OAuth** : type « Externe », nom de l'application, adresse de contact. Puis « Publier l'application », sinon seuls les comptes de test peuvent se connecter.
-3. Menu **API et services › Identifiants › Créer des identifiants › ID client OAuth**, type « Application Web ».
-4. Dans « URI de redirection autorisés », ajouter : `https://alumni.enc-slam.cloud/compte/google/login/callback/`
-5. Copier l'ID client et le code secret dans `.env` : `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`.
+Fait pour la recette le 19 décembre 2026 ; les écrans sont ceux de cette date.
+
+1. Ouvrir <https://console.cloud.google.com/>. Cliquer sur le nom du projet tout en haut, puis « Nouveau projet » : « Alumni ENC Bessières ». Un projet à part, car l'écran « Connectez-vous à … » de Google porte un seul nom par projet.
+2. Tuile **API et services**, puis **Écran de consentement OAuth** dans le menu de gauche. Google déroule quatre étapes :
+   - *Informations sur l'application* : le nom (`Alumni ENC Bessières`) et une adresse d'assistance ;
+   - *Cible* : **Externe**. « Interne » réserverait la connexion aux comptes de l'organisation Google, et les anciens ont des adresses personnelles ;
+   - *Coordonnées* : une adresse e-mail ;
+   - *Terminer* : accepter les règles, puis « Créer ».
+3. Menu de gauche **Clients › Créer un client** :
+   - type d'application : « Application Web » ;
+   - « Origines JavaScript autorisées » : vide ;
+   - « URI de redirection autorisés » : `https://alumni.enc-slam.cloud/compte/google/login/callback/`
+4. Google affiche l'ID client et le code secret. **Télécharger le fichier JSON** tout de suite : le code secret n'est plus affiché en entier ensuite. Ce fichier ne va pas dans le dépôt.
+5. Menu de gauche **Audience › Publier l'application**. Sans cela, l'application reste « en test » et seules les adresses ajoutées à la main peuvent se connecter.
+6. Sur le serveur, ajouter à `deploiement/.env` les lignes `GOOGLE_CLIENT_ID=` (la valeur `client_id` du fichier) et `GOOGLE_CLIENT_SECRET=` (la valeur `client_secret`).
 
 ### LinkedIn
 
@@ -251,6 +261,8 @@ Dans les deux cas, on déclare l'**adresse de retour** : celle où Google ou Lin
 ```bash
 cd ~/alumni/deploiement && docker compose up -d
 ```
+
+Pour vérifier que les lignes sont bien dans le fichier : `grep GOOGLE .env` (ou `grep LINKEDIN .env`).
 
 Les boutons « Continuer avec Google » et « Continuer avec LinkedIn » apparaissent sur les pages de connexion et d'inscription.
 
