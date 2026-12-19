@@ -1,6 +1,8 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from fil.forms import PostForm
@@ -8,7 +10,7 @@ from fil.views import posts_visibles
 from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
 
-from .forms import GroupeForm
+from .forms import ClassesForm, GroupeForm
 from .models import Adhesion, Depart, Groupe
 from .promos import inscrire
 
@@ -48,10 +50,53 @@ def liste(request):
         "groupes": groupes.order_by("-est_membre", "-nb_membres", "nom"),
         "q": q,
         "mes_groupes": mes_groupes,
+        # Le formulaire « Mes classes », pour qui enseigne.
+        "classes": ClassesForm() if enseigne(request.user) else None,
         # Ses propres groupes pas encore validés : le créateur voit où en est sa demande.
         "en_attente": Groupe.objects.filter(createur=request.user, statut=Groupe.Statut.EN_ATTENTE),
     }
     return render(request, "groupes/liste.html", contexte)
+
+
+def enseigne(membre):
+    """Enseignants et équipe administrative : ils choisissent les promos qu'ils ont suivies."""
+    return membre.categorie in (membre.Categorie.ENSEIGNANT, membre.Categorie.ADMINISTRATIF)
+
+
+@require_POST
+@reserve_aux_membres_valides
+def mes_classes(request):
+    """Un enseignant rejoint d'un coup les promos d'un diplôme, d'une année à une autre.
+
+    Seules les promos qui existent déjà (celles qui ont des membres) sont rejointes ; il peut
+    ensuite quitter une promo comme n'importe quel groupe.
+    """
+    if not enseigne(request.user):
+        raise PermissionDenied
+    formulaire = ClassesForm(request.POST)
+    if not formulaire.is_valid():
+        for erreurs in formulaire.errors.values():
+            messages.error(request, " ".join(erreurs))
+        return redirect("groupes:liste")
+    debut = formulaire.cleaned_data["debut"]
+    fin = formulaire.cleaned_data["fin"] or debut
+    promos = Groupe.objects.filter(
+        statut=Groupe.Statut.VALIDE,
+        diplome=formulaire.cleaned_data["diplome"],
+        promo__range=(debut, fin),
+    )
+    nouvelles = 0
+    for groupe in promos:
+        nouvelles += Adhesion.objects.get_or_create(groupe=groupe, membre=request.user)[1]
+    Depart.objects.filter(groupe__in=promos, membre=request.user).delete()
+    if nouvelles:
+        pluriel = "s" if nouvelles > 1 else ""
+        messages.success(request, f"Vous avez rejoint {nouvelles} promo{pluriel}.")
+    elif promos:
+        messages.info(request, "Vous étiez déjà dans ces promos.")
+    else:
+        messages.info(request, "Aucune promo de ce diplôme n'existe encore pour ces années.")
+    return redirect(f"{reverse('groupes:liste')}?vue=mes-groupes")
 
 
 @require_http_methods(["GET", "POST"])

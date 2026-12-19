@@ -13,7 +13,7 @@ from referentiels.models import Diplome, Formation
 from .admin import valider
 from .exemples import creer_exemples
 from .models import Adhesion, Depart, Groupe
-from .promos import inscrire
+from .promos import groupe_de_promo, inscrire
 
 LISTE = reverse("groupes:liste")
 CREER = reverse("groupes:creer")
@@ -187,3 +187,36 @@ class GroupesDePromoTests(TestCase):
         self.client.post(reverse("groupes:rejoindre", args=[promo.slug]))
         self.assertFalse(Depart.objects.exists())
         self.assertTrue(promo.adhesions.filter(membre=self.alice).exists())
+
+
+class ClassesDesEnseignantsTests(TestCase):
+    """Un enseignant choisit les promos qu'il a suivies ; il n'est inscrit nulle part d'office."""
+
+    def setUp(self):
+        self.sio = Diplome.objects.get(nom="BTS SIO")
+        self.promos = {annee: groupe_de_promo(self.sio, annee) for annee in (2022, 2023, 2024)}
+        self.prof = membre("Paul")
+        self.prof.categorie = self.prof.Categorie.ENSEIGNANT
+        self.prof.save()
+        self.client.force_login(self.prof)
+        self.adresse = reverse("groupes:mes_classes")
+
+    def test_un_enseignant_rejoint_les_promos_d_un_diplome_entre_deux_annees(self):
+        self.assertContains(self.client.get(reverse("groupes:liste")), "Rejoindre ces promos")
+        # 2021 n'existe pas : seules les promos qui ont des membres sont rejointes.
+        self.client.post(self.adresse, {"diplome": self.sio.pk, "debut": 2021, "fin": 2023})
+        rejointes = Adhesion.objects.filter(membre=self.prof).values_list(
+            "groupe__promo", flat=True
+        )
+        self.assertEqual(sorted(rejointes), [2022, 2023])
+        # Il quitte une promo, puis la retrouve en la redemandant.
+        self.client.post(reverse("groupes:quitter", args=[self.promos[2022].slug]))
+        self.client.post(self.adresse, {"diplome": self.sio.pk, "debut": 2022})
+        self.assertEqual(Adhesion.objects.filter(membre=self.prof).count(), 2)
+        self.assertFalse(Depart.objects.filter(membre=self.prof).exists())
+
+    def test_un_ancien_n_a_pas_ce_formulaire(self):
+        self.client.force_login(membre("Alice"))
+        self.assertNotContains(self.client.get(reverse("groupes:liste")), "Rejoindre ces promos")
+        reponse = self.client.post(self.adresse, {"diplome": self.sio.pk, "debut": 2022})
+        self.assertEqual(reponse.status_code, 403)

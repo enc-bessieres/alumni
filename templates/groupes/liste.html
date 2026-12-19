@@ -22,6 +22,18 @@
     <a href="?vue=mes-groupes{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if mes_groupes %} aria-current="true"{% endif %}>Mes groupes</a>
   </nav>
 
+  {% if classes %}
+    <details class="depliant groupe-classes">
+      <summary>Vous enseignez ou avez enseigné ici ? Rejoignez les promos de vos classes</summary>
+      <p>Choisissez un diplôme et les années : vous rejoignez d'un coup toutes ces promos. Vous pourrez quitter celles que vous ne voulez pas, et recommencer pour un autre diplôme.</p>
+      <form method="post" action="{% url 'groupes:mes_classes' %}">
+        {% csrf_token %}
+        {{ classes.as_p }}
+        <p><button type="submit">Rejoindre ces promos</button></p>
+      </form>
+    </details>
+  {% endif %}
+
   {% for groupe in en_attente %}
     <p class="groupe-attente"><strong>{{ groupe.nom }}</strong> : votre demande de création attend la validation de l'école.</p>
   {% endfor %}

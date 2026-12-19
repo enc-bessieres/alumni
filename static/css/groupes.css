@@ -301,3 +301,24 @@
 .entreprise-membres .carte-entete {
   width: 100%;
 }
+
+/* ---------- « Mes classes » : le dépliant des enseignants (groupes/liste.html) ---------- */
+
+.groupe-classes {
+  margin: 0 0 1.25rem;
+}
+
+.groupe-classes > summary {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-pilule);
+  color: var(--bordeaux);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.groupe-classes[open] > summary {
+  margin-bottom: 0.75rem;
+}
