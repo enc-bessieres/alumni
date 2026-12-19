@@ -1,0 +1,12 @@
+{# Le retour d'expérience d'une relation terminée : le formulaire, puis le texte une fois donné. #}
+{% if retour_donne %}
+  <p class="relation-retour"><strong>Votre retour d'expérience :</strong> {{ retour_donne|linebreaksbr }}</p>
+{% else %}
+  <form class="relation-retour" method="post" action="{% url 'mentorat:retour' relation.pk %}">
+    {% csrf_token %}
+    <label for="retour-{{ relation.pk }}">{{ formulaire_retour.retour.label }}</label>
+    <textarea id="retour-{{ relation.pk }}" name="retour" rows="3" maxlength="{{ formulaire_retour.fields.retour.max_length }}" required></textarea>
+    <p class="aide">{{ formulaire_retour.retour.help_text }}</p>
+    <button class="bouton--secondaire" type="submit">Envoyer mon retour</button>
+  </form>
+{% endif %}

@@ -113,6 +113,13 @@ class Relation(models.Model):
     demandee_le = models.DateTimeField("demandée le", auto_now_add=True)
     repondue_le = models.DateTimeField("répondue le", null=True, blank=True)
     terminee_le = models.DateTimeField("terminée le", null=True, blank=True)
+    # Le retour d'expérience de chacun, une fois la relation terminée. Lu par l'école seulement.
+    retour_du_mentor = models.TextField(
+        "retour du mentor", max_length=LONGUEUR_MAX_DEMANDE, blank=True
+    )
+    retour_du_mentore = models.TextField(
+        "retour du mentoré", max_length=LONGUEUR_MAX_DEMANDE, blank=True
+    )
 
     class Meta:
         verbose_name = "relation de mentorat"

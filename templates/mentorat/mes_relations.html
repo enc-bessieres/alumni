@@ -31,6 +31,7 @@
             {% include "mentorat/_terminer.html" %}
           {% elif relation.statut == "terminee" %}
             <p>Terminée le {{ relation.terminee_le|date:"j F Y" }}.</p>
+            {% include "mentorat/_retour.html" with retour_donne=relation.retour_du_mentor %}
           {% endif %}
         </li>
       {% endfor %}
@@ -52,6 +53,7 @@
             {% include "mentorat/_terminer.html" %}
           {% elif relation.statut == "terminee" %}
             <p>Terminée le {{ relation.terminee_le|date:"j F Y" }}.</p>
+            {% include "mentorat/_retour.html" with retour_donne=relation.retour_du_mentore %}
           {% endif %}
         </li>
       {% endfor %}

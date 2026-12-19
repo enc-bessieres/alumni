@@ -27,3 +27,4 @@ class RelationAdmin(admin.ModelAdmin):
     list_filter = ["statut"]
     search_fields = ["mentor__nom", "mentor__prenom", "mentore__nom", "mentore__prenom"]
     date_hierarchy = "demandee_le"
+    readonly_fields = ["retour_du_mentor", "retour_du_mentore"]

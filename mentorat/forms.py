@@ -66,3 +66,13 @@ class Sollicitation(forms.Form):
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text="Présentez-vous et dites ce que vous attendez de ce mentorat.",
     )
+
+
+class RetourDExperience(forms.Form):
+    retour = forms.CharField(
+        label="Votre retour d'expérience",
+        max_length=LONGUEUR_MAX_DEMANDE,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Ce que ce mentorat vous a apporté, ce qui pourrait être mieux. "
+        "Seule l'école le lit.",
+    )

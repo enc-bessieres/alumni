@@ -10,9 +10,17 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
+from messagerie.models import Conversation, Message
 from notifications.models import notifier
 
-from .forms import ROLES_QUI_ACCOMPAGNENT, FiltreDesMentors, PreferencesMentorat, Sollicitation
+from .courriels import prevenir
+from .forms import (
+    ROLES_QUI_ACCOMPAGNENT,
+    FiltreDesMentors,
+    PreferencesMentorat,
+    RetourDExperience,
+    Sollicitation,
+)
 from .models import ProfilMentorat, Relation, Sujet
 
 
@@ -121,6 +129,18 @@ def solliciter(request, pk):
                 )
         except IntegrityError:
             pass
+        else:
+            prevenir(
+                request,
+                profil.membre,
+                f"{request.user.prenom} {request.user.nom} vous demande de l'accompagner",
+                [
+                    f"{request.user.prenom} {request.user.nom} vous sollicite comme mentor "
+                    "sur la plateforme des anciens de l'ENC Bessières. Voici son message :",
+                    formulaire.cleaned_data["message"],
+                    "Pour accepter ou refuser sa demande :",
+                ],
+            )
         messages.success(request, f"Votre demande est envoyée à {profil.membre.prenom}.")
         return redirect("mentorat:mes_relations")
 
@@ -135,6 +155,7 @@ def mes_relations(request):
     contexte = {
         "recues": Relation.objects.filter(mentor=request.user).select_related("mentore"),
         "envoyees": Relation.objects.filter(mentore=request.user).select_related("mentor"),
+        "formulaire_retour": RetourDExperience(),
     }
     return render(request, "mentorat/mes_relations.html", contexte)
 
@@ -162,7 +183,11 @@ def repondre(request, pk):
             )
             return redirect("mentorat:mes_relations")
         relation.statut = Relation.Statut.ACCEPTEE
-        messages.success(request, f"Vous accompagnez maintenant {relation.mentore.prenom}.")
+        messages.success(
+            request,
+            f"Vous accompagnez maintenant {relation.mentore.prenom}. "
+            "Sa demande ouvre votre conversation : répondez-lui ici.",
+        )
         texte = f"{request.user.prenom} {request.user.nom} a accepté de vous accompagner."
     elif reponse == "refuser":
         relation.statut = Relation.Statut.REFUSEE
@@ -172,8 +197,48 @@ def repondre(request, pk):
         return HttpResponseBadRequest("Réponse inconnue.")
     relation.repondue_le = timezone.now()
     relation.save(update_fields=["statut", "repondue_le"])
-    notifier(relation.mentore, texte, reverse("mentorat:mes_relations"))
-    return redirect("mentorat:mes_relations")
+    if relation.statut == Relation.Statut.REFUSEE:
+        notifier(relation.mentore, texte, reverse("mentorat:mes_relations"))
+        prevenir(
+            request,
+            relation.mentore,
+            f"{request.user.prenom} {request.user.nom} ne peut pas vous accompagner",
+            [
+                f"{request.user.prenom} {request.user.nom} ne peut pas donner suite à votre "
+                "demande de mentorat pour le moment.",
+                "D'autres mentors sont disponibles :",
+            ],
+            reverse("mentorat:liste"),
+        )
+        return redirect("mentorat:mes_relations")
+    # Acceptée : la demande devient le premier message de leur conversation, pour que le
+    # mentor n'ait plus qu'à répondre.
+    conversation = ouvrir_la_conversation(relation)
+    notifier(relation.mentore, texte, conversation.get_absolute_url())
+    prevenir(
+        request,
+        relation.mentore,
+        f"{request.user.prenom} {request.user.nom} accepte de vous accompagner",
+        [
+            f"Bonne nouvelle : {request.user.prenom} {request.user.nom} accepte d'être votre "
+            "mentor.",
+            "Votre conversation est ouverte :",
+        ],
+        conversation.get_absolute_url(),
+    )
+    return redirect(conversation)
+
+
+def ouvrir_la_conversation(relation):
+    """Leur conversation ; créée avec la demande s'ils ne se sont jamais écrit."""
+    conversation = Conversation.entre(relation.mentor, relation.mentore)
+    if conversation is None:
+        conversation = Conversation.objects.create()
+        conversation.participants.add(relation.mentor, relation.mentore)
+        Message.objects.create(
+            conversation=conversation, auteur=relation.mentore, texte=relation.message
+        )
+    return conversation
 
 
 @require_POST
@@ -195,4 +260,24 @@ def terminer(request, pk):
         reverse("mentorat:mes_relations"),
     )
     messages.success(request, "La relation de mentorat est terminée.")
+    return redirect("mentorat:mes_relations")
+
+
+@require_POST
+@reserve_aux_membres_valides
+def retour(request, pk):
+    """Après la fin d'une relation, le mentor ou le mentoré laisse son retour d'expérience."""
+    relation = get_object_or_404(
+        Relation.objects.filter(Q(mentor=request.user) | Q(mentore=request.user)),
+        pk=pk,
+        statut=Relation.Statut.TERMINEE,
+    )
+    formulaire = RetourDExperience(request.POST)
+    if formulaire.is_valid():
+        champ = "retour_du_mentor" if request.user == relation.mentor else "retour_du_mentore"
+        setattr(relation, champ, formulaire.cleaned_data["retour"])
+        relation.save(update_fields=[champ])
+        messages.success(request, "Merci : votre retour d'expérience est enregistré.")
+    else:
+        messages.error(request, "Votre retour d'expérience est vide ou trop long.")
     return redirect("mentorat:mes_relations")
