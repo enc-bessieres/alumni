@@ -45,6 +45,18 @@
       </article>
     {% endwith %}
 
+  {% elif element.type == "demande" %}
+    {% with demande=element.objet %}
+      <article class="carte">
+        <header class="carte-entete">
+          <p><small>{{ demande.auteur.prenom }} {{ demande.auteur.nom }} · {{ element.date|date:"j F Y" }}</small></p>
+          <span class="etiquette etiquette--offre">Coup de main</span>
+        </header>
+        <h2><a href="{% url 'entraide:liste' %}#demande-{{ demande.pk }}">{{ demande.symbole }} {{ demande.get_sorte_display }}</a></h2>
+        <p>{{ demande.texte|truncatechars:160 }}</p>
+      </article>
+    {% endwith %}
+
   {% elif element.type == "offre" %}
     {% with offre=element.objet %}
       <article class="carte">

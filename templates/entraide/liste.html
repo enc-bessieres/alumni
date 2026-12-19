@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Coup de main — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# Les pastilles et l'encart vide sont ceux des Ressources : même feuille, mêmes classes. #}
+  <link rel="stylesheet" href="{% static 'css/fil.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <link rel="stylesheet" href="{% static 'css/entraide.css' %}">
+  <h1>Coup de main</h1>
+
+  <p class="entraide-accroche">Un CV à relire, un entretien à préparer, vingt minutes pour découvrir un métier : demandez, un membre du réseau vous répond. Et si vous pouvez aider, un clic suffit.</p>
+
+  <details class="depliant fil-ecrire"{% if formulaire.errors %} open{% endif %}>
+    <summary class="bouton">Demander un coup de main</summary>
+    <form method="post">
+      {% csrf_token %}
+      {{ formulaire.as_div }}
+      <button type="submit">Publier ma demande</button>
+    </form>
+  </details>
+
+  <nav class="pastilles" aria-label="Filtrer les demandes">
+    <a href="{% url 'entraide:liste' %}"{% if not miennes and not sorte %} aria-current="true"{% endif %}>Toutes</a>
+    {% for valeur, libelle in sortes %}
+      <a href="?sorte={{ valeur }}"{% if sorte == valeur and not miennes %} aria-current="true"{% endif %}>{{ libelle }}</a>
+    {% endfor %}
+    <a href="?vue=miennes"{% if miennes %} aria-current="true"{% endif %}>Mes demandes</a>
+  </nav>
+
+  <div class="fil-elements">
+    {% for demande in demandes %}
+      <article class="carte demande{% if demande.reglee %} demande--reglee{% endif %}" id="demande-{{ demande.pk }}">
+        <header class="carte-entete">
+          <span class="demande-tuile" aria-hidden="true">{{ demande.symbole }}</span>
+          <p><strong>{{ demande.get_sorte_display }}</strong>
+            <small><a href="{% url 'membres:fiche' demande.auteur.pk %}">{{ demande.auteur.prenom }} {{ demande.auteur.nom }}</a> · {{ demande.cree_le|date:"j F Y" }}</small></p>
+          {% if demande.reglee %}<span class="etiquette">Réglée</span>{% endif %}
+        </header>
+        <p class="post-texte">{{ demande.texte|linebreaksbr }}</p>
+
+        {% if demande.auteur == user %}
+          {% if demande.aides.all %}
+            <ul class="demande-aides">
+              {% for aide in demande.aides.all %}
+                <li>{% include "gabarit/_avatar.html" with membre=aide.aidant petit=True %}
+                  <a href="{% url 'messagerie:ecrire' aide.aidant.pk %}">{{ aide.aidant.prenom }} {{ aide.aidant.nom }}</a> propose son aide
+                  {% if aide.remerciee %}<span class="etiquette etiquette--article">Remercié</span>{% else %}
+                    <form class="jaime" method="post" action="{% url 'entraide:remercier' aide.pk %}">{% csrf_token %}<button type="submit">🙏 Dire merci</button></form>
+                  {% endif %}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="demande-attente">Personne n'a encore répondu : vous serez prévenu par e-mail.</p>
+          {% endif %}
+          {% if not demande.reglee %}
+            <div class="carte-actions">
+              <form class="carte-action-discrete" method="post" action="{% url 'entraide:regler' demande.pk %}">{% csrf_token %}<button type="submit">C'est réglé</button></form>
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="carte-actions">
+            {% if demande.deja_propose %}
+              <span class="etiquette etiquette--article">Vous avez proposé votre aide</span>
+              <a href="{% url 'messagerie:ecrire' demande.auteur.pk %}">Reprendre la conversation</a>
+            {% else %}
+              <form class="demande-aider" method="post" action="{% url 'entraide:aider' demande.pk %}">{% csrf_token %}<button type="submit">🤝 Je peux aider</button></form>
+            {% endif %}
+            {% if demande.nb_aides %}<small>{{ demande.nb_aides }} membre{{ demande.nb_aides|pluralize }} {{ demande.nb_aides|pluralize:"a,ont" }} proposé {{ demande.nb_aides|pluralize:"son,leur" }} aide</small>{% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% empty %}
+      <div class="ressources-vide">
+        <p><strong>{% if miennes %}Vous n'avez rien demandé pour l'instant.{% else %}Aucune demande en cours.{% endif %}</strong></p>
+        <p>Un coup de main vous serait utile ? Demandez : c'est fait pour ça.</p>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -18,6 +18,7 @@
     {% include "gabarit/_avatar.html" with grand=True %}
     <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
     <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+    {% if coups_de_main %}<p><span class="fiche-coups-de-main">🤝 {{ coups_de_main }} coup{{ coups_de_main|pluralize }} de main donné{{ coups_de_main|pluralize }}</span></p>{% endif %}
     {% if membre.localisation or membre.secteur %}
       <p>{{ membre.localisation }}{% if membre.localisation and membre.secteur %} · {% endif %}{{ membre.secteur|default:"" }}</p>
     {% endif %}

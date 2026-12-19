@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from blog.models import Article
 from blog.models import Commentaire as CommentaireDArticle
+from entraide.models import Demande
 from evenements.models import Evenement
 from groupes.models import Groupe
 from membres.droits import reserve_aux_membres_valides
@@ -60,6 +61,7 @@ def elements_du_fil(membre=None):
     articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
     evenements = Evenement.objects.filter(publie=True)
     offres = offres_publiees()
+    demandes = Demande.objects.filter(retire=False, reglee=False).select_related("auteur")
     elements = (
         [{"type": "post", "date": post.cree_le, "objet": post} for post in posts]
         + [
@@ -71,6 +73,7 @@ def elements_du_fil(membre=None):
             for evenement in evenements
         ]
         + [{"type": "offre", "date": offre.creee_le, "objet": offre} for offre in offres]
+        + [{"type": "demande", "date": demande.cree_le, "objet": demande} for demande in demandes]
     )
     return sorted(elements, key=lambda element: element["date"], reverse=True)
 
