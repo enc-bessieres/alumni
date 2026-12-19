@@ -65,6 +65,15 @@ GROUPES = {
         "fil.change_commentaire",
         "fil.view_post",
         "fil.change_post",
+        # Groupes : valider les demandes de création, gérer les adhésions.
+        "groupes.view_adhesion",
+        "groupes.add_adhesion",
+        "groupes.change_adhesion",
+        "groupes.delete_adhesion",
+        "groupes.view_groupe",
+        "groupes.add_groupe",
+        "groupes.change_groupe",
+        "groupes.delete_groupe",
         # Membres : les comptes, la validation des inscriptions et les droits.
         "membres.view_membre",
         "membres.add_membre",

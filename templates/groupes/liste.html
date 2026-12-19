@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Groupes — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# La recherche et les pastilles sont celles des Ressources : même feuille, mêmes classes. #}
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <link rel="stylesheet" href="{% static 'css/groupes.css' %}">
+  <h1>Groupes</h1>
+
+  <form class="filtres ressources-recherche" method="get" action="{% url 'groupes:liste' %}" role="search">
+    <label class="visuellement-cache" for="q-groupes">Chercher un groupe</label>
+    <input type="search" id="q-groupes" name="q" value="{{ q }}" placeholder="Chercher une promo, une ville, un métier…">
+    {% if mes_groupes %}<input type="hidden" name="vue" value="mes-groupes">{% endif %}
+    <button type="submit">Chercher</button>
+    <a class="bouton bouton--secondaire" href="{% url 'groupes:creer' %}">Créer un groupe</a>
+  </form>
+
+  <nav class="pastilles" aria-label="Affichage">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}"{% if not mes_groupes %} aria-current="true"{% endif %}>Tous les groupes</a>
+    <a href="?vue=mes-groupes{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if mes_groupes %} aria-current="true"{% endif %}>Mes groupes</a>
+  </nav>
+
+  {% for groupe in en_attente %}
+    <p class="groupe-attente"><strong>{{ groupe.nom }}</strong> : votre demande de création attend la validation de l'école.</p>
+  {% endfor %}
+
+  {% if groupes %}
+    <ul class="groupes">
+      {% for groupe in groupes %}
+        <li class="groupe groupe--{{ groupe.couleur }}">
+          <a href="{{ groupe.get_absolute_url }}">
+            <span class="groupe-banniere"><span class="groupe-tuile" aria-hidden="true">{{ groupe.sigle }}</span></span>
+            <span class="groupe-corps">
+              <strong class="groupe-nom">{{ groupe.nom }}</strong>
+              <span class="groupe-description">{{ groupe.description }}</span>
+              <span class="groupe-pied">
+                {% include "groupes/_pile.html" %}
+                {% if groupe.est_membre %}<span class="etiquette etiquette--article">Membre</span>{% else %}<span class="groupe-action">Voir <span aria-hidden="true">→</span></span>{% endif %}
+              </span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="ressources-vide">
+      <p><strong>{% if q %}Aucun groupe ne correspond à votre recherche.{% elif mes_groupes %}Vous n'avez rejoint aucun groupe pour l'instant.{% else %}Aucun groupe pour l'instant.{% endif %}</strong></p>
+      <p>Une promo, une ville, un métier à réunir ? <a href="{% url 'groupes:creer' %}">Créez le groupe.</a></p>
+    </div>
+  {% endif %}
+{% endblock %}

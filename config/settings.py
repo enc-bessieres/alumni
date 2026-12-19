@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "evenements",
     "fil",
     "gabarit",  # Steeve : gabarit des pages, menu, application installable
+    "groupes",
     "membres",  # Alex : comptes, profils, annuaire
     "mentorat",  # Steeve : mentorat
     "messagerie",  # Steeve : messagerie privée

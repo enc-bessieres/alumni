@@ -22,6 +22,7 @@ urlpatterns = [
     path("emplois/", include("offres.urls")),
     path("evenements/", include("evenements.urls")),
     path("fil/", include("fil.urls")),
+    path("groupes/", include("groupes.urls")),
     path("images/", include("images.urls")),
     # Les libellés français des boîtes de dialogue de l'éditeur de texte, hors back-office.
     path(

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block titre %}Créer un groupe — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Créer un groupe</h1>
+  <p><a href="{% url 'groupes:liste' %}">← Groupes</a></p>
+  <p>Une promo, une ville, un métier, une passion : réunissez les membres qui vous ressemblent. L'école valide chaque groupe avant qu'il n'apparaisse ; vous en serez l'animateur.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <p><button type="submit">Proposer ce groupe</button></p>
+  </form>
+{% endblock %}

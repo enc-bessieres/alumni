@@ -30,6 +30,7 @@ from accueil.fausses_donnees import NOMBRE_PAR_DEFAUT, generer_membres
 from accueil.fausses_offres import generer_offres
 from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
 from evenements.models import Evenement
+from groupes.exemples import creer_exemples as creer_groupes_exemples
 from offres.models import Offre
 from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
 from ressources.exemples import creer_exemples
@@ -149,13 +150,14 @@ class Command(BaseCommand):
         Evenement.objects.bulk_create(nouveaux_evenements)
 
         ressources = creer_exemples()
+        groupes = creer_groupes_exemples(Membre.objects.filter(email__regex=FAUSSES_ADRESSES))
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "
                 f"{offres_supprimees} fausses offres supprimées, {len(nouvelles_offres)} créées. "
                 f"{evenements_supprimes} faux événements supprimés, "
                 f"{len(nouveaux_evenements)} créés. "
-                f"{ressources} ressources d'exemple. "
+                f"{ressources} ressources et {groupes} groupes d'exemple. "
                 "Mot de passe commun : MOT_DE_PASSE_DONNEES_DEV dans .env."
             )
         )

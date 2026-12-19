@@ -25,7 +25,7 @@ MENU = [
     Entree("Fil d'actualité", "fil:fil", libelle_court="Fil"),
     Entree("Annuaire", "membres:annuaire"),
     Entree("Mentorat", "mentorat:liste"),
-    Entree("Groupes", "gabarit:groupes"),
+    Entree("Groupes", "groupes:liste"),
     Entree("Actualités", "blog:liste"),
     Entree("Emplois & stages", "offres:liste"),
     Entree("Événements", "evenements:liste"),
