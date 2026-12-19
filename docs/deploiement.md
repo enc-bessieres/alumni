@@ -251,10 +251,18 @@ Fait pour la recette le 19 décembre 2026 ; les écrans sont ceux de cette date.
 
 ### LinkedIn
 
-1. Ouvrir <https://www.linkedin.com/developers/apps>, « Create app ». LinkedIn demande de rattacher l'application à une page d'entreprise : celle de l'école.
-2. Onglet **Products** : demander « Sign In with LinkedIn using OpenID Connect » (accordé tout de suite).
-3. Onglet **Auth**, « Authorized redirect URLs » : `https://alumni.enc-slam.cloud/compte/oidc/linkedin/login/callback/`
-4. Copier « Client ID » et « Primary Client Secret » dans `.env` : `LINKEDIN_CLIENT_ID` et `LINKEDIN_CLIENT_SECRET`.
+Fait pour la recette le 19 décembre 2026 ; les écrans sont ceux de cette date.
+
+1. Ouvrir <https://www.linkedin.com/developers/apps>, « Create app » :
+   - *App name* : `Alumni ENC Bessières` ;
+   - *LinkedIn Page* : la page de l'école, que LinkedIn impose pour rattacher l'application ;
+   - *App logo* : obligatoire, une image carrée.
+2. Onglet **Products** : sur la ligne « Sign In with LinkedIn using OpenID Connect », « Request access ». L'accord est immédiat.
+3. Onglet **Auth**, « Authorized redirect URLs for your app » : ajouter `https://alumni.enc-slam.cloud/compte/oidc/linkedin/login/callback/`, barre oblique finale comprise, puis « Update ».
+4. Toujours dans l'onglet **Auth** : relever le « Client ID » et le « Primary Client Secret ».
+5. Sur le serveur, ajouter à `deploiement/.env` les lignes `LINKEDIN_CLIENT_ID=` et `LINKEDIN_CLIENT_SECRET=`.
+
+Si celui qui crée l'application n'administre pas la page de l'école, un administrateur de la page doit la valider : onglet **Settings**, bouton « Verify », qui donne un lien à lui transmettre.
 
 ### Appliquer
 
