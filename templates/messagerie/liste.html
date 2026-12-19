@@ -1,22 +1,19 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Messages — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
-  <h1>Messages</h1>
-  {% if lignes %}
-    <ul class="conversations">
-      {% for conversation, autres in lignes %}
-        <li{% if conversation.non_lue %} class="non-lue"{% endif %}>
-          <a href="{{ conversation.get_absolute_url }}">
-            {% if conversation.non_lue %}<span class="visuellement-cache">Non lue : </span>{% endif %}
-            {% for membre in autres %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
-          </a>
-          <p>{{ conversation.dernier_message|truncatechars:80 }}</p>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Aucune conversation. Pour écrire à un membre, passez par l'annuaire.</p>
-  {% endif %}
+  <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
+  <h1 class="visuellement-cache">Messages</h1>
+  {# Sur téléphone, cette page montre la liste seule ; sur ordinateur, la liste et une invitation. #}
+  <div class="messagerie messagerie--liste">
+    <aside class="messagerie-liste" aria-label="Mes conversations">
+      <p class="liste-entete">Messages <a class="bouton bouton--secondaire" href="{% url 'membres:annuaire' %}">Nouveau</a></p>
+      {% include "messagerie/_conversations.html" %}
+    </aside>
+    <section class="messagerie-panneau messagerie-panneau--vide">
+      <p>Choisissez une conversation, ou écrivez à un membre depuis l'annuaire ou le mentorat.</p>
+    </section>
+  </div>
 {% endblock %}

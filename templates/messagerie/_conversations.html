@@ -1,0 +1,21 @@
+{# Le volet des conversations. Il se redemande toutes les 15 secondes : un message reçu ailleurs fait remonter sa conversation, en gras. #}
+<ul id="conversations" class="conversations"
+    hx-get="{% url 'messagerie:liste' %}?volet=1{% if ouverte %}&ouverte={{ ouverte }}{% endif %}"
+    hx-trigger="every 15s" hx-swap="outerHTML">
+  {% for conversation, autres in lignes %}
+    <li class="{% if conversation.non_lue %}non-lue{% endif %}{% if conversation.pk == ouverte %} ouverte{% endif %}">
+      <a href="{{ conversation.get_absolute_url }}"{% if conversation.pk == ouverte %} aria-current="page"{% endif %}>
+        {% if autres %}{% include "gabarit/_avatar.html" with membre=autres.0 %}{% else %}<span class="avatar" aria-hidden="true">?</span>{% endif %}
+        <span class="conversation-nom">
+          {% if conversation.non_lue %}<span class="visuellement-cache">Non lue : </span>{% endif %}
+          {% for membre in autres %}{{ membre.prenom }} {{ membre.nom }}{% if not forloop.last %}, {% endif %}{% empty %}Compte supprimé{% endfor %}
+        </span>
+        <time class="conversation-heure" datetime="{{ conversation.modifiee_le|date:'c' }}">{% if conversation.modifiee_le|date:"Ymd" == aujourdhui|date:"Ymd" %}{{ conversation.modifiee_le|date:"H:i" }}{% elif conversation.modifiee_le|date:"Ymd" == hier|date:"Ymd" %}Hier{% else %}{{ conversation.modifiee_le|date:"j M" }}{% endif %}</time>
+        <span class="conversation-apercu">{% if conversation.dernier_auteur == user.pk %}Vous : {% endif %}{{ conversation.dernier_message|truncatechars:60 }}</span>
+        {% if conversation.non_lue %}<span class="conversation-point" aria-hidden="true"></span>{% endif %}
+      </a>
+    </li>
+  {% empty %}
+    <li class="conversations-vide">Aucune conversation. Pour écrire à un membre, passez par l'annuaire.</li>
+  {% endfor %}
+</ul>

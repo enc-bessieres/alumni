@@ -6,7 +6,7 @@
         {% if message.envoye_le|date:"Ymd" == aujourdhui|date:"Ymd" %}Aujourd'hui{% elif message.envoye_le|date:"Ymd" == hier|date:"Ymd" %}Hier{% else %}{{ message.envoye_le|date:"l j F Y" }}{% endif %}
       </li>
     {% endif %}
-    <li class="bulle{% if message.auteur_id == user.pk %} bulle--envoyee{% endif %}">
+    <li id="message-{{ message.pk }}" class="bulle{% if message.auteur_id == user.pk %} bulle--envoyee{% endif %}">
       <span class="visuellement-cache">{% if message.auteur_id == user.pk %}Vous{% elif message.auteur %}{{ message.auteur.prenom }}{% else %}Compte supprimé{% endif %} :</span>
       <p>{{ message.texte|linebreaksbr }}</p>
       <time datetime="{{ message.envoye_le|date:'c' }}">{{ message.envoye_le|date:"H:i" }}</time>

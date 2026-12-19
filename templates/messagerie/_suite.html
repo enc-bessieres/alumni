@@ -1,6 +1,5 @@
-{# Toutes les 5 secondes, HTMX demande les messages arrivés après le dernier affiché et remplace cette ligne invisible par eux, suivis d'une nouvelle ligne (#210). Sans JavaScript, rien ne se passe. #}
-{% with dernier=bulles|last %}
-  <li id="suite" class="fil-suite" aria-hidden="true"
-      hx-get="{% url 'messagerie:nouveaux' conversation.pk %}{% if dernier %}?apres={{ dernier.message.pk }}{% endif %}"
-      hx-trigger="every 5s" hx-swap="outerHTML"></li>
-{% endwith %}
+{# Toutes les 5 secondes, HTMX demande ce qui a changé depuis le dernier message affiché et remplace cette ligne par les nouveaux messages, suivis d'une nouvelle ligne (#210). Elle porte aussi l'accusé « Vu ». Sans JavaScript, rien ne se passe. #}
+<li id="suite" class="fil-suite{% if vu %} fil-suite--vu{% endif %}" data-dernier="{{ dernier_pk|default:'' }}"{% if not vu %} aria-hidden="true"{% endif %}
+    hx-get="{% url 'messagerie:nouveaux' conversation.pk %}{% if dernier_pk %}?apres={{ dernier_pk }}{% endif %}"
+    hx-vals='{"vu": "{{ vu|yesno:"1,0" }}"}'
+    hx-trigger="every 5s" hx-swap="outerHTML">{% if vu %}Vu{% endif %}</li>
