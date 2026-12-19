@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from referentiels.models import Formation
 
+from .completude import completude
 from .droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
 from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet, PhotoForm, SituationForm
 from .models import Experience, Membre
@@ -199,7 +200,12 @@ def profil(request):
         parcours.save()
         messages.success(request, "Votre profil est enregistré.")
         return redirect("membres:profil")
-    return render(request, "membres/profil.html", {"situation": situation, "parcours": parcours})
+    contexte = {
+        "situation": situation,
+        "parcours": parcours,
+        "completude": completude(request.user),
+    }
+    return render(request, "membres/profil.html", contexte)
 
 
 @require_http_methods(["GET", "POST"])

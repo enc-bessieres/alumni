@@ -1,0 +1,16 @@
+{# Le profil guidé : une jauge et les étapes restantes. Rien quand le profil est complet. #}
+{% if completude and not completude.complet %}
+  <section class="completude" aria-labelledby="titre-completude">
+    <div class="completude-entete">
+      <h2 id="titre-completude">Votre profil est complet à {{ completude.pourcentage }} %</h2>
+      <a class="bouton" href="{{ completude.suivante.lien }}">{{ completude.suivante.libelle }}</a>
+    </div>
+    <progress class="completude-jauge" value="{{ completude.pourcentage }}" max="100">{{ completude.pourcentage }} %</progress>
+    <p>Une fiche complète est trouvée dans l'annuaire, par vos camarades comme par les recruteurs.</p>
+    <ul class="completude-etapes">
+      {% for etape in completude.etapes %}
+        <li{% if etape.fait %} class="completude-fait"{% endif %}>{% if etape.fait %}<span class="visuellement-cache">Fait : </span>{{ etape.libelle }}{% else %}<a href="{{ etape.lien }}">{{ etape.libelle }}</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

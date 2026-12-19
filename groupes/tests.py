@@ -8,10 +8,12 @@ from django.urls import reverse
 
 from fil.models import Post
 from notifications.models import Notification
+from referentiels.models import Diplome, Formation
 
 from .admin import valider
 from .exemples import creer_exemples
-from .models import Adhesion, Groupe
+from .models import Adhesion, Depart, Groupe
+from .promos import inscrire
 
 LISTE = reverse("groupes:liste")
 CREER = reverse("groupes:creer")
@@ -136,3 +138,52 @@ class GroupesTests(TestCase):
         exemples = Groupe.objects.filter(nom__endswith="(exemple)")
         self.assertEqual(exemples.count(), 4)
         self.assertTrue(Adhesion.objects.filter(groupe__in=exemples).exists())
+
+
+class GroupesDePromoTests(TestCase):
+    def setUp(self):
+        self.sio = Diplome.objects.get(nom="BTS SIO")
+        self.alice, self.bruno, self.chloe = membre("Alice"), membre("Bruno"), membre("Chloe")
+        for ancien in (self.alice, self.bruno):
+            Formation.objects.create(membre=ancien, diplome=self.sio, promo=2024)
+        Formation.objects.create(membre=self.chloe, diplome=self.sio, promo=2019)
+        # Une promo inconnue (import Datalumni) ne donne aucun groupe.
+        Formation.objects.create(membre=self.chloe, diplome=Diplome.objects.get(nom="BTS CG"))
+
+    def test_chaque_membre_est_inscrit_dans_le_groupe_de_sa_promo(self):
+        self.assertEqual(inscrire(), 3)
+        self.assertEqual(inscrire(), 0)  # rejouable
+        promo = Groupe.objects.get(diplome=self.sio, promo=2024)
+        self.assertEqual(
+            (promo.nom, promo.slug, promo.sigle, promo.statut),
+            ("BTS SIO · Promo 2024", "bts-sio-promo-2024", "24", Groupe.Statut.VALIDE),
+        )
+        self.assertEqual(promo.adhesions.count(), 2)
+        self.assertEqual(Groupe.objects.count(), 2)
+
+    def test_celui_qui_s_est_retire_de_l_annuaire_n_est_pas_inscrit_d_office(self):
+        self.bruno.visible_dans_annuaire = False
+        self.bruno.save()
+        inscrire()
+        self.assertFalse(Adhesion.objects.filter(membre=self.bruno).exists())
+
+    def test_la_liste_inscrit_le_membre_et_ne_montre_que_sa_promo(self):
+        inscrire([self.chloe.pk])
+        self.client.force_login(self.alice)
+        reponse = self.client.get(LISTE)
+        self.assertContains(reponse, "BTS SIO · Promo 2024")
+        self.assertContains(reponse, "Ma promo")
+        self.assertNotContains(reponse, "Promo 2019")
+        self.assertContains(self.client.get(LISTE, {"q": "2019"}), "Promo 2019")
+
+    def test_quitter_sa_promo_est_respecte_jusqu_a_ce_qu_on_y_revienne(self):
+        inscrire()
+        promo = Groupe.objects.get(promo=2024)
+        self.client.force_login(self.alice)
+        self.client.post(reverse("groupes:quitter", args=[promo.slug]))
+        self.assertEqual(inscrire(), 0)
+        self.client.get(LISTE)
+        self.assertFalse(promo.adhesions.filter(membre=self.alice).exists())
+        self.client.post(reverse("groupes:rejoindre", args=[promo.slug]))
+        self.assertFalse(Depart.objects.exists())
+        self.assertTrue(promo.adhesions.filter(membre=self.alice).exists())

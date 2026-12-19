@@ -2022,3 +2022,86 @@ body {
 .smileys-grille button:focus-visible {
   background: var(--bordeaux-clair);
 }
+
+/* ---------- Profil guidé : la jauge et les étapes (membres/_completude.html) ---------- */
+
+.completude {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--orange-enc);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.completude-entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.completude h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.completude p {
+  margin: 0.5rem 0;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+.completude-jauge {
+  display: block;
+  width: 100%;
+  height: 0.625rem;
+  margin-top: 0.875rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--rayon-pilule);
+  background: var(--fond-page);
+  appearance: none;
+}
+
+.completude-jauge::-webkit-progress-bar {
+  background: var(--fond-page);
+}
+
+.completude-jauge::-webkit-progress-value {
+  border-radius: var(--rayon-pilule);
+  background: linear-gradient(90deg, var(--orange-enc), var(--bordeaux));
+}
+
+.completude-jauge::-moz-progress-bar {
+  border-radius: var(--rayon-pilule);
+  background: linear-gradient(90deg, var(--orange-enc), var(--bordeaux));
+}
+
+.completude-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  font-size: var(--taille-petite);
+  list-style: none;
+}
+
+.completude-etapes li::before {
+  margin-right: 0.375rem;
+  color: var(--bordure-forte);
+  content: "○";
+}
+
+.completude-etapes .completude-fait {
+  color: var(--texte-doux);
+  text-decoration: line-through;
+}
+
+.completude-etapes .completude-fait::before {
+  color: var(--succes);
+  content: "✓";
+}

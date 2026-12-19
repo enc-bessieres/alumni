@@ -36,9 +36,9 @@ class AdhesionInline(admin.TabularInline):
 class GroupeAdmin(admin.ModelAdmin):
     """Les demandes de création arrivent « en attente » : le filtre par statut les liste."""
 
-    list_display = ["nom", "statut", "createur", "cree_le"]
-    list_filter = ["statut"]
+    list_display = ["nom", "statut", "promo", "createur", "cree_le"]
+    list_filter = ["statut", "diplome"]
     search_fields = ["nom", "description"]
-    readonly_fields = ["createur", "cree_le"]
+    readonly_fields = ["createur", "diplome", "promo", "cree_le"]
     inlines = [AdhesionInline]
     actions = [valider, refuser]
