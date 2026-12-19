@@ -31,6 +31,7 @@ from accueil.fausses_offres import generer_offres
 from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
 from evenements.models import Evenement
 from groupes.exemples import creer_exemples as creer_groupes_exemples
+from groupes.promos import inscrire as inscrire_dans_les_promos
 from offres.models import Offre
 from referentiels.models import Diplome, Formation, Secteur, Site, TypeDeContrat
 from ressources.exemples import creer_exemples
@@ -151,6 +152,7 @@ class Command(BaseCommand):
 
         ressources = creer_exemples()
         groupes = creer_groupes_exemples(Membre.objects.filter(email__regex=FAUSSES_ADRESSES))
+        inscrire_dans_les_promos()
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "

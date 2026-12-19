@@ -3,6 +3,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 from blog.models import Article
+from membres.completude import completude
 from membres.droits import est_membre_valide
 from membres.models import Membre
 from membres.views import membres_de_l_annuaire
@@ -38,6 +39,7 @@ def index(request):
             "a_la_une": a_la_une,
             "derniers_inscrits": derniers_inscrits,
             "nb_mentors": nb_mentors,
+            "completude": completude(request.user),
         },
     )
 

@@ -37,7 +37,7 @@
               <span class="groupe-description">{{ groupe.description }}</span>
               <span class="groupe-pied">
                 {% include "groupes/_pile.html" %}
-                {% if groupe.est_membre %}<span class="etiquette etiquette--article">Membre</span>{% else %}<span class="groupe-action">Voir <span aria-hidden="true">→</span></span>{% endif %}
+                {% if groupe.est_membre %}<span class="etiquette etiquette--article">{% if groupe.promo %}Ma promo{% else %}Membre{% endif %}</span>{% else %}<span class="groupe-action">Voir <span aria-hidden="true">→</span></span>{% endif %}
               </span>
             </span>
           </a>

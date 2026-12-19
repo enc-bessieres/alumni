@@ -45,12 +45,30 @@ class Groupe(models.Model):
     membres = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="Adhesion", related_name="groupes", blank=True
     )
+    # Remplis ensemble pour un groupe de promo, créé par le site (groupes/promos.py).
+    diplome = models.ForeignKey(
+        "referentiels.Diplome",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="groupes",
+        verbose_name="diplôme",
+    )
+    promo = models.PositiveSmallIntegerField("promo", null=True, blank=True, editable=False)
     cree_le = models.DateTimeField("créé le", auto_now_add=True)
 
     class Meta:
         verbose_name = "groupe"
         verbose_name_plural = "groupes"
         ordering = ["nom"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["diplome", "promo"],
+                condition=models.Q(promo__isnull=False),
+                name="un_groupe_par_diplome_et_promo",
+            )
+        ]
 
     def __str__(self):
         return self.nom
@@ -66,7 +84,9 @@ class Groupe(models.Model):
 
     @property
     def sigle(self):
-        """Les initiales des deux premiers mots, pour la tuile du groupe. Sans « du », « à »…"""
+        """Pour la tuile : l'année d'une promo (« 24 »), sinon les initiales de deux mots."""
+        if self.promo:
+            return f"{self.promo % 100:02d}"
         tous = [mot for mot in self.nom.replace("-", " ").split() if mot[0].isalnum()]
         mots = [mot for mot in tous if len(mot) > 2] or tous
         return "".join(mot[0] for mot in mots[:2]).upper()
@@ -95,3 +115,25 @@ class Adhesion(models.Model):
 
     def __str__(self):
         return f"{self.membre} dans {self.groupe}"
+
+
+class Depart(models.Model):
+    """
+    Un membre a quitté un groupe de promo : le site ne l'y réinscrit pas d'office.
+    Effacé s'il rejoint le groupe de lui-même.
+    """
+
+    groupe = models.ForeignKey(Groupe, on_delete=models.CASCADE, related_name="departs")
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="departs_de_groupes"
+    )
+
+    class Meta:
+        verbose_name = "départ d'un groupe de promo"
+        verbose_name_plural = "départs des groupes de promo"
+        constraints = [
+            models.UniqueConstraint(fields=["groupe", "membre"], name="un_depart_par_membre")
+        ]
+
+    def __str__(self):
+        return f"{self.membre} a quitté {self.groupe}"

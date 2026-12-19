@@ -9,7 +9,8 @@ from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
 
 from .forms import GroupeForm
-from .models import Adhesion, Groupe
+from .models import Adhesion, Depart, Groupe
+from .promos import inscrire
 
 
 def groupes_valides(membre):
@@ -29,6 +30,8 @@ def groupes_valides(membre):
 @reserve_aux_membres_valides
 def liste(request):
     """Tous les groupes, les miens d'abord. ?q= cherche dans le nom et la description."""
+    # Le membre retrouve ses groupes de promo dès sa première visite, sans attendre la commande.
+    inscrire([request.user.pk])
     groupes = groupes_valides(request.user)
     q = request.GET.get("q", "").strip()[:100]
     for mot in q.split():
@@ -38,6 +41,9 @@ def liste(request):
     mes_groupes = request.GET.get("vue") == "mes-groupes"
     if mes_groupes:
         groupes = groupes.filter(est_membre=True)
+    elif not q:
+        # Des centaines de promos noieraient la liste : celles des autres se trouvent en cherchant.
+        groupes = groupes.filter(Q(promo__isnull=True) | Q(est_membre=True))
     contexte = {
         "groupes": groupes.order_by("-est_membre", "-nb_membres", "nom"),
         "q": q,
@@ -80,6 +86,7 @@ def detail(request, slug):
 def rejoindre(request, slug):
     groupe = get_object_or_404(groupes_valides(request.user), slug=slug)
     _, cree = Adhesion.objects.get_or_create(groupe=groupe, membre=request.user)
+    Depart.objects.filter(groupe=groupe, membre=request.user).delete()
     if cree:
         messages.success(request, f"Bienvenue dans le groupe « {groupe.nom} » !")
         for adhesion in groupe.adhesions.filter(animateur=True).exclude(membre=request.user):
@@ -97,6 +104,8 @@ def rejoindre(request, slug):
 def quitter(request, slug):
     groupe = get_object_or_404(groupes_valides(request.user), slug=slug)
     if Adhesion.objects.filter(groupe=groupe, membre=request.user).delete()[0]:
+        if groupe.promo:
+            Depart.objects.get_or_create(groupe=groupe, membre=request.user)
         messages.success(request, f"Vous avez quitté le groupe « {groupe.nom} ».")
     return redirect(groupe)
 
