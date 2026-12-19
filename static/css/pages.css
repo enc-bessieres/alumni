@@ -315,3 +315,46 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* Annuaire : recherches rapides « Je cherche… », poste et ville sur les fiches. */
+.je-cherche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 1.25rem;
+  font-size: var(--taille-petite);
+}
+
+.je-cherche span {
+  color: var(--texte-doux);
+  font-weight: 700;
+}
+
+.je-cherche a {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--bordure);
+  background: var(--fond);
+  color: var(--bordeaux);
+  text-decoration: none;
+}
+
+.je-cherche a:hover {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux-clair);
+}
+
+.filtres-effacer {
+  margin-left: 0.75rem;
+  font-size: var(--taille-petite);
+}
+
+.fiche-poste,
+.fiche-lieu {
+  margin: 0.125rem 0;
+  font-size: var(--taille-petite);
+}
+
+.fiche-lieu {
+  color: var(--texte-doux);
+}

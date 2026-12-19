@@ -1,15 +1,16 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import Exists, F, Max, OuterRef, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
+from django.utils.http import urlencode
 from django.views.decorators.http import require_GET, require_http_methods
 
 from referentiels.models import Formation
 
 from .droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
 from .forms import FiltresAnnuaire, ParametresForm, ParcoursFormSet, PhotoForm, SituationForm
-from .models import Membre
+from .models import Experience, Membre
 
 MEMBRES_PAR_PAGE = 25
 
@@ -39,9 +40,14 @@ def filtrer(membres, filtres):
     # Chaque mot doit se trouver dans le prénom ou le nom, sans tenir compte des accents ni des
     # majuscules : « lea martin » trouve « Léa Martin ». L'ORM passe les mots en paramètres de
     # la requête, jamais collés dans le SQL (règle 4).
+    # Le mot peut aussi être un poste ou une entreprise du parcours : « audit », « SNCF ».
+    # Exists, et pas une jointure : un membre qui a deux postes « audit » ne sort qu'une fois.
     for mot in filtres.get("q", "").split():
+        postes = Experience.objects.filter(membre=OuterRef("pk")).filter(
+            Q(intitule__unaccent__icontains=mot) | Q(organisation__unaccent__icontains=mot)
+        )
         membres = membres.filter(
-            Q(prenom__unaccent__icontains=mot) | Q(nom__unaccent__icontains=mot)
+            Q(prenom__unaccent__icontains=mot) | Q(nom__unaccent__icontains=mot) | Exists(postes)
         )
     if filtres.get("categorie"):
         membres = membres.filter(categorie=filtres["categorie"])
@@ -54,7 +60,57 @@ def filtrer(membres, filtres):
     if conditions:
         formations = Formation.objects.filter(membre=OuterRef("pk"), **conditions)
         membres = membres.filter(Exists(formations))  # Exists : chaque membre une seule fois
+
+    if filtres.get("secteur"):
+        membres = membres.filter(secteur=filtres["secteur"])
+    if filtres.get("lieu"):
+        # La ville du membre, ou celle de son poste actuel.
+        postes_ici = Experience.objects.filter(
+            membre=OuterRef("pk"), fin=None, lieu__unaccent__icontains=filtres["lieu"]
+        )
+        membres = membres.filter(
+            Q(localisation__unaccent__icontains=filtres["lieu"]) | Exists(postes_ici)
+        )
+    if filtres.get("recherche"):
+        membres = membres.filter(recherche_opportunite=True)
     return membres
+
+
+def trier(membres, tri):
+    """Par nom (par défaut), par promo la plus récente ou par date d'inscription."""
+    if tri == "promo":
+        # Un membre sans promo connue passe après les autres.
+        return membres.annotate(derniere_promo=Max("formations__promo")).order_by(
+            F("derniere_promo").desc(nulls_last=True), "nom", "prenom", "pk"
+        )
+    if tri == "recents":
+        return membres.order_by("-cree_le", "-pk")
+    return membres
+
+
+def raccourcis(membre):
+    """
+    « Je cherche… » : des recherches toutes faites à partir du profil du membre connecté. Un
+    raccourci n'apparaît que si le profil a de quoi le remplir.
+    """
+    liens = []
+    formation = (
+        membre.formations.exclude(promo=None).select_related("diplome").order_by("-promo").first()
+    )
+    if formation:
+        liens.append(
+            (
+                f"Ma promo ({formation.diplome} {formation.promo})",
+                {"diplome": formation.diplome_id, "promo": formation.promo},
+            )
+        )
+    if membre.localisation:
+        liens.append((f"Près de moi ({membre.localisation})", {"lieu": membre.localisation}))
+    if membre.secteur_id:
+        liens.append((f"Mon secteur ({membre.secteur})", {"secteur": membre.secteur_id}))
+    liens.append(("En recherche d'opportunité", {"recherche": "on"}))
+    liens.append(("Les derniers inscrits", {"tri": "recents"}))
+    return [(libelle, urlencode(parametres)) for libelle, parametres in liens]
 
 
 @require_GET
@@ -64,15 +120,21 @@ def annuaire(request):
     # Une valeur invalide (promo=abc…) est ignorée : on garde seulement les filtres valides.
     formulaire.is_valid()
     membres = filtrer(membres_de_l_annuaire(), formulaire.cleaned_data)
-    # Les formations des 25 membres de la page en une requête, au lieu d'une par membre.
-    membres = membres.prefetch_related(formations_completes())
+    membres = trier(membres, formulaire.cleaned_data.get("tri"))
+    # Les formations et les postes des 25 membres de la page en deux requêtes, pas une par membre.
+    membres = membres.prefetch_related(formations_completes(), "experiences")
     page = Paginator(membres, MEMBRES_PAR_PAGE).get_page(request.GET.get("page"))
 
     # Les liens « Page suivante » gardent la recherche et les filtres : ?q=…&promo=…&page=
     parametres = request.GET.copy()
     parametres.pop("page", None)
     lien_page = f"?{parametres.urlencode()}&page=" if parametres else "?page="
-    contexte = {"formulaire": formulaire, "page": page, "lien_page": lien_page}
+    contexte = {
+        "formulaire": formulaire,
+        "page": page,
+        "lien_page": lien_page,
+        "raccourcis": raccourcis(request.user),
+    }
 
     # HTMX ne redemande que la liste ; un retour arrière du navigateur redemande la page entière.
     partiel = (

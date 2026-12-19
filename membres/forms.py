@@ -2,7 +2,7 @@ from django import forms
 from django.core.files.uploadedfile import UploadedFile
 
 from images.outils import photo_de_profil, verifier_taille
-from referentiels.models import Diplome, Formation, Site
+from referentiels.models import Diplome, Formation, Secteur, Site
 
 from .models import Experience, Membre
 
@@ -13,7 +13,13 @@ class FiltresAnnuaire(forms.Form):
     une recherche se partage par un simple lien. Tous les champs sont facultatifs.
     """
 
-    q = forms.CharField(label="Nom ou prénom", required=False, max_length=100)
+    TRIS = [
+        ("", "Nom"),
+        ("promo", "Promo la plus récente"),
+        ("recents", "Derniers inscrits"),
+    ]
+
+    q = forms.CharField(label="Nom, poste ou entreprise", required=False, max_length=100)
     categorie = forms.ChoiceField(
         label="Catégorie",
         required=False,
@@ -26,6 +32,12 @@ class FiltresAnnuaire(forms.Form):
         label="Diplôme", required=False, queryset=Diplome.objects.all(), empty_label="Tous"
     )
     promo = forms.TypedChoiceField(label="Promo", required=False, coerce=int, empty_value=None)
+    secteur = forms.ModelChoiceField(
+        label="Secteur", required=False, queryset=Secteur.objects.all(), empty_label="Tous"
+    )
+    lieu = forms.CharField(label="Ville ou pays", required=False, max_length=100)
+    recherche = forms.BooleanField(label="En recherche d'opportunité", required=False)
+    tri = forms.ChoiceField(label="Trier par", required=False, choices=TRIS)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

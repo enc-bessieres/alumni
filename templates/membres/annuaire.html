@@ -16,8 +16,15 @@
         {{ champ }}
       </p>
     {% endfor %}
-    <p><button type="submit">Rechercher</button></p>
+    <p><button type="submit">Rechercher</button> <a class="filtres-effacer" href="{% url 'membres:annuaire' %}">Tout effacer</a></p>
   </form>
+
+  {# « Je cherche… » : des recherches toutes faites à partir de mon profil. #}
+  <nav class="je-cherche" aria-label="Recherches rapides">
+    <span>Je cherche :</span>
+    {% for libelle, parametres in raccourcis %}<a class="etiquette" href="?{{ parametres }}">{{ libelle }}</a>{% endfor %}
+    <a class="etiquette" href="{% url 'mentorat:liste' %}">Un mentor</a>
+  </nav>
 
   <div id="resultats">
     {% include "membres/_resultats.html" %}
