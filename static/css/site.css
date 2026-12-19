@@ -7,12 +7,13 @@
 
 /* Couleurs, typographie et mouvements : définis ici, une seule fois. */
 :root {
-  /* Relevés sur le logo du site enc-bessieres.org ; à confirmer avec la charte graphique. */
+  /* Relevés dans les feuilles de style du site enc-bessieres.org (aubergine #370028, orange
+     #ef7d00) ; à confirmer avec la charte graphique. */
   --bordeaux: #55001f;
   --bordeaux-survol: #750030;
   --bordeaux-fonce: #370028;
   --bordeaux-clair: #f7e9ed;
-  --orange-enc: #f39200;
+  --orange-enc: #ef7d00;
   /* Étiquettes du fil : une teinte claire et son texte foncé, lisibles (contraste AA). */
   --orange-clair: #fff4e0;
   --orange-texte: #8a4600;
@@ -40,7 +41,7 @@
   --orange-survol: #ffa31a;
   --sur-orange: #1f1a1c;
   /* Lueur orange du bandeau de l'accueil. */
-  --orange-halo: rgb(243 146 0 / 35%);
+  --orange-halo: rgb(239 125 0 / 35%);
   /* Halo autour du champ en cours de saisie. */
   --anneau: 0 0 0 4px rgb(85 0 31 / 14%);
 
