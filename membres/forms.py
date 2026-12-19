@@ -35,7 +35,12 @@ class FiltresAnnuaire(forms.Form):
     secteur = forms.ModelChoiceField(
         label="Secteur", required=False, queryset=Secteur.objects.all(), empty_label="Tous"
     )
-    lieu = forms.CharField(label="Ville ou pays", required=False, max_length=100)
+    lieu = forms.CharField(
+        label="Ville ou pays",
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={"data-ville": ""}),
+    )
     recherche = forms.BooleanField(label="En recherche d'opportunité", required=False)
     tri = forms.ChoiceField(label="Trier par", required=False, choices=TRIS)
 
@@ -126,13 +131,18 @@ class SituationForm(forms.ModelForm):
     class Meta:
         model = Membre
         fields = ["localisation", "secteur", "recherche_opportunite"]
+        # data-ville : static/js/villes.js propose les communes pendant la saisie.
+        widgets = {"localisation": forms.TextInput(attrs={"data-ville": ""})}
         labels = {
             "localisation": "Où vivez-vous ?",
             "secteur": "Secteur d'activité",
             "recherche_opportunite": "Je suis en recherche d'opportunité",
         }
         help_texts = {
-            "localisation": "Facultatif. Une ville ou un pays, par exemple « Lyon ».",
+            "localisation": (
+                "Facultatif. Une ville ou un pays, par exemple « Lyon ». "
+                "Tapez un code postal pour retrouver la ville."
+            ),
             "recherche_opportunite": (
                 "Un emploi, un stage ou une alternance : les membres validés le voient sur votre "
                 "fiche."
