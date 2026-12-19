@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titre %}Écrire un article - Alumni ENC Bessières{% endblock %}
+{% block titre %}{% if article %}Modifier mon article{% else %}Écrire un article{% endif %} — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
 <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% if article %}
+<h1>Modifier mon article</h1>
+<p>L'adresse de l'article ne change pas. La page indiquera qu'il a été modifié.</p>
+{% else %}
 <h1>Écrire un article</h1>
 <p>Votre article sera visible par tous dès son envoi.</p>
+{% endif %}
 <form class="ecrire-article" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {# Avant l'éditeur : c'est ce qui met ses boîtes de dialogue en français. #}
   <script src="{% url 'traductions-js' %}"></script>
   {{ formulaire.media }}
   {{ formulaire.as_div }}
-  <button type="submit">Envoyer</button>
+  <button type="submit">{% if article %}Enregistrer{% else %}Envoyer{% endif %}</button>
+  {% if article %}<a href="{{ article.get_absolute_url }}">Annuler</a>{% endif %}
 </form>
 {% endblock %}

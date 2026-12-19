@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Supprimer mon article — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+<link rel="stylesheet" href="{% static 'css/blog.css' %}">
+<h1>Supprimer mon article</h1>
+<p>Voulez-vous vraiment supprimer « {{ article.titre }} » ? Ses commentaires et ses J'aime disparaissent avec lui. C'est définitif.</p>
+<form class="article-suppression" method="post">
+  {% csrf_token %}
+  <button type="submit">Supprimer définitivement</button>
+  <a class="bouton bouton--secondaire" href="{{ article.get_absolute_url }}">Annuler</a>
+</form>
+{% endblock %}

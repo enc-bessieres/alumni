@@ -12,7 +12,7 @@
 {# Une grille de cartes ; le dernier article paru est mis en avant (static/css/blog.css). #}
 <div class="articles">
 {% for article in articles %}
-  <article class="carte-article{% if forloop.first %} carte-article--une{% endif %}">
+  <article class="carte-article{% if forloop.first and page.number == 1 %} carte-article--une{% endif %}">
     {% if article.image %}
       <img class="vignette" src="{{ article.image.url }}" alt="{{ article.texte_alternatif }}" loading="lazy">
     {% else %}
@@ -29,4 +29,11 @@
   <p>Aucun article pour l'instant.</p>
 {% endfor %}
 </div>
+{% if page.has_other_pages %}
+  <nav class="blog-pages" aria-label="Pages du blog">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Plus récents</a>{% endif %}
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Plus anciens</a>{% endif %}
+  </nav>
+{% endif %}
 {% endblock %}

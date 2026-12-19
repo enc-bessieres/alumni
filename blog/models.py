@@ -45,6 +45,9 @@ class Article(models.Model):
     )
     publie_le = models.DateTimeField("publié le", null=True, blank=True)
     cree_le = models.DateTimeField("créé le", auto_now_add=True)
+    # Rempli quand l'auteur corrige son article : la page affiche alors « (modifié) ». Pas
+    # auto_now, qui marquerait aussi les articles repris de Datalumni à chaque import.
+    modifie_le = models.DateTimeField("modifié par l'auteur le", null=True, blank=True)
     legacy_id = models.UUIDField(
         "identifiant Datalumni", unique=True, null=True, blank=True, editable=False
     )
