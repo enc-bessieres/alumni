@@ -73,7 +73,7 @@ class AlerteForm(forms.ModelForm):
         labels = {"lieu": "Ville"}
         widgets = {"lieu": forms.TextInput(attrs={"data-ville": ""})}
         help_texts = {
-            "q": "Un ou plusieurs mots, cherchés dans le titre de l'offre ou le nom de l'entreprise.",
+            "q": "Des mots cherchés dans le titre de l'offre ou le nom de l'entreprise.",
             "lieu": "Le nom de la ville, pas le code postal : tapez-le, la ville est proposée.",
         }
 
