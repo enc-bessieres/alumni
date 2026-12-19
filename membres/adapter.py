@@ -2,6 +2,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -42,6 +43,21 @@ class AdaptateurCompte(DefaultAccountAdapter):
 
 class AdaptateurReseaux(DefaultSocialAccountAdapter):
     """La connexion avec Google ou LinkedIn (réglages SOCIALACCOUNT_* de settings.py)."""
+
+    def on_authentication_error(
+        self, request, provider, error=None, exception=None, extra_context=None
+    ):
+        """
+        Le retour de Google ou LinkedIn a échoué. Si le visiteur est déjà connecté, c'est que ce
+        retour a été joué deux fois (double appui, page rechargée, lien rouvert par le téléphone) :
+        la première fois a réussi, la seconde ne peut plus. On l'envoie sur l'accueil au lieu
+        d'afficher « Échec de la connexion » à quelqu'un qui est connecté.
+        """
+        if request.user.is_authenticated:
+            raise ImmediateHttpResponse(redirect(settings.LOGIN_REDIRECT_URL))
+        super().on_authentication_error(
+            request, provider, error=error, exception=exception, extra_context=extra_context
+        )
 
     def pre_social_login(self, request, sociallogin):
         """

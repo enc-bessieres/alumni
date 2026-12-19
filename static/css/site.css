@@ -1923,7 +1923,10 @@ body {
   font-size: var(--taille-petite);
 }
 
-.installer[hidden] {
+/* Le « display » posé plus bas sur les éléments du bandeau l'emporte sur l'attribut hidden : sans
+   cette règle, la consigne pour iPhone (Safari) s'affichait aussi sur Android. */
+.installer[hidden],
+.installer [hidden] {
   display: none;
 }
 
