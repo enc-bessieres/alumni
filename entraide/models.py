@@ -8,42 +8,41 @@ from django.conf import settings
 from django.db import models
 
 
+class Sorte(models.Model):
+    """
+    Une sorte de coup de main (« Relire mon CV »), gérée dans le back-office. Les sortes de
+    départ sont chargées par la migration 0002 ; ensuite le back-office fait foi.
+    """
+
+    # Le code sert d'adresse au filtre de la liste (?sorte=cv) : il ne change plus ensuite.
+    code = models.SlugField("code", max_length=30, primary_key=True)
+    nom = models.CharField("nom", max_length=60, help_text="Exemple : Relire mon CV")
+    court = models.CharField(
+        "nom court", max_length=20, help_text="Pour la pastille qui filtre la liste : CV"
+    )
+    symbole = models.CharField("symbole", max_length=8, default="🤝", help_text="Un émoji.")
+    ordre = models.PositiveSmallIntegerField("ordre", default=100)
+
+    class Meta:
+        verbose_name = "sorte de coup de main"
+        verbose_name_plural = "sortes de coup de main"
+        ordering = ["ordre", "nom"]
+
+    def __str__(self):
+        return self.nom
+
+
 class Demande(models.Model):
-    class Sorte(models.TextChoices):
-        CV = "cv", "Relire mon CV ou ma lettre"
-        ENTRETIEN = "entretien", "Préparer un entretien"
-        METIER = "metier", "Découvrir un métier (20 minutes)"
-        STAGE = "stage", "Trouver un stage ou une alternance"
-        ETUDES = "etudes", "Choisir ma poursuite d'études"
-        AUTRE = "autre", "Autre coup de main"
-
-    # Le symbole de la tuile, sur la carte d'une demande.
-    SYMBOLES = {
-        "cv": "📄",
-        "entretien": "🎤",
-        "metier": "☕",
-        "stage": "🔎",
-        "etudes": "🎓",
-        "autre": "🤝",
-    }
-
-    # Le nom court de la pastille qui filtre la liste.
-    COURTS = {
-        "cv": "CV",
-        "entretien": "Entretien",
-        "metier": "Métier",
-        "stage": "Stage, alternance",
-        "etudes": "Études",
-        "autre": "Autre",
-    }
-
     auteur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="coups_de_main_demandes",
         verbose_name="demandé par",
     )
-    sorte = models.CharField("de quoi avez-vous besoin ?", max_length=10, choices=Sorte.choices)
+    # PROTECT : une sorte qui a des demandes ne se supprime pas dans le back-office.
+    sorte = models.ForeignKey(
+        Sorte, on_delete=models.PROTECT, verbose_name="de quoi avez-vous besoin ?"
+    )
     texte = models.TextField(
         "votre demande",
         max_length=600,
@@ -59,11 +58,15 @@ class Demande(models.Model):
         ordering = ["reglee", "-cree_le"]
 
     def __str__(self):
-        return f"{self.get_sorte_display()} — {self.auteur}"
+        return f"{self.sorte} — {self.auteur}"
+
+    def get_sorte_display(self):
+        """Le nom de la sorte : les gabarits l'appelaient ainsi quand c'était une liste figée."""
+        return self.sorte.nom
 
     @property
     def symbole(self):
-        return self.SYMBOLES[self.sorte]
+        return self.sorte.symbole
 
 
 class Aide(models.Model):

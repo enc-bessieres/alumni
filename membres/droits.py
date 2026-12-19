@@ -52,6 +52,10 @@ GROUPES = {
         "entraide.view_demande",
         "entraide.change_demande",
         "entraide.view_aide",
+        "entraide.view_sorte",
+        "entraide.add_sorte",
+        "entraide.change_sorte",
+        "entraide.delete_sorte",
         # Événements (#60).
         "evenements.view_evenement",
         "evenements.add_evenement",

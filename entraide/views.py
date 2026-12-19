@@ -10,7 +10,7 @@ from messagerie.models import Conversation, Message
 from notifications.models import notifier
 
 from .forms import DemandeForm
-from .models import Aide, Demande
+from .models import Aide, Demande, Sorte
 
 LISTE = "entraide:liste"
 
@@ -19,7 +19,7 @@ def demandes_visibles(membre):
     """Les demandes non retirées, leur nombre d'aides, et si ce membre a déjà proposé la sienne."""
     return (
         Demande.objects.filter(retire=False)
-        .select_related("auteur")
+        .select_related("auteur", "sorte")
         .annotate(
             nb_aides=Count("aides"),
             deja_propose=Exists(Aide.objects.filter(demande=OuterRef("pk"), aidant=membre)),
@@ -65,14 +65,15 @@ def liste(request):
         demandes = demandes.filter(auteur=request.user)
     else:
         demandes = demandes.filter(reglee=False)
-    if sorte in Demande.Sorte.values:
+    if sorte:
         demandes = demandes.filter(sorte=sorte)
     contexte = {
         "demandes": demandes,
         "formulaire": formulaire,
         "miennes": miennes,
         "sorte": sorte,
-        "sortes": [(v, f"{Demande.SYMBOLES[v]} {court}") for v, court in Demande.COURTS.items()],
+        # Les sortes viennent du back-office (entraide.Sorte), dans l'ordre qu'il leur donne.
+        "sortes": [(s.code, f"{s.symbole} {s.court}") for s in Sorte.objects.all()],
     }
     return render(request, "entraide/liste.html", contexte)
 

@@ -36,7 +36,7 @@ class PourVousTests(TestCase):
         self.assertNotContains(self.client.get(ACCUEIL), "voici pour vous")
 
     def test_un_membre_voit_son_accueil(self):
-        Demande.objects.create(auteur=self.chloe, sorte="cv", texte="Mon CV")
+        Demande.objects.create(auteur=self.chloe, sorte_id="cv", texte="Mon CV")
         self.client.force_login(self.alice)
         reponse = self.client.get(ACCUEIL)
         self.assertContains(reponse, "Bonjour Alice, voici pour vous")
@@ -53,7 +53,7 @@ class PourVousTests(TestCase):
         self.bruno.save()
         self.assertEqual(camarades_de(self.alice), [])
         # Sans camarade, la troisième carte propose les coups de main à donner.
-        Demande.objects.create(auteur=self.chloe, sorte="entretien", texte="Entretien jeudi")
+        Demande.objects.create(auteur=self.chloe, sorte_id="entretien", texte="Entretien jeudi")
         etat = pour_vous(self.alice)
         self.assertEqual([d.auteur for d in etat["demandes"]], [self.chloe])
         self.client.force_login(self.alice)

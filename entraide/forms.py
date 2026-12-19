@@ -13,7 +13,7 @@ class DemandeForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sorte"].choices = [("", "Choisir…"), *Demande.Sorte.choices]
+        self.fields["sorte"].empty_label = "Choisir…"
 
     def clean_texte(self):
         texte = self.cleaned_data["texte"]

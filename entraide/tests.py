@@ -10,7 +10,7 @@ from django.urls import reverse
 from messagerie.models import Conversation
 from notifications.models import Notification
 
-from .models import Aide, Demande, nb_coups_de_main
+from .models import Aide, Demande, Sorte, nb_coups_de_main
 
 LISTE = reverse("entraide:liste")
 
@@ -30,7 +30,7 @@ class CoupsDeMainTests(TestCase):
     def setUp(self):
         self.alice, self.bruno = membre("Alice"), membre("Bruno")
         self.demande = Demande.objects.create(
-            auteur=self.alice, sorte="cv", texte="Mon CV pour une alternance en compta"
+            auteur=self.alice, sorte_id="cv", texte="Mon CV pour une alternance en compta"
         )
         self.aider = reverse("entraide:aider", args=[self.demande.pk])
         self.client.force_login(self.bruno)
@@ -101,3 +101,31 @@ class CoupsDeMainTests(TestCase):
         fiche = self.client.get(reverse("membres:fiche", args=[self.bruno.pk]))
         self.assertContains(fiche, "1 coup de main donné")
         self.assertEqual(self.client.post(remercier).status_code, 404)  # une seule fois
+
+
+class SortesTests(TestCase):
+    """Les sortes viennent du back-office ; la migration 0002 a chargé celles de départ."""
+
+    def test_les_sortes_de_depart_sont_chargees(self):
+        codes = set(Sorte.objects.values_list("code", flat=True))
+        self.assertEqual(len(codes), 11)
+        self.assertTrue({"cv", "lettre", "tenue", "linkedin", "autre"} <= codes)
+
+    def test_une_sorte_ajoutee_dans_le_back_office_est_proposee(self):
+        Membre = get_user_model()
+        alice = Membre.objects.create_user(
+            "alice@exemple.test",
+            "motdepasse-factice",
+            prenom="Alice",
+            nom="Test",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        Sorte.objects.create(
+            code="logement", nom="Trouver un logement", court="Logement", symbole="🏠"
+        )
+        Sorte.objects.get(code="tenue").delete()
+        self.client.force_login(alice)
+        reponse = self.client.get(reverse("entraide:liste"))
+        self.assertContains(reponse, "Trouver un logement")
+        self.assertContains(reponse, "?sorte=logement")
+        self.assertNotContains(reponse, "Choisir une tenue adéquate")
