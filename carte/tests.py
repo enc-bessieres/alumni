@@ -1,5 +1,6 @@
 """La carte des membres. Membres inventés ; aucun appel au réseau (règle 1)."""
 
+from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
@@ -63,6 +64,11 @@ class CarteTests(TestCase):
         self.assertContains(reponse, "🗺️", count=0)
         self.assertNotContains(reponse, "{#")
         self.assertContains(self.client.get(reverse("membres:annuaire")), CARTE)
+
+    def test_le_fond_de_carte_dit_de_quel_site_il_est_demande(self):
+        # Sans cela, OpenStreetMap répond « Access blocked » à la place de la carte.
+        script = (Path(settings.BASE_DIR) / "static/js/carte.js").read_text(encoding="utf-8")
+        self.assertIn('referrerPolicy: "strict-origin-when-cross-origin"', script)
 
     def test_la_commande_cherche_seulement_les_villes_inconnues(self):
         with mock.patch("carte.geocodage.chercher", return_value=None) as chercher:

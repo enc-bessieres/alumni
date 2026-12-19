@@ -18,6 +18,10 @@
     var carte = L.map(conteneur, { scrollWheelZoom: false });
     L.tileLayer(conteneur.dataset.fond, {
       maxZoom: 12,
+      // OpenStreetMap refuse (403 « Access blocked ») une demande qui ne dit pas de quel site
+      // elle vient. Le site l'interdit par défaut (Referrer-Policy: same-origin) ; pour les
+      // images du fond seulement, on envoie le nom du site, jamais l'adresse de la page.
+      referrerPolicy: "strict-origin-when-cross-origin",
       attribution: '© contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(carte);
 
