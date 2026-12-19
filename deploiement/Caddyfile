@@ -6,6 +6,12 @@
 	# À retirer pour la production.
 	header X-Robots-Tag "noindex, nofollow"
 
+	# Les documents des Ressources sont réservés aux membres : c'est Django qui les envoie
+	# (ressources.views.ouvrir), jamais cette adresse directe.
+	handle /media/ressources/* {
+		respond "Document réservé aux membres." 403
+	}
+
 	# Les images envoyées par les membres (MEDIA_ROOT), servies sans passer par Django.
 	handle_path /media/* {
 		root * /srv/media

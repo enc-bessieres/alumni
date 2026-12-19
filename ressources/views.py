@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from django.contrib import messages
 from django.db.models import Count, F, Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_http_methods
@@ -67,7 +70,12 @@ def ouvrir(request, pk):
     ressource = get_object_or_404(ressources_publiees(), pk=pk)
     # F() : deux membres qui ouvrent en même temps comptent bien pour deux.
     Ressource.objects.filter(pk=pk).update(consultations=F("consultations") + 1)
-    return redirect(ressource.adresse)
+    if ressource.fichier:
+        # Le document est envoyé par cette vue, donc seulement à un membre validé : son adresse
+        # directe (/media/ressources/…) est fermée par le serveur (deploiement/Caddyfile).
+        nom = Path(ressource.fichier.name).name
+        return FileResponse(ressource.fichier.open("rb"), filename=nom)
+    return redirect(ressource.lien)
 
 
 @require_http_methods(["GET", "POST"])
