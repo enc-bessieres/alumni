@@ -22,7 +22,12 @@
   {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
   <div class="contenu-riche">{{ evenement.description|safe }}</div>
 {% endif %}
-<p><a href="{% url 'evenements:agenda_ics' evenement.slug %}">Ajouter à mon agenda</a></p>
+<p class="agenda">
+  <strong>Ajouter à mon agenda :</strong>
+  <a href="{{ agenda.google }}" target="_blank" rel="noopener">Google Agenda</a>
+  <a href="{{ agenda.outlook }}" target="_blank" rel="noopener">Outlook</a>
+  <a href="{% url 'evenements:agenda_ics' evenement.slug %}">Apple ou autre (fichier)</a>
+</p>
 {% include "evenements/_bloc_inscription.html" %}
 <p><a href="{% url 'evenements:liste' %}">Tous les événements</a></p>
 {% endblock %}

@@ -2351,3 +2351,27 @@ body {
   margin: 0.875rem 0 0;
   font-size: var(--taille-petite);
 }
+
+/* ---------- Événement : « Ajouter à mon agenda » (Google, Outlook, fichier) ---------- */
+
+.agenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.agenda a {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-pilule);
+  background: var(--fond);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.agenda a:hover {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux-clair);
+}
