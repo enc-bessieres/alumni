@@ -331,3 +331,28 @@
 .ecrire-article .ProseMirror {
   min-height: 20rem;
 }
+
+/* Pagination de la liste, actions de l'auteur sur son article. */
+.blog-pages {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+  color: var(--texte-doux);
+}
+
+.article-auteur-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  font-size: var(--taille-petite);
+}
+
+.article-auteur-actions .bouton {
+  padding: 0.375rem 0.875rem;
+  font-size: var(--taille-petite);
+}
+
+.article-meta a {
+  color: inherit;
+}

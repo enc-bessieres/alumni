@@ -22,7 +22,10 @@
 {# Le <div> évite à l'article les règles des cartes de liste (« .contenu--blog > article »). #}
 <div class="article-page">
 <article class="article">
-<p class="article-meta"><small>Publié le {{ article.publie_le|date:"j F Y" }} · {{ article.vues }} vue{% if article.vues > 1 %}s{% endif %}</small></p>
+<p class="article-meta"><small>Publié le {{ article.publie_le|date:"j F Y" }}{% if article.modifie_le %} (modifié){% endif %}{% if voit_l_auteur %} · Par {% if article.auteur %}<a href="{% url 'membres:fiche' article.auteur.pk %}">{{ article.auteur.prenom }} {{ article.auteur.nom }}</a>{% else %}l'ENC Bessières{% endif %}{% endif %} · {{ article.vues }} vue{{ article.vues|pluralize }}</small></p>
+{% if est_l_auteur %}
+  <p class="article-auteur-actions"><a class="bouton bouton--secondaire" href="{% url 'blog:modifier' article.slug %}">Modifier mon article</a> <a href="{% url 'blog:supprimer' article.slug %}">Supprimer</a></p>
+{% endif %}
 {% if article.image %}
   <img class="image-article" src="{{ article.image.url }}" alt="{{ article.texte_alternatif }}">
 {% endif %}

@@ -1,6 +1,8 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
@@ -31,16 +33,64 @@ def detail(request, slug):
             "peut_signaler": membre_valide,
             "nb_commentaires": commentaires.count(),
             "est_membre": membre_valide,
+            # L'auteur n'est montré qu'aux membres validés, comme dans l'annuaire (règle 5).
+            "voit_l_auteur": membre_valide,
+            "est_l_auteur": membre_valide and article.auteur_id == request.user.pk,
             "commentaires": commentaires if membre_valide else None,
             "formulaire_commentaire": CommentaireForm() if membre_valide else None,
         },
     )
 
 
+ARTICLES_PAR_PAGE = 20  # comme le fil
+
+
 def liste(request):
     articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
-    peut_ecrire = est_membre_valide(request.user)
-    return render(request, "blog/liste.html", {"articles": articles, "peut_ecrire": peut_ecrire})
+    page = Paginator(articles, ARTICLES_PAR_PAGE).get_page(request.GET.get("page"))
+    contexte = {
+        "articles": page.object_list,
+        "page": page,
+        "peut_ecrire": est_membre_valide(request.user),
+    }
+    return render(request, "blog/liste.html", contexte)
+
+
+def article_de_l_auteur(request, slug):
+    """
+    L'article, seulement pour son auteur et tant qu'il est publié : un article retiré par
+    l'équipe ne se modifie plus ni ne se supprime, pour garder la trace. Sinon 404.
+    """
+    return get_object_or_404(Article, slug=slug, auteur=request.user, statut=Article.Statut.PUBLIE)
+
+
+@reserve_aux_membres_valides
+def modifier(request, slug):
+    """L'auteur corrige son article. L'adresse ne change pas : les liens partagés restent bons."""
+    article = article_de_l_auteur(request, slug)
+    if request.method == "POST":
+        # Le même formulaire que « Écrire » : la liste noire et le nettoyage s'appliquent aussi.
+        formulaire = ArticleForm(request.POST, request.FILES, instance=article)
+        if formulaire.is_valid():
+            article = formulaire.save(commit=False)
+            article.modifie_le = timezone.now()
+            article.save()
+            messages.success(request, "Votre article est modifié.")
+            return redirect(article)
+    else:
+        formulaire = ArticleForm(instance=article)
+    return render(request, "blog/ecrire.html", {"formulaire": formulaire, "article": article})
+
+
+@reserve_aux_membres_valides
+def supprimer(request, slug):
+    """L'auteur supprime son article, après une page de confirmation."""
+    article = article_de_l_auteur(request, slug)
+    if request.method == "POST":
+        article.delete()
+        messages.success(request, "Votre article est supprimé.")
+        return redirect("blog:liste")
+    return render(request, "blog/supprimer.html", {"article": article})
 
 
 def adresse_unique(titre):
