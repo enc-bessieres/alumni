@@ -10,6 +10,8 @@ from membres.views import membres_de_l_annuaire
 from mentorat.views import mentors_visibles
 from referentiels.models import Diplome, Formation
 
+from .pour_vous import pour_vous
+
 
 @require_GET
 def index(request):
@@ -40,6 +42,7 @@ def index(request):
             "derniers_inscrits": derniers_inscrits,
             "nb_mentors": nb_mentors,
             "completude": completude(request.user),
+            "pour_vous": pour_vous(request.user) if est_membre_valide(request.user) else None,
         },
     )
 
