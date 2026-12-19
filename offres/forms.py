@@ -20,7 +20,12 @@ class FiltresOffres(forms.Form):
         queryset=TypeDeContrat.objects.all(),
         empty_label="Tous",
     )
-    lieu = forms.CharField(label="Lieu", required=False, max_length=100)
+    lieu = forms.CharField(
+        label="Ville",
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={"data-ville": ""}),
+    )
 
 
 class OffreForm(forms.ModelForm):
@@ -45,7 +50,11 @@ class OffreForm(forms.ModelForm):
             "lien_candidature",
         ]
         # Le calendrier du navigateur n'accepte que le format AAAA-MM-JJ.
-        widgets = {"date_limite": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        widgets = {
+            "date_limite": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "lieu": forms.TextInput(attrs={"data-ville": ""}),
+        }
+        help_texts = {"lieu": "La ville. Tapez un code postal pour la retrouver."}
 
     def clean_date_limite(self):
         # Une offre déjà expirée serait validée, puis jamais visible dans la liste.
@@ -61,6 +70,12 @@ class AlerteForm(forms.ModelForm):
     class Meta:
         model = Alerte
         fields = ["q", "contrat", "lieu"]
+        labels = {"lieu": "Ville"}
+        widgets = {"lieu": forms.TextInput(attrs={"data-ville": ""})}
+        help_texts = {
+            "q": "Un ou plusieurs mots, cherchés dans le titre de l'offre ou le nom de l'entreprise.",
+            "lieu": "Le nom de la ville, pas le code postal : tapez-le, la ville est proposée.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
