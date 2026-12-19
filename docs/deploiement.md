@@ -70,6 +70,20 @@ docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py charger_donnees_dev
 ```
 
+Ce compte entre tout de suite dans le back-office, par `/admin/`. Pour qu'il entre aussi par la page de connexion du site, il lui faut une adresse vérifiée et une inscription validée, comme tout membre. `createsuperuser` ne passe pas par l'inscription : cette commande le fait pour chaque compte d'administration.
+
+```bash
+docker compose exec web python manage.py shell -c "
+from allauth.account.models import EmailAddress
+from membres.models import Membre
+for m in Membre.objects.filter(is_superuser=True):
+    EmailAddress.objects.update_or_create(user=m, email=m.email, defaults={'verified': True, 'primary': True})
+    m.statut_inscription = Membre.StatutInscription.VALIDEE
+    m.save()
+    print('prêt :', m.email)
+"
+```
+
 ## Vérifier
 
 | Vérification | Résultat attendu |
@@ -82,15 +96,70 @@ docker compose exec web python manage.py charger_donnees_dev
 
 Si le certificat n'arrive pas, regardez `docker compose logs caddy` : le plus souvent, le nom de domaine ne pointe pas encore vers le serveur.
 
-## Lire les e-mails de la recette
+## Les e-mails
 
-Le site n'envoie rien à l'extérieur : les e-mails (lien de première connexion, vérification d'adresse) arrivent dans Mailpit, qui n'est pas ouvert sur Internet. Depuis votre poste :
+### Par défaut : rien ne sort
+
+Avec le fichier `.env` d'exemple, le site n'envoie rien à l'extérieur : les e-mails (lien de première connexion, vérification d'adresse) arrivent dans Mailpit, qui n'est pas ouvert sur Internet. **Conséquence : personne ne peut s'inscrire pour de bon**, puisque le lien de vérification n'arrive dans aucune vraie boîte. Depuis votre poste, pour lire cette boîte de test :
 
 ```bash
 ssh -L 8025:localhost:8025 root@ADRESSE-DU-SERVEUR
 ```
 
 Tant que cette fenêtre reste ouverte, la boîte se lit sur `http://localhost:8025`.
+
+### Envoyer de vrais e-mails
+
+Pour que l'inscription et la première connexion fonctionnent vraiment, il faut un service d'envoi qui accepte le SMTP. La recette utilise Brevo, dont l'offre gratuite suffit ; tout autre service se branche de la même façon.
+
+1. **Déclarer le domaine d'envoi chez le service**, et créer dans la zone DNS les enregistrements qu'il demande (signature DKIM, règle DMARC). Sans eux, les e-mails partent mais finissent en courrier indésirable.
+2. **Générer une clé SMTP** chez le service. Ce n'est ni le mot de passe du compte, ni une clé d'API.
+3. **Remplir le fichier `.env`** du serveur, à la place des lignes `EMAIL_HOST=mailpit` et `EMAIL_PORT=1025` :
+
+   ```text
+   EMAIL_HOST=smtp-relay.brevo.com
+   EMAIL_PORT=587
+   EMAIL_HOST_USER=l'identifiant SMTP donné par le service
+   EMAIL_HOST_PASSWORD=la clé SMTP
+   EMAIL_USE_TLS=1
+   DEFAULT_FROM_EMAIL=alumni@le-domaine-declare.fr
+   ```
+
+   L'adresse d'expédition doit être sur le domaine déclaré. Elle n'a pas besoin d'exister comme boîte de réception.
+4. **Relancer le site** pour qu'il lise ces valeurs, puis essayer avec une vraie adresse :
+
+   ```bash
+   docker compose up -d
+   docker compose exec web python manage.py sendtestemail votre.adresse@exemple.fr
+   ```
+
+À savoir :
+
+- Les faux membres ont des adresses en `@exemple.test`, qui n'existent pas : un e-mail qui leur est destiné est rejeté. Pour essayer la première connexion, donnez d'abord à un faux membre une adresse que vous lisez, dans le back-office.
+- Un nouvel inscrit reste « en attente » après avoir cliqué sur son lien : un validateur l'accepte ensuite (décision 0005).
+- Le service peut ajouter un lien « Se désabonner » aux e-mails. À vérifier avant la production : un membre qui clique dessus ne doit pas perdre son lien de connexion.
+- Si le service le permet, limitez la clé SMTP à l'adresse IP du serveur.
+
+## Donner un fichier à une commande
+
+Le code est dans l'image, sans dossier partagé avec le serveur : un fichier posé à côté du projet n'est pas visible du site. Pour qu'une commande lise un fichier (export à importer, anciens articles), on le copie d'abord dans le conteneur.
+
+Exemple avec les articles de l'ancien site (`docs/contenus-et-vie-du-reseau.md`). Depuis un poste qui a le dossier `sources/` à jour :
+
+```bash
+scp -r sources/anciens-articles root@ADRESSE-DU-SERVEUR:/root/
+```
+
+Puis sur le serveur, depuis `deploiement/` :
+
+```bash
+docker compose cp /root/anciens-articles web:/tmp/anciens-articles
+docker compose exec web python manage.py importer_anciens_articles /tmp/anciens-articles/articles.json
+```
+
+La commande répond « 15 articles créés, 0 mis à jour ». Les images des articles sont rangées dans le volume des fichiers envoyés : elles survivent aux mises à jour. Le dossier copié dans `/tmp` disparaît au prochain redémarrage du conteneur, ce qui est voulu.
+
+Même méthode pour `importer_datalumni`, avec le fichier `directory.csv` (`docs/bascule.md`).
 
 ## Mettre à jour le site
 
