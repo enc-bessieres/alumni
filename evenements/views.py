@@ -11,6 +11,7 @@ from django.utils.text import slugify
 
 from membres.droits import reserve_aux_membres_valides
 
+from .agenda import liens_agenda
 from .forms import EvenementPropositionForm
 from .models import Evenement, Inscription
 
@@ -73,7 +74,8 @@ def detail(request, slug):
         slug=slug,
         publie=True,
     )
-    contexte = {"evenement": evenement}
+    adresse = request.build_absolute_uri(request.path)
+    contexte = {"evenement": evenement, "agenda": liens_agenda(evenement, adresse)}
     contexte.update(_contexte_inscription(evenement, request.user))
     return render(request, "evenements/detail.html", contexte)
 

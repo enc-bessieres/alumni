@@ -465,6 +465,17 @@ class AgendaIcsTests(TestCase):
             publie=True,
         )
 
+    def test_la_page_propose_google_agenda_et_outlook(self):
+        reponse = self.client.get(reverse("evenements:detail", args=[self.evenement.slug]))
+        google = reponse.context["agenda"]["google"]
+        self.assertTrue(google.startswith("https://calendar.google.com/calendar/render?"))
+        # 18 h 30 à Paris en décembre, c'est 17 h 30 en temps universel.
+        self.assertIn("dates=20261210T173000Z%2F20261210T190000Z", google)
+        self.assertIn("text=Conf%C3%A9rence+d%27hiver", google)
+        self.assertIn("startdt=2026-12-10T17%3A30%3A00Z", reponse.context["agenda"]["outlook"])
+        self.assertContains(reponse, "Google Agenda")
+        self.assertContains(reponse, "Apple ou autre (fichier)")
+
     def test_telechargement_ics_type_mime_et_crlf(self):
         reponse = self.client.get(
             reverse("evenements:agenda_ics", kwargs={"slug": self.evenement.slug})
