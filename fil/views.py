@@ -61,7 +61,7 @@ def elements_du_fil(membre=None):
     articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
     evenements = Evenement.objects.filter(publie=True)
     offres = offres_publiees()
-    demandes = Demande.objects.filter(retire=False, reglee=False).select_related("auteur")
+    demandes = Demande.objects.filter(retire=False, reglee=False).select_related("auteur", "sorte")
     elements = (
         [{"type": "post", "date": post.cree_le, "objet": post} for post in posts]
         + [

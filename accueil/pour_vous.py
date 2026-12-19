@@ -62,5 +62,5 @@ def pour_vous(membre):
         ),
         "camarades": camarades_de(membre),
         "nb_demandes": demandes.count(),
-        "demandes": list(demandes.select_related("auteur").order_by("-cree_le")[:2]),
+        "demandes": list(demandes.select_related("auteur", "sorte").order_by("-cree_le")[:2]),
     }
