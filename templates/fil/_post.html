@@ -4,7 +4,7 @@
     {% if post.auteur %}{% include "gabarit/_avatar.html" with membre=post.auteur %}{% endif %}
     <p><strong>{% if post.auteur %}<a href="{% url 'membres:fiche' post.auteur.pk %}">{{ post.auteur.prenom }} {{ post.auteur.nom }}</a>{% else %}Compte supprimé{% endif %}</strong>
       <small>{{ post.cree_le|date:"j F Y à H:i" }}{% if post.est_modifie %} (modifié){% endif %}</small></p>
-    <span class="etiquette etiquette--post">Post</span>
+    {% if post.groupe and not dans_le_groupe %}<a class="etiquette etiquette--evenement" href="{{ post.groupe.get_absolute_url }}">{{ post.groupe.nom }}</a>{% else %}<span class="etiquette etiquette--post">Post</span>{% endif %}
   </header>
   <p class="post-texte">{{ post.texte|urlize|linebreaksbr }}</p>
   <div class="carte-actions">

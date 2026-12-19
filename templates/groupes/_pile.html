@@ -1,0 +1,5 @@
+{# Les premiers membres en pile d'avatars, puis le nombre. Usage : {% include "groupes/_pile.html" with groupe=groupe %} #}
+<span class="pile">
+  {% for adhesion in groupe.adhesions.all|slice:":4" %}{% include "gabarit/_avatar.html" with membre=adhesion.membre petit=True %}{% endfor %}
+  <span class="pile-nombre">{{ groupe.nb_membres }} membre{{ groupe.nb_membres|pluralize }}</span>
+</span>

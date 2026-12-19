@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from blog.models import Article
 from blog.models import Commentaire as CommentaireDArticle
 from evenements.models import Evenement
+from groupes.models import Groupe
 from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
 from offres.views import offres_publiees
@@ -17,15 +18,28 @@ from .forms import CommentaireForm, PostForm
 from .models import Commentaire, Jaime, Post, Signalement
 
 
+def posts_lisibles(membre=None):
+    """
+    Les posts que ce membre a le droit de lire : ceux du fil, et ceux de ses groupes.
+    Toute vue qui ouvre un post par son numéro part d'ici, jamais de Post.objects.
+    """
+    du_fil = Q(groupe__isnull=True)
+    if membre is None:
+        return Post.objects.filter(du_fil, retire=False)
+    # Une sous-requête et non une jointure : la jointure multiplierait les comptes plus bas.
+    de_ses_groupes = Q(groupe__in=Groupe.objects.filter(adhesions__membre=membre))
+    return Post.objects.filter(du_fil | de_ses_groupes, retire=False)
+
+
 def posts_visibles(membre=None):
     """
-    Les posts publiés, avec leurs nombres de commentaires et de J'aime en une seule requête.
+    Les posts lisibles, avec leurs nombres de commentaires et de J'aime en une seule requête.
     distinct : sans lui, les deux jointures multiplieraient les comptes l'un par l'autre.
     Avec un membre, deja_aime dit s'il a aimé chaque post.
     """
     posts = (
-        Post.objects.filter(retire=False)
-        .select_related("auteur")
+        posts_lisibles(membre)
+        .select_related("auteur", "groupe")
         .annotate(
             nb_commentaires=Count(
                 "commentaires", filter=Q(commentaires__retire=False), distinct=True
@@ -92,7 +106,7 @@ def detail(request, pk):
 @reserve_aux_membres_valides
 def aimer(request, pk):
     """Un clic ajoute le J'aime, un deuxième l'enlève. HTMX ne reçoit que le bouton."""
-    post = get_object_or_404(Post, pk=pk, retire=False)
+    post = get_object_or_404(posts_lisibles(request.user), pk=pk)
     jaime, cree = Jaime.objects.get_or_create(post=post, membre=request.user)
     if not cree:
         jaime.delete()
@@ -113,9 +127,10 @@ def aimer(request, pk):
 @reserve_aux_membres_valides
 def supprimer(request, pk):
     post = get_object_or_404(Post, pk=pk, auteur=request.user, retire=False)
+    groupe = post.groupe
     post.delete()
     messages.success(request, "Votre post est supprimé.")
-    return redirect("fil:fil")
+    return redirect(groupe or "fil:fil")
 
 
 @reserve_aux_membres_valides
@@ -126,7 +141,7 @@ def modifier(request, pk):
         if formulaire.is_valid():
             formulaire.save()
             messages.success(request, "Votre post est modifié.")
-            return redirect("fil:fil")
+            return redirect(post.groupe or "fil:fil")
     else:
         formulaire = PostForm(instance=post)
     return render(request, "fil/modifier.html", {"formulaire": formulaire})
@@ -135,7 +150,7 @@ def modifier(request, pk):
 @require_POST
 @reserve_aux_membres_valides
 def commenter(request, pk):
-    post = get_object_or_404(Post, pk=pk, retire=False)
+    post = get_object_or_404(posts_lisibles(request.user), pk=pk)
     formulaire = CommentaireForm(request.POST)
     if formulaire.is_valid():
         commentaire = formulaire.save(commit=False)
@@ -180,17 +195,17 @@ def supprimer_commentaire(request, pk):
 SIGNALABLES = {
     "post": (
         "post",
-        lambda: Post.objects.filter(retire=False),
+        lambda membre: posts_lisibles(membre),
         lambda post: reverse("fil:detail", args=[post.pk]),
     ),
     "commentaire": (
         "commentaire",
-        lambda: Commentaire.objects.filter(retire=False, post__retire=False),
+        lambda membre: Commentaire.objects.filter(retire=False, post__in=posts_lisibles(membre)),
         lambda commentaire: reverse("fil:detail", args=[commentaire.post_id]),
     ),
     "commentaire-article": (
         "commentaire_article",
-        lambda: CommentaireDArticle.objects.filter(
+        lambda membre: CommentaireDArticle.objects.filter(
             retire=False, article__statut=Article.Statut.PUBLIE
         ),
         lambda commentaire: commentaire.article.get_absolute_url(),
@@ -205,7 +220,7 @@ def signaler(request, sorte, pk):
     if sorte not in SIGNALABLES:
         raise Http404
     champ, contenus, page = SIGNALABLES[sorte]
-    cible = get_object_or_404(contenus(), pk=pk)
+    cible = get_object_or_404(contenus(request.user), pk=pk)
     _, cree = Signalement.objects.get_or_create(
         membre=request.user,
         **{champ: cible},

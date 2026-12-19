@@ -12,6 +12,15 @@ class Post(models.Model):
         verbose_name="auteur",
     )
     texte = models.TextField("texte", max_length=3000)
+    # Vide : un post du fil, lu par tous les membres. Rempli : un post lu par ce groupe seulement.
+    groupe = models.ForeignKey(
+        "groupes.Groupe",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="posts",
+        verbose_name="groupe",
+    )
     retire = models.BooleanField("retiré", default=False)
     cree_le = models.DateTimeField("publié le", auto_now_add=True)
     modifie_le = models.DateTimeField("modifié le", auto_now=True)

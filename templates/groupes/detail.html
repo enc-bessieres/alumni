@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}{{ groupe.nom }} — Groupes — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/fil.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <link rel="stylesheet" href="{% static 'css/groupes.css' %}">
+  {# Le titre est dans l'en-tête du groupe, pas enfant direct du contenu : pas de bandeau de rubrique. #}
+  <header class="groupe-hero groupe--{{ groupe.couleur }}">
+    <p class="groupe-retour"><a href="{% url 'groupes:liste' %}">← Groupes</a></p>
+    <span class="groupe-tuile" aria-hidden="true">{{ groupe.sigle }}</span>
+    <h1>{{ groupe.nom }}</h1>
+    <p class="groupe-hero-description">{{ groupe.description|linebreaksbr }}</p>
+    <div class="groupe-hero-pied">
+      {% include "groupes/_pile.html" %}
+      {% if groupe.est_membre %}
+        <form class="groupe-quitter" method="post" action="{% url 'groupes:quitter' groupe.slug %}" hx-boost="true" hx-confirm="Quitter le groupe « {{ groupe.nom }} » ?">
+          {% csrf_token %}
+          <button type="submit">Quitter le groupe</button>
+        </form>
+      {% else %}
+        <form class="groupe-rejoindre" method="post" action="{% url 'groupes:rejoindre' groupe.slug %}">
+          {% csrf_token %}
+          <button type="submit">Rejoindre le groupe</button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="groupe-colonnes">
+    <section aria-labelledby="titre-posts">
+      <h2 id="titre-posts" class="visuellement-cache">Posts du groupe</h2>
+      {% if groupe.est_membre %}
+        <details class="depliant fil-ecrire">
+          <summary class="bouton">Écrire dans le groupe</summary>
+          <form method="post" action="{% url 'groupes:publier' groupe.slug %}">
+            {% csrf_token %}
+            {{ formulaire.as_div }}
+            <button type="submit">Publier</button>
+          </form>
+        </details>
+        <div class="fil-elements">
+          {% for post in posts %}
+            {% include "fil/_post.html" with lien_commentaires=True dans_le_groupe=True %}
+          {% empty %}
+            <div class="ressources-vide"><p><strong>Aucun post pour l'instant.</strong></p><p>Lancez la conversation : présentez-vous au groupe.</p></div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="ressources-vide">
+          <p><strong>Les posts du groupe sont réservés à ses membres.</strong></p>
+          <p>Rejoignez le groupe pour les lire et y écrire.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="carte" aria-labelledby="titre-membres">
+      <h2 id="titre-membres">{{ groupe.nb_membres }} membre{{ groupe.nb_membres|pluralize }}</h2>
+      <ul class="groupe-membres">
+        {% for adhesion in adhesions %}
+          <li>{% include "gabarit/_avatar.html" with membre=adhesion.membre petit=True %}
+            <a href="{% url 'membres:fiche' adhesion.membre.pk %}">{{ adhesion.membre.prenom }} {{ adhesion.membre.nom }}</a>
+            {% if adhesion.animateur %}<span class="etiquette">Anime le groupe</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </aside>
+  </div>
+{% endblock %}

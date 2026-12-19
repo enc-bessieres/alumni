@@ -109,11 +109,11 @@ class MenuTests(TestCase):
         self.assertEqual(accueil["libelle_court"], "Accueil")
 
     def test_l_entree_de_la_page_courante_est_active(self):
-        # Une page provisoire publique : l'annuaire, lui, demande d'être connecté.
-        reponse = self.client.get(reverse("gabarit:groupes"))
+        # Une page publique : l'annuaire, lui, demande d'être connecté.
+        reponse = self.client.get(reverse("blog:liste"))
 
         actives = [e["libelle"] for e in reponse.context["menu"] if e["actif"]]
-        self.assertEqual(actives, ["Groupes"])
+        self.assertEqual(actives, ["Actualités"])
         self.assertContains(reponse, 'aria-current="page"')
 
     def test_seules_les_listes_des_menus_perdent_leurs_puces(self):

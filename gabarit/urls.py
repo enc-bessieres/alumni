@@ -11,6 +11,5 @@ from . import views
 app_name = "gabarit"
 
 urlpatterns = [
-    path("groupes/", views.bientot, {"titre": "Groupes"}, name="groupes"),
     path("actualites/", views.bientot, {"titre": "Actualités"}, name="actualites"),
 ]

@@ -43,7 +43,9 @@ def nouveautes(depuis, maintenant):
         "articles": list(articles.order_by("-publie_le")[:NB_MAX_PAR_RUBRIQUE]),
         "evenements": list(evenements[:NB_MAX_PAR_RUBRIQUE]),
         "offres": list(offres[:NB_MAX_PAR_RUBRIQUE]),
-        "nb_posts": Post.objects.filter(retire=False, cree_le__gte=depuis).count(),
+        "nb_posts": Post.objects.filter(
+            retire=False, groupe__isnull=True, cree_le__gte=depuis
+        ).count(),
     }
 
 
