@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titre %}Supprimer mon compte — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Supprimer mon compte</h1>
+  <p><a href="{% url 'membres:parametres' %}">← Paramètres</a></p>
+
+  <h2>Ce qui est supprimé</h2>
+  <ul>
+    <li>votre profil : nom, photo, diplômes, parcours, coordonnées ;</li>
+    <li>vos posts, vos commentaires et vos « J'aime » ;</li>
+    <li>vos inscriptions aux événements et vos candidatures ;</li>
+    <li>votre participation au mentorat et vos notifications.</li>
+  </ul>
+
+  <h2>Ce qui reste, sans votre nom</h2>
+  <ul>
+    <li>les articles, les événements et les offres que vous avez publiés ;</li>
+    <li>les messages que vous avez envoyés, pour que vos interlocuteurs gardent leurs conversations.</li>
+  </ul>
+
+  <p><strong>La suppression est immédiate et définitive.</strong> Pour seulement ne plus apparaître dans l'annuaire, <a href="{% url 'membres:parametres' %}#visibilite">décochez la case dans Paramètres</a>.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <p><button type="submit">Supprimer définitivement mon compte</button>
+      <a class="bouton bouton--secondaire" href="{% url 'membres:parametres' %}">Annuler</a></p>
+  </form>
+{% endblock %}

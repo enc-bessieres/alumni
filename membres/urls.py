@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import adresse_perdue, connexion, validation, views
+from . import adresse_perdue, connexion, suppression, validation, views
 
 app_name = "membres"
 
@@ -8,6 +8,11 @@ urlpatterns = [
     path("annuaire/", views.annuaire, name="annuaire"),
     path("annuaire/<int:pk>/", views.fiche, name="fiche"),
     path("parametres/", views.parametres, name="parametres"),
+    path(
+        "parametres/supprimer-mon-compte/",
+        suppression.supprimer_mon_compte,
+        name="supprimer_mon_compte",
+    ),
     path("profil/", views.profil, name="profil"),
     path("profil/photo/", views.photo, name="photo"),
 ]

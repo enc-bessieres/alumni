@@ -329,3 +329,20 @@ class Experience(models.Model):
                 raise ValidationError({"fin": "L'année de fin est trop loin dans le futur."})
             if self.debut and self.fin < self.debut:
                 raise ValidationError({"fin": "L'année de fin est avant l'année de début."})
+
+
+class CompteSupprime(models.Model):
+    """
+    L'identifiant Datalumni d'un membre qui a supprimé son compte : rien d'autre. Sans lui, un
+    nouvel import de l'annuaire Datalumni recréerait le compte que le membre vient de supprimer.
+    """
+
+    legacy_id = models.UUIDField("identifiant Datalumni", unique=True)
+    supprime_le = models.DateTimeField("supprimé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "compte supprimé"
+        verbose_name_plural = "comptes supprimés"
+
+    def __str__(self):
+        return f"Compte supprimé le {self.supprime_le:%d/%m/%Y}"
