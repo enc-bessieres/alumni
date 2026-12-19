@@ -310,3 +310,18 @@ Les boutons « Continuer avec Google » et « Continuer avec LinkedIn » apparai
 
 Le lien se fait par l'adresse e-mail : un ancien qui a changé d'adresse depuis Datalumni ne retrouvera pas son compte ainsi. Il passe par « Je n'ai plus accès à mon adresse e-mail ».
 
+## Carte des membres
+
+La carte (`/carte/`) place chaque ville d'après ses coordonnées, cherchées une fois auprès du service public `geo.api.gouv.fr` puis gardées dans la table « Villes ». Seul le nom de la ville est envoyé, jamais celui d'un membre.
+
+```bash
+cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes
+```
+
+La commande ne cherche que les villes encore inconnues : on peut la relancer sans risque. Pour l'automatiser, toutes les nuits à 3 h : `crontab -e`, puis ajouter la ligne
+
+```
+0 3 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes >> ~/carte.log 2>&1
+```
+
+Une ville étrangère ou un pays n'est pas trouvé : ses coordonnées se saisissent à la main dans le back-office › Villes.

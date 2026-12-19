@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     # place, jamais à la fin : deux PR qui ajoutent chacune la leur n'entrent ainsi pas en conflit.
     "accueil",
     "blog",
+    "carte",
     "datalumni",
     "entraide",
     "entreprises",
