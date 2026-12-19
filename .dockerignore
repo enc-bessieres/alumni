@@ -1,5 +1,7 @@
 .git
+# Aucun fichier de secrets dans l'image, où qu'il soit (deploiement/.env compris).
 .env
+**/.env
 _prof
 sources
 exports

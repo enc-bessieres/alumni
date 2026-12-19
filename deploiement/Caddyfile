@@ -1,0 +1,19 @@
+# L'aiguillage du serveur. DOMAINE vient du fichier .env (par exemple alumni.exemple.fr).
+{$DOMAINE} {
+	encode zstd gzip
+
+	# Recette : on demande aux moteurs de recherche de ne pas indexer le site.
+	# À retirer pour la production.
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Les images envoyées par les membres (MEDIA_ROOT), servies sans passer par Django.
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	# Tout le reste : Django. Caddy ajoute lui-même X-Forwarded-For et X-Forwarded-Proto.
+	handle {
+		reverse_proxy web:8000
+	}
+}

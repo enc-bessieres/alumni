@@ -1,0 +1,70 @@
+# Pile d'un serveur : recette aujourd'hui, production demain (docs/deploiement.md).
+# À lancer depuis ce dossier :  docker compose up -d --build
+#
+# Différences avec le compose.yaml de développement, à la racine :
+# - le code est dans l'image, pas partagé avec le poste : on reconstruit pour mettre à jour ;
+# - seul Caddy est ouvert sur Internet (ports 80 et 443), il porte le HTTPS ;
+# - PostgreSQL n'est joignable que par les autres conteneurs.
+name: alumni
+
+services:
+  web:
+    build: ..
+    env_file: .env
+    restart: unless-stopped
+    # Migrations, fichiers statiques, puis deux processus Uvicorn, sans rechargement.
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             uvicorn config.asgi:application --host 0.0.0.0 --port 8000
+             --workers 2 --proxy-headers --forwarded-allow-ips='*' --lifespan off"
+    volumes:
+      - media:/app/media   # les images envoyées par les membres survivent aux mises à jour
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Le seul conteneur ouvert sur Internet. Il obtient et renouvelle seul le certificat HTTPS
+  # (Let's Encrypt), sert les images envoyées et passe le reste à Django.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAINE: ${DOMAINE:?Indiquez DOMAINE dans le fichier .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy-data:/data       # les certificats : à garder, Let's Encrypt limite les demandes
+      - caddy-config:/config
+    depends_on:
+      - web
+
+  # Recette seulement : aucun e-mail ne sort, tout arrive ici. La boîte n'est pas ouverte sur
+  # Internet : on la lit par un tunnel SSH (docs/deploiement.md). À retirer en production.
+  mailpit:
+    image: axllent/mailpit:v1.33
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db-data:
+  media:
+  caddy-data:
+  caddy-config:

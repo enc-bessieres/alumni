@@ -61,8 +61,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # Garde-fou : en recette ou en production, cette commande effacerait des comptes et
         # créerait des comptes au mot de passe connu de tous.
-        if not settings.DEBUG:
-            raise CommandError("Commande réservée au développement (DJANGO_DEBUG=1 dans .env).")
+        # Un serveur de recette l'autorise sans le mode débogage, par FAUSSES_DONNEES=1.
+        if not (settings.DEBUG or settings.FAUSSES_DONNEES):
+            raise CommandError(
+                "Commande réservée au développement (DJANGO_DEBUG=1 dans .env) et à la recette "
+                "(FAUSSES_DONNEES=1)."
+            )
 
         Membre = get_user_model()  # notre modèle Membre (AUTH_USER_MODEL)
 
