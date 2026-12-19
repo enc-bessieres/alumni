@@ -408,3 +408,18 @@ class BoutonsDesOutilsTests(SimpleTestCase):
         for selecteur in selecteurs:
             with self.subTest(selecteur=selecteur):
                 self.assertIn(':not([type="button"])', selecteur)
+
+
+class PagesDeConnexionTests(TestCase):
+    """Le parcours de connexion garde la même allure d'une page à l'autre (#227)."""
+
+    def test_le_bandeau_des_rubriques_epargne_les_titres_de_connexion(self):
+        css = (settings.BASE_DIR / "static" / "css" / "site.css").read_text(encoding="utf-8")
+        bandeaux = [ligne for ligne in css.splitlines() if "> h1:first-of-type" in ligne]
+        self.assertTrue(bandeaux)
+        for ligne in bandeaux:
+            self.assertIn(":not(.titre-compte)", ligne)
+
+    def test_la_page_de_connexion_porte_le_titre_sans_bandeau(self):
+        reponse = self.client.get(reverse("membres:connexion"))
+        self.assertContains(reponse, '<h1 class="titre-compte">Connexion</h1>')

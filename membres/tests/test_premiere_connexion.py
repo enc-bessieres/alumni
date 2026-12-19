@@ -46,14 +46,18 @@ class PremiereConnexionTests(OutilsLien, TestCase):
         lien = self.demander_lien("ancien@exemple.test")
         self.assertIn("Modifier", mail.outbox[-1].subject)
         page = self.client.get(lien)
-        self.assertContains(page, "<h1>Modifier mon mot de passe</h1>", html=True)
+        self.assertContains(
+            page, '<h1 class="titre-compte">Modifier mon mot de passe</h1>', html=True
+        )
 
     def test_l_e_mail_et_la_page_disent_definir_pour_un_compte_jamais_active(self):
         importer("jamais@exemple.test", compte_active=False)
         lien = self.demander_lien("jamais@exemple.test")
         self.assertIn("Définir", mail.outbox[-1].subject)
         page = self.client.get(lien)
-        self.assertContains(page, "<h1>Définir mon mot de passe</h1>", html=True)
+        self.assertContains(
+            page, '<h1 class="titre-compte">Définir mon mot de passe</h1>', html=True
+        )
 
     def test_la_page_ne_demande_jamais_l_ancien_mot_de_passe(self):
         importer("ancien@exemple.test", compte_active=True)

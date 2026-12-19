@@ -1728,7 +1728,9 @@ body {
 /* Le titre de la page devient un bandeau. L'accueil garde le sien, et les pages du compte
    (connexion, inscription) leur titre centré au-dessus du formulaire.
    first-of-type et pas first-child : le mentorat charge sa feuille de style avant son titre. */
-.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type {
+/* Les pages de connexion de l'application membres portent « titre-compte » sur leur titre :
+   pas de bandeau, pour garder la même allure que l'étape du mot de passe (issue 227). */
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type:not(.titre-compte) {
   position: relative;
   overflow: hidden;
   margin: 0 0 2rem;
@@ -1743,7 +1745,7 @@ body {
 }
 
 /* Sous le titre, le trait orange de l'école. */
-.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type::after {
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type:not(.titre-compte)::after {
   content: "";
   display: block;
   width: 3rem;
@@ -1784,7 +1786,7 @@ body {
 /* Une seule entrée animée : le bandeau de la page glisse en place à l'ouverture. Rien pour
    qui a demandé moins d'animations à son système. */
 @media (prefers-reduced-motion: no-preference) {
-  .contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type,
+  .contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type:not(.titre-compte),
   .contenu--accueil > h1:first-child,
   .contenu--accueil > h1:first-child + section {
     animation: bandeau-entree 700ms var(--courbe) both;
