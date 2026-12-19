@@ -1,6 +1,7 @@
 from django import forms
 
 from moderation.filtres import mots_trouves
+from referentiels.models import Diplome
 
 from .models import Groupe
 
@@ -24,4 +25,25 @@ class GroupeForm(forms.ModelForm):
                 "Votre groupe contient un mot interdit : %(mots)s. Merci de le reformuler.",
                 params={"mots": ", ".join(mots)},
             )
+        return donnees
+
+
+class ClassesForm(forms.Form):
+    """Un enseignant choisit un diplôme et des années : il rejoint les promos correspondantes."""
+
+    diplome = forms.ModelChoiceField(label="Diplôme", queryset=Diplome.objects.all())
+    debut = forms.IntegerField(label="De la promo", min_value=1950, max_value=2100)
+    fin = forms.IntegerField(
+        label="à la promo",
+        min_value=1950,
+        max_value=2100,
+        required=False,
+        help_text="Laissez vide pour une seule promo.",
+    )
+
+    def clean(self):
+        donnees = super().clean()
+        debut, fin = donnees.get("debut"), donnees.get("fin")
+        if debut and fin and fin < debut:
+            raise forms.ValidationError("La dernière promo ne peut pas précéder la première.")
         return donnees
