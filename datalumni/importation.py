@@ -28,7 +28,7 @@ from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.db import transaction
 
 from datalumni.export_factice import COLONNES
-from membres.models import Experience, Membre
+from membres.models import CompteSupprime, Experience, Membre
 from membres.views import membres_de_l_annuaire
 from mentorat.models import ProfilMentorat
 from referentiels.models import Diplome, Formation, Secteur, Site
@@ -240,6 +240,8 @@ def importer(lignes):
     par_legacy_id = {str(m.legacy_id): m for m in Membre.objects.exclude(legacy_id=None)}
     proprietaire = {e.lower(): str(i) for e, i in Membre.objects.values_list("email", "legacy_id")}
     adresses = {a.user_id: a for a in EmailAddress.objects.filter(primary=True)}
+    # Ceux qui ont supprimé leur compte ici : l'import ne les recrée pas (#176).
+    supprimes = {str(i) for i in CompteSupprime.objects.values_list("legacy_id", flat=True)}
     diplomes = {d.nom.casefold(): d for d in Diplome.objects.all()}
     sites = {s.nom.casefold(): s for s in Site.objects.all()}
     secteurs = {s.nom.casefold(): s for s in Secteur.objects.all()}
@@ -260,6 +262,8 @@ def importer(lignes):
 
     for ligne in lignes:
         identifiant = ligne["user_id"]
+        if identifiant in supprimes:
+            continue
         membre = par_legacy_id.get(identifiant)
         # Déjà venu sur le nouveau site : il a défini son mot de passe par le lien reçu (#85).
         # Ses choix d'ici (retrait de l'annuaire, nouvelle adresse…) priment sur l'export :
