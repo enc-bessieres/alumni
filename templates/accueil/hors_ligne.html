@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hors ligne — Alumni ENC Bessières</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+{# Page sans menu ni compte : elle est gardée en mémoire par le service worker, la même pour tous. #}
+<body>
+  <main class="contenu hors-ligne">
+    <img class="logo" src="{% static 'images/logo-enc-bessieres.png' %}" alt="ENC Bessières" width="137" height="67">
+    <h1>Vous êtes hors ligne</h1>
+    <p>La plateforme a besoin d'une connexion à Internet. Vérifiez votre réseau, puis réessayez.</p>
+    <p><a class="bouton" href="{% url 'accueil:index' %}">Réessayer</a></p>
+  </main>
+</body>
+</html>

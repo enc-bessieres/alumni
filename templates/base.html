@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <link rel="stylesheet" href="{% static 'css/pages.css' %}">
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+  <script src="{% static 'js/installer.js' %}" defer></script>
 </head>
 {# Le jeton CSRF est envoyé avec chaque requête HTMX (POST, PUT, DELETE). #}
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -62,6 +63,14 @@
     {% endif %}
     {% block contenu %}{% endblock %}
   </main>
+
+  {# Proposition d'installer l'application : cachée, montrée par installer.js quand le téléphone le permet. #}
+  <aside class="installer" data-installer aria-label="Installer l'application" hidden>
+    <p><strong>Alumni ENC sur votre écran d'accueil</strong>
+      <span data-installer-iphone hidden>Touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil ».</span></p>
+    <button type="button" class="bouton" data-installer-bouton hidden>Installer</button>
+    <button type="button" class="bouton bouton--secondaire" data-installer-fermer>Plus tard</button>
+  </aside>
 
   {# Pied de page : le réseau, ses rubriques et les deux écoles, puis le © et les pages légales. #}
   <footer class="pied">
