@@ -49,7 +49,26 @@
       rond.on("mouseout", function () { rond.setStyle({ fillColor: bordeaux, color: bordeaux }); });
       return rond;
     });
-    carte.fitBounds(L.featureGroup(ronds).getBounds().pad(0.15));
+    // La carte s'ouvre sur la France métropolitaine, où vivent presque tous les membres : cadrée
+    // sur tous les ronds, quelques villes lointaines la réduisaient à une tache sur un planisphère.
+    var FRANCE = [[41.2, -5.3], [51.3, 9.7]];
+    var monde = L.featureGroup(ronds).getBounds().pad(0.15);
+    carte.fitBounds(FRANCE);
+    // Un bouton pour voir aussi l'outre-mer et l'étranger, puis revenir.
+    var bascule = L.control({ position: "topright" });
+    bascule.onAdd = function () {
+      var bouton = L.DomUtil.create("button", "bouton bouton--secondaire carte-bascule");
+      bouton.type = "button";
+      bouton.textContent = "Voir le monde entier";
+      L.DomEvent.disableClickPropagation(bouton);
+      bouton.addEventListener("click", function () {
+        var en_france = bouton.textContent === "Voir le monde entier";
+        carte.fitBounds(en_france ? monde : FRANCE);
+        bouton.textContent = en_france ? "Revenir à la France" : "Voir le monde entier";
+      });
+      return bouton;
+    };
+    bascule.addTo(carte);
     // La molette fait défiler la page tant qu'on n'a pas cliqué sur la carte.
     carte.on("click", function () { carte.scrollWheelZoom.enable(); });
   });
