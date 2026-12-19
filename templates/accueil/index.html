@@ -11,6 +11,8 @@
 
   {% include "membres/_completude.html" %}
 
+  {% if pour_vous %}{% include "accueil/_pour_vous.html" %}{% endif %}
+
   {% if a_la_une %}
     <section aria-labelledby="titre-une">
       <h2 id="titre-une">À la une</h2>

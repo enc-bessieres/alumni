@@ -2149,3 +2149,95 @@ body {
   font-size: var(--taille-petite);
   font-weight: 600;
 }
+
+/* ---------- Accueil d'un membre : « Pour vous » (accueil/_pour_vous.html) ---------- */
+
+.pour-vous-raccourcis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pour-vous-raccourcis a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  height: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform var(--duree) var(--courbe),
+    box-shadow var(--duree) var(--courbe);
+}
+
+.pour-vous-raccourcis a:hover {
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-2px);
+}
+
+.pour-vous-raccourcis strong {
+  color: var(--bordeaux);
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.pour-vous-raccourcis .pour-vous-alerte {
+  border-color: var(--orange-enc);
+  background: var(--orange-clair);
+}
+
+.pour-vous-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.pour-vous-colonnes .carte {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.pour-vous-colonnes h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.pour-vous-colonnes ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pour-vous-colonnes li a {
+  font-weight: 600;
+}
+
+.pour-vous-colonnes li small {
+  display: block;
+  color: var(--texte-doux);
+}
+
+.pour-vous-colonnes .pour-vous-membre {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Le lien « Tout voir » reste en bas, quelle que soit la longueur de la liste. */
+.pour-vous-colonnes .carte > p {
+  margin: auto 0 0;
+  font-size: var(--taille-petite);
+}

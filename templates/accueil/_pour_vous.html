@@ -1,0 +1,55 @@
+{# « Pour vous » : l'accueil d'un membre validé, d'après son profil (accueil/pour_vous.py). #}
+<section class="pour-vous" aria-labelledby="titre-pour-vous">
+  <h2 id="titre-pour-vous">Bonjour {{ user.prenom }}, voici pour vous</h2>
+
+  <ul class="pour-vous-raccourcis">
+    <li><a href="{% url 'messagerie:liste' %}"{% if pour_vous.non_lus %} class="pour-vous-alerte"{% endif %}><strong>{{ pour_vous.non_lus }}</strong> message{{ pour_vous.non_lus|pluralize }} non lu{{ pour_vous.non_lus|pluralize }}</a></li>
+    {% if pour_vous.promo %}
+      <li><a href="{{ pour_vous.promo.get_absolute_url }}"><strong>{{ pour_vous.promo.promo }}</strong> Ma promo</a></li>
+    {% endif %}
+    <li><a href="{% url 'groupes:liste' %}?vue=mes-groupes"><strong>{{ pour_vous.nb_groupes }}</strong> groupe{{ pour_vous.nb_groupes|pluralize }}</a></li>
+    <li><a href="{% url 'entraide:liste' %}"><strong>{{ pour_vous.nb_demandes }}</strong> coup{{ pour_vous.nb_demandes|pluralize }} de main à donner</a></li>
+  </ul>
+
+  <div class="pour-vous-colonnes">
+    <div class="carte">
+      <h3>{% if pour_vous.offres_du_secteur %}Offres de votre secteur{% else %}Dernières offres{% endif %}</h3>
+      <ul>
+        {% for offre in pour_vous.offres %}
+          <li><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a><small>{{ offre.organisation }} · {{ offre.type_de_contrat }} · {{ offre.lieu }}</small></li>
+        {% empty %}
+          <li><small>Aucune offre en ce moment.</small></li>
+        {% endfor %}
+      </ul>
+      <p><a href="{% url 'offres:liste' %}">Toutes les offres</a>{% if not user.secteur_id %} · <a href="{% url 'membres:profil' %}">Indiquer mon secteur</a>{% endif %}</p>
+    </div>
+
+    <div class="carte">
+      <h3>Prochains événements</h3>
+      <ul>
+        {% for evenement in pour_vous.evenements %}
+          <li><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a><small>{{ evenement.date_debut|date:"l j F à H:i" }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</small></li>
+        {% empty %}
+          <li><small>Aucun événement annoncé.</small></li>
+        {% endfor %}
+      </ul>
+      <p><a href="{% url 'evenements:liste' %}">Tous les événements</a></p>
+    </div>
+
+    <div class="carte">
+      <h3>{% if pour_vous.camarades %}Dans votre promo{% else %}Un coup de main à donner ?{% endif %}</h3>
+      <ul>
+        {% for camarade in pour_vous.camarades %}
+          <li class="pour-vous-membre">{% include "gabarit/_avatar.html" with membre=camarade petit=True %}<a href="{% url 'membres:fiche' camarade.pk %}">{{ camarade.prenom }} {{ camarade.nom }}</a></li>
+        {% empty %}
+          {% for demande in pour_vous.demandes %}
+            <li><a href="{% url 'entraide:liste' %}#demande-{{ demande.pk }}">{{ demande.symbole }} {{ demande.get_sorte_display }}</a><small>{{ demande.auteur.prenom }} {{ demande.auteur.nom }}</small></li>
+          {% empty %}
+            <li><small>Personne n'a rien demandé pour l'instant.</small></li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+      <p>{% if pour_vous.camarades %}<a href="{% url 'membres:annuaire' %}">Tout l'annuaire</a>{% else %}<a href="{% url 'entraide:liste' %}">Tous les coups de main</a>{% endif %}</p>
+    </div>
+  </div>
+</section>
