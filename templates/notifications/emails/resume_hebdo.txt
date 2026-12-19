@@ -1,0 +1,26 @@
+{% autoescape off %}Bonjour {{ membre.prenom }},
+{% if nb_messages or nb_demandes %}
+POUR VOUS
+{% if nb_messages %}- {{ nb_messages }} conversation{{ nb_messages|pluralize }} non lue{{ nb_messages|pluralize }} : {{ liens.messages }}
+{% endif %}{% if nb_demandes %}- {{ nb_demandes }} demande{{ nb_demandes|pluralize }} de mentorat en attente de votre réponse : {{ liens.mentorat }}
+{% endif %}{% endif %}{% if articles %}
+ACTUALITÉS
+{% for article in articles %}- {{ article.titre }}
+  {{ site }}{{ article.get_absolute_url }}
+{% endfor %}{% endif %}{% if evenements %}
+ÉVÉNEMENTS À VENIR
+{% for evenement in evenements %}- {{ evenement.titre }}, le {{ evenement.date_debut|date:"j F à H:i" }}{% if evenement.lieu %} ({{ evenement.lieu }}){% endif %}
+  {{ site }}{% url "evenements:detail" evenement.slug %}
+{% endfor %}{% endif %}{% if offres %}
+NOUVELLES OFFRES
+{% for offre in offres %}- {{ offre.titre }}, {{ offre.organisation }}{% if offre.lieu %} ({{ offre.lieu }}){% endif %}
+  {{ site }}{% url "offres:detail" offre.pk %}
+{% endfor %}{% endif %}{% if nb_posts %}
+SUR LE FIL
+{{ nb_posts }} nouveau{{ nb_posts|pluralize:"x" }} post{{ nb_posts|pluralize }} cette semaine : {{ liens.fil }}
+{% endif %}
+L'équipe Alumni ENC Bessières
+
+Vous recevez ce résumé une fois par semaine au plus. Pour ne plus le recevoir :
+{{ liens.parametres }}#e-mails
+{% endautoescape %}

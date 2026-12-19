@@ -48,8 +48,9 @@ class ParametresForm(forms.ModelForm):
 
     class Meta:
         model = Membre
-        fields = ["visible_dans_annuaire", "email_visible", "linkedin"]
+        fields = ["visible_dans_annuaire", "email_visible", "linkedin", "resume_hebdo"]
         labels = {
+            "resume_hebdo": "Recevoir le résumé de la semaine par e-mail",
             "visible_dans_annuaire": "Apparaître dans l'annuaire",
             "email_visible": "Montrer mon adresse e-mail sur ma fiche",
             "linkedin": "Mon profil LinkedIn",

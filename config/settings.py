@@ -228,6 +228,10 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "1"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "alumni@bessieres-alumni.org")
+# L'adresse du site, pour les liens des e-mails envoyés sans requête (résumé de la semaine).
+ADRESSE_DU_SITE = os.environ.get("ADRESSE_DU_SITE") or (
+    f"https://{ALLOWED_HOSTS[0]}" if HTTPS else "http://localhost:8000"
+)
 
 # Mot de passe commun des faux membres créés par charger_donnees_dev (développement uniquement :
 # la commande refuse de tourner sans DJANGO_DEBUG=1).

@@ -225,6 +225,32 @@ La recette peut servir à répéter l'import (`docs/bascule.md`). Dès que de vr
 - **`ALLAUTH_TRUSTED_PROXY_COUNT=1` :** il y a un proxy, Caddy. Sans ce réglage, les limites de connexion par adresse IP viseraient tous les visiteurs à la fois.
 - **Les fichiers statiques** (CSS, logo) sont servis par WhiteNoise, depuis Django ; les images envoyées par les membres le sont par Caddy, depuis un volume partagé.
 
+## Résumé de la semaine par e-mail
+
+La commande `envoyer_resume_hebdo` envoie à chaque membre validé un e-mail court : nouveaux articles, événements des 30 jours à venir, nouvelles offres, activité du fil, et ce qui l'attend (messages non lus, demandes de mentorat). Sans nouveauté, rien ne part. Un membre ne le reçoit pas deux fois en moins de 7 jours et l'arrête dans Paramètres.
+
+Elle se lance **tous les jours** : `--maximum` (250 par défaut) étale l'envoi sur plusieurs jours, pour rester sous la limite quotidienne du service d'e-mails (300 par jour avec le compte gratuit de Brevo).
+
+Pour voir combien d'e-mails partiraient, sans rien envoyer :
+
+```bash
+cd ~/alumni/deploiement && docker compose exec -T web python manage.py envoyer_resume_hebdo --essai
+```
+
+Pour s'en envoyer un à soi :
+
+```bash
+cd ~/alumni/deploiement && docker compose exec -T web python manage.py envoyer_resume_hebdo --adresse vous@exemple.org
+```
+
+Pour l'automatiser, tous les jours à 8 h : `crontab -e`, puis ajouter la ligne
+
+```
+0 8 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py envoyer_resume_hebdo >> ~/resume-hebdo.log 2>&1
+```
+
+Les liens des e-mails utilisent l'adresse du site, déduite de `DJANGO_ALLOWED_HOSTS` (le premier nom) ; `ADRESSE_DU_SITE` dans `.env` la remplace si besoin.
+
 ## Connexion avec Google et LinkedIn
 
 Sans réglage, le site n'affiche aucun bouton. Chaque bouton apparaît quand ses deux clés sont dans `deploiement/.env`. Les clés s'obtiennent gratuitement, avec un compte Google et un compte LinkedIn.
