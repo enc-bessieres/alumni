@@ -24,11 +24,13 @@
         {% if commentaire.auteur == user %}
           <div class="carte-actions">
             <a class="carte-action-discrete" href="{% url 'fil:modifier_commentaire' commentaire.pk %}">Modifier</a>
-            <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer_commentaire' commentaire.pk %}">
+            <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer_commentaire' commentaire.pk %}" hx-boost="true" hx-confirm="Supprimer ce commentaire ?">
               {% csrf_token %}
               <button type="submit">Supprimer</button>
             </form>
           </div>
+        {% else %}
+          {% include "fil/_signaler.html" with sorte="commentaire" pk=commentaire.pk %}
         {% endif %}
       </article>
     {% endfor %}

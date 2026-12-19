@@ -60,6 +60,8 @@ GROUPES = {
         "evenements.delete_inscription",
         # Fil d'actualité (#110, #142) : posts des membres et leurs commentaires.
         "fil.view_commentaire",
+        "fil.view_signalement",
+        "fil.change_signalement",
         "fil.change_commentaire",
         "fil.view_post",
         "fil.change_post",

@@ -12,10 +12,12 @@
     {% if lien_commentaires %}<a href="{% url 'fil:detail' post.pk %}">{{ post.nb_commentaires }} commentaire{{ post.nb_commentaires|pluralize }}</a>{% endif %}
     {% if post.auteur == user %}
       <a class="carte-action-discrete" href="{% url 'fil:modifier' post.pk %}">Modifier</a>
-      <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer' post.pk %}">
+      <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer' post.pk %}" hx-boost="true" hx-confirm="Supprimer ce post et ses commentaires ?">
         {% csrf_token %}
         <button type="submit">Supprimer</button>
       </form>
+    {% elif not lien_commentaires %}
+      {% include "fil/_signaler.html" with sorte="post" pk=post.pk %}
     {% endif %}
   </div>
 </article>

@@ -81,3 +81,70 @@ class Jaime(models.Model):
 
     def __str__(self):
         return f"{self.membre} aime le post n° {self.post_id}"
+
+
+class Signalement(models.Model):
+    """
+    Un membre signale à l'équipe un post, un commentaire de post ou un commentaire d'article
+    (#148, #150). Un seul modèle pour les trois : une seule liste à surveiller dans le
+    back-office. Exactement une des trois cibles est remplie.
+    """
+
+    post = models.ForeignKey(
+        Post, on_delete=models.CASCADE, null=True, blank=True, related_name="signalements"
+    )
+    commentaire = models.ForeignKey(
+        Commentaire, on_delete=models.CASCADE, null=True, blank=True, related_name="signalements"
+    )
+    commentaire_article = models.ForeignKey(
+        "blog.Commentaire",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="signalements",
+        verbose_name="commentaire d'article",
+    )
+    # Le signalement reste pour l'équipe si le membre supprime son compte.
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="signalements_posts",
+        verbose_name="signalé par",
+    )
+    motif = models.CharField("motif", max_length=200, blank=True)
+    traite = models.BooleanField("traité", default=False)
+    cree_le = models.DateTimeField("signalé le", auto_now_add=True)
+
+    CIBLES = ("post", "commentaire", "commentaire_article")
+
+    class Meta:
+        verbose_name = "signalement"
+        verbose_name_plural = "signalements"
+        ordering = ["traite", "-cree_le"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(post__isnull=False, commentaire=None, commentaire_article=None)
+                    | models.Q(post=None, commentaire__isnull=False, commentaire_article=None)
+                    | models.Q(post=None, commentaire=None, commentaire_article__isnull=False)
+                ),
+                name="signalement_une_seule_cible",
+            ),
+            # Un seul signalement par membre et par contenu.
+            models.UniqueConstraint(fields=["membre", "post"], name="un_signalement_par_post"),
+            models.UniqueConstraint(
+                fields=["membre", "commentaire"], name="un_signalement_par_commentaire"
+            ),
+            models.UniqueConstraint(
+                fields=["membre", "commentaire_article"],
+                name="un_signalement_par_commentaire_d_article",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Signalement : {self.cible}"
+
+    @property
+    def cible(self):
+        return self.post or self.commentaire or self.commentaire_article
