@@ -61,9 +61,11 @@
   {% if est_membre %}
   {% for commentaire in commentaires %}
   <article>
-    <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
-      <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}</small>
-      {% if commentaire.est_modifie %}<small>(modifié)</small>{% endif %}</p>
+    <header class="carte-entete">
+      {% if commentaire.auteur %}{% include "gabarit/_avatar.html" with membre=commentaire.auteur petit=True %}{% endif %}
+      <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
+        <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}{% if commentaire.est_modifie %} (modifié){% endif %}</small></p>
+    </header>
     <p>{{ commentaire.texte|linebreaksbr }}</p>
     {% if commentaire.auteur == user %}
     <a href="{% url 'blog:modifier_commentaire' commentaire.pk %}">Modifier</a>

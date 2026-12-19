@@ -29,7 +29,7 @@ MENU = [
     Entree("Actualités", "blog:liste"),
     Entree("Emplois & stages", "offres:liste"),
     Entree("Événements", "evenements:liste"),
-    Entree("Ressources", "gabarit:ressources"),
+    Entree("Ressources", "ressources:liste"),
 ]
 
 # Nombre d'entrées dans la barre du bas sur mobile ; les autres vont dans « Plus ».

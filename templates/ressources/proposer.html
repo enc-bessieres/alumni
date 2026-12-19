@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Proposer une ressource — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <h1>Proposer une ressource</h1>
+  <p><a href="{% url 'ressources:liste' %}">← Ressources</a></p>
+  {% if categories_existent %}
+    <p>Un site, un guide ou une vidéo utile aux anciens et aux étudiants. L'école vérifie votre proposition avant de la publier.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ formulaire.as_div }}
+      <p><button type="submit">Envoyer ma proposition</button></p>
+    </form>
+  {% else %}
+    <p>L'école n'a pas encore créé les catégories de ressources : revenez un peu plus tard.</p>
+  {% endif %}
+{% endblock %}

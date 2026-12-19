@@ -1,0 +1,18 @@
+{# Une ressource : la tuile dit sa sorte (PDF, vidéo, site), toute la carte est le lien. #}
+<li class="ressource ressource--{{ ressource.sorte }}{% if une %} ressource--une{% endif %}">
+  <a href="{% url 'ressources:ouvrir' ressource.pk %}" target="_blank" rel="noopener">
+    <span class="ressource-tuile" aria-hidden="true">{{ ressource.sigle }}</span>
+    <span class="ressource-corps">
+      <span class="ressource-etiquettes">
+        <span class="etiquette">{{ ressource.categorie }}</span>
+        {% if ressource.est_nouvelle %}<span class="etiquette etiquette--article">Nouveau</span>{% endif %}
+      </span>
+      <strong class="ressource-titre">{{ ressource.titre }}</strong>
+      {% if ressource.description %}<span class="ressource-description">{{ ressource.description }}</span>{% endif %}
+      <span class="ressource-pied">
+        <span>{{ ressource.libelle_sorte }} · {{ ressource.source }}{% if ressource.consultations %} · {{ ressource.consultations }} consultation{{ ressource.consultations|pluralize }}{% endif %}</span>
+        <span class="ressource-action">{{ ressource.action }} <span aria-hidden="true">→</span></span>
+      </span>
+    </span>
+  </a>
+</li>
