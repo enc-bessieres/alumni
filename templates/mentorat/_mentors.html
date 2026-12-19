@@ -7,7 +7,7 @@
   <ul class="annuaire">
     {% for profil in mentors %}
       <li class="fiche fiche--mentor">
-        <span class="avatar" aria-hidden="true">{{ profil.membre.prenom|first|upper }}{{ profil.membre.nom|first|upper }}</span>
+        {% include "gabarit/_avatar.html" with membre=profil.membre %}
         <p class="fiche-nom">
           <a href="{% url 'membres:fiche' profil.membre.pk %}">{{ profil.membre.prenom }} {{ profil.membre.nom }}</a>
         </p>

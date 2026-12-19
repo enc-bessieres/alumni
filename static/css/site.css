@@ -590,6 +590,41 @@ summary::-webkit-details-marker {
   font-size: 0.6875rem;
 }
 
+.avatar--grand {
+  width: 7rem;
+  height: 7rem;
+  font-size: 2rem;
+}
+
+/* La photo d'un membre, à la place de ses initiales. */
+img:is(.avatar, .initiales, .compte-avatar) {
+  object-fit: cover;
+}
+
+/* « Ma photo » : l'aperçu rond, la webcam ou la photo prise au même format. */
+.photo-apercu :is(video, img[data-photo-prise]) {
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--orange-enc);
+}
+
+.photo-apercu video {
+  transform: scaleX(-1); /* en miroir, comme on se voit */
+}
+
+.photo-apercu {
+  margin-bottom: 1.25rem;
+}
+
+.photo-webcam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
 /* Zone repliée derrière un bouton, sans JavaScript (« Écrire un post »).
    <details class="depliant"><summary class="bouton">Écrire un post</summary>…</details> */
 .depliant > summary {

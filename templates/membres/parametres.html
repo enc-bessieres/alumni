@@ -23,7 +23,7 @@
       <section id="compte" class="rubrique" aria-labelledby="titre-compte">
         <h2 id="titre-compte">Mon compte</h2>
         <div class="compte-identite">
-          <span class="compte-avatar" aria-hidden="true">{{ user.prenom|first|upper }}{{ user.nom|first|upper }}</span>
+          {% if user.photo %}<img class="compte-avatar" src="{{ user.photo.url }}" alt="">{% else %}<span class="compte-avatar" aria-hidden="true">{{ user.prenom|first|upper }}{{ user.nom|first|upper }}</span>{% endif %}
           <div>
             <p class="compte-nom">{% if user.civilite %}{{ user.get_civilite_display }} {% endif %}{{ user.prenom }} {{ user.nom }}</p>
             <p class="compte-detail">{{ user.get_categorie_display }} · membre depuis {{ user.cree_le|date:"F Y" }}</p>
@@ -44,6 +44,7 @@
             </dd>
           </div>
         </dl>
+        <p class="rubrique-actions"><a class="bouton bouton--secondaire" href="{% url 'membres:photo' %}">{% if user.photo %}Changer ma photo{% else %}Ajouter ma photo{% endif %}</a></p>
         {% if membre_valide %}
           <p class="rubrique-actions"><a class="bouton bouton--secondaire" href="{% url 'membres:fiche' user.pk %}">Voir ma fiche</a></p>
         {% else %}

@@ -16,7 +16,7 @@
     <ul class="annuaire">
       {% for relation in recues %}
         <li class="fiche fiche--relation">
-          <span class="avatar" aria-hidden="true">{{ relation.mentore.prenom|first|upper }}{{ relation.mentore.nom|first|upper }}</span>
+          {% include "gabarit/_avatar.html" with membre=relation.mentore %}
           <p class="fiche-nom">{{ relation.mentore.prenom }} {{ relation.mentore.nom }}</p>
           <p class="fiche-categorie"><span class="statut statut--{{ relation.statut }}">{{ relation.get_statut_display }}</span> demande du {{ relation.demandee_le|date:"j F Y" }}</p>
           <blockquote class="relation-message">{{ relation.message|linebreaksbr }}</blockquote>
@@ -44,7 +44,7 @@
     <ul class="annuaire">
       {% for relation in envoyees %}
         <li class="fiche fiche--relation">
-          <span class="avatar" aria-hidden="true">{{ relation.mentor.prenom|first|upper }}{{ relation.mentor.nom|first|upper }}</span>
+          {% include "gabarit/_avatar.html" with membre=relation.mentor %}
           <p class="fiche-nom">{{ relation.mentor.prenom }} {{ relation.mentor.nom }}</p>
           <p class="fiche-categorie"><span class="statut statut--{{ relation.statut }}">{{ relation.get_statut_display }}</span> demande du {{ relation.demandee_le|date:"j F Y" }}</p>
           {% if relation.statut == "acceptee" %}

@@ -15,6 +15,7 @@
   {% endif %}
 
   <article class="fiche-membre">
+    {% include "gabarit/_avatar.html" with grand=True %}
     <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
     <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
     {% if membre.localisation or membre.secteur %}

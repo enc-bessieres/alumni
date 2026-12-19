@@ -1,5 +1,7 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 
+from images.outils import photo_de_profil, verifier_taille
 from referentiels.models import Diplome, Formation, Site
 
 from .models import Experience, Membre
@@ -123,3 +125,19 @@ class SituationForm(forms.ModelForm):
                 "fiche."
             ),
         }
+
+
+class PhotoForm(forms.ModelForm):
+    """La photo de profil : un fichier du poste, ou une prise de vue de la webcam."""
+
+    class Meta:
+        model = Membre
+        fields = ["photo"]
+        widgets = {"photo": forms.FileInput(attrs={"accept": "image/*"})}
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if not isinstance(photo, UploadedFile):
+            raise forms.ValidationError("Choisissez une image, ou prenez une photo.")
+        verifier_taille(photo)
+        return photo_de_profil(photo)

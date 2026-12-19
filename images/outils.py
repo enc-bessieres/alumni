@@ -1,6 +1,7 @@
 """Outils communs pour les images envoyées par les membres (issue #92, fiche 0003)."""
 
 from io import BytesIO
+from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -27,3 +28,15 @@ def nettoyer_image(fichier):
     tampon = BytesIO()
     image.save(tampon, format=format_origine)
     return ContentFile(tampon.getvalue(), name=fichier.name)
+
+
+COTE_PHOTO = 400  # en pixels
+
+
+def photo_de_profil(fichier):
+    """Renvoie la photo recadrée en carré de 400 px, en JPEG, sans métadonnées ni nom d'origine."""
+    image = ImageOps.exif_transpose(Image.open(fichier)).convert("RGB")
+    image = ImageOps.fit(image, (COTE_PHOTO, COTE_PHOTO))
+    tampon = BytesIO()
+    image.save(tampon, format="JPEG", quality=88)
+    return ContentFile(tampon.getvalue(), name=f"{uuid4().hex}.jpg")

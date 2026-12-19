@@ -7,6 +7,7 @@
   <ul class="annuaire">
     {% for membre in page.object_list %}
       <li class="fiche">
+        {% include "gabarit/_avatar.html" %}
         <p class="fiche-nom">
           <a href="{% url 'membres:fiche' membre.pk %}">{{ membre.prenom }} {{ membre.nom }}</a>
         </p>
