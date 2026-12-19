@@ -8,18 +8,18 @@ Les écarts qui relèvent du domaine d'un autre étudiant sont signalés, pas tr
 
 ## 1. Les données de l'export qui ne sont reprises nulle part
 
-L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplômes, les sites, les promos et la visibilité dans l'annuaire. **Dix colonnes de `directory.csv` n'ont pas encore de champ dans le nouveau site** : sans décision, elles sont perdues à la bascule.
+L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplômes, les sites, les promos, la visibilité dans l'annuaire, la situation du membre, son rôle de mentorat et son poste actuel. **Les autres colonnes du tableau ne sont pas encore reprises** : sans décision, elles sont perdues à la bascule.
 
 | Colonne | Comptes | Où elle irait | Domaine | Proposition |
 |---|---|---|---|---|
-| `location` | 663 | Profil : localisation | Alex | À décider avec Alex |
+| `location` | 663 | Profil : localisation | Alex | **Fait** (#184, puis l'import) |
 | `phone` | 996 | Rien de prévu dans le profil | Alex | **Abandonnée**, sauf besoin précis : on ne reprend pas une donnée personnelle qui ne sert à rien (RGPD, minimisation) |
-| `current_position`, `current_company` | 357 | Profil : expériences | Alex | À décider avec Alex |
-| `business_sector` | 340 | Profil : secteur, avec le référentiel des secteurs (#39, déjà dans `main`) | Alex | À décider avec Alex |
-| `visibility_recruiters` | 642 | Paramètres : visible des recruteurs | Alex | À décider avec Alex |
-| `job_search` | 283 | Profil : en recherche d'opportunité (filtre de l'annuaire) | Alex | À décider avec Alex |
+| `current_position`, `current_company` | 357 | Profil : expériences | Alex | **Fait** : le poste actuel du parcours, sans année de début (accord d'Alex) |
+| `business_sector` | 340 | Profil : secteur, avec le référentiel des secteurs (#39) | Alex | **Fait** (#184, puis l'import) |
+| `visibility_recruiters` | 642 | Visible des recruteurs | Alex | **Fait** : le choix est gardé. Ce qu'il change pour les recruteurs reste à décider |
+| `job_search` | 283 | Profil : en recherche d'opportunité | Alex | **Fait** (#184, puis l'import) |
 | `notifications_event`, `notifications_registration` | 5788, 5779 | Paramètres : notifications | Alex, Steeve | À décider avec eux |
-| `mentoring_role` | 282 | Mentorat : mentor, mentoré ou les deux | Steeve | À décider avec Steeve |
+| `mentoring_role` | 282 | Mentorat : mentor, mentoré ou les deux | Steeve | **Fait** : un profil de mentorat, sans sujet |
 | `notifications_newsletter` | 300 | Le consentement à la newsletter | Luc | **Avant la bascule** : garder le consentement (voir § 4) |
 
 **Pourquoi avant la bascule :** l'import ne touche plus un compte dès que son titulaire a défini son mot de passe (#102). Une colonne ajoutée après la bascule n'atteindrait donc pas les membres déjà venus.
@@ -72,6 +72,6 @@ L'import reprend aujourd'hui l'identité, l'adresse, la catégorie, les diplôme
 
 ## Ce qu'il faut décider avant la bascule
 
-1. Avec Alex et Steeve : quelles colonnes du § 1 reprendre, et dans quel champ. Je les ajoute ensuite à l'import.
+1. Avec Alex et Steeve : les notifications du § 1 (`notifications_event`, `notifications_registration`), et dans quel champ. Je les ajoute ensuite à l'import.
 2. Avec Timothée : l'envoi de l'e-mail d'annonce (prestataire, lots, DNS).
 3. Avec l'équipe : qui reprend à la main les 2 événements, en gardant leur adresse (les 14 articles : Marie Dominique, #175).

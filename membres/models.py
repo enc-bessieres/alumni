@@ -286,7 +286,11 @@ class Experience(models.Model):
     organisation = models.CharField("entreprise ou organisation", max_length=150)
     secteur = models.CharField("secteur", max_length=100, blank=True)
     lieu = models.CharField("ville", max_length=100, blank=True)
-    debut = models.PositiveSmallIntegerField("année de début", validators=[MinValueValidator(1950)])
+    # Vide seulement pour le poste actuel repris de Datalumni, qui ne donne pas l'année (#214) :
+    # le profil la demande pour toute nouvelle ligne (ExperienceForm).
+    debut = models.PositiveSmallIntegerField(
+        "année de début", null=True, blank=True, validators=[MinValueValidator(1950)]
+    )
     # Vide : c'est le poste actuel.
     fin = models.PositiveSmallIntegerField(
         "année de fin", null=True, blank=True, help_text="Laissez vide pour le poste actuel."

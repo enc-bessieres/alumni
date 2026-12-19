@@ -40,7 +40,7 @@
         {% for experience in membre.experiences.all %}
           <li>
             <strong>{{ experience.intitule }}</strong>, {{ experience.organisation }}
-            ({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %})
+            {% if experience.debut %}({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %}){% elif experience.poste_actuel %}(aujourd'hui){% endif %}
             {% if experience.secteur or experience.lieu %}
               {# <small> et pas « fiche-categorie » : site.css fait de cette classe l'étiquette de la catégorie, sous le nom. #}
               <br><small>{{ experience.secteur }}{% if experience.secteur and experience.lieu %} · {% endif %}{{ experience.lieu }}</small>
