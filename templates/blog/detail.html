@@ -1,16 +1,23 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}{{ article.titre }} — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
+<link rel="stylesheet" href="{% static 'css/blog.css' %}">
 <h1>{{ article.titre }}</h1>
-<p><small>Publié le {{ article.publie_le|date:"j F Y" }} · {{ article.vues }} vue{% if article.vues > 1 %}s{% endif %}</small></p>
+{# La feuille de l'article : image, texte, puis « J'aime » et signalement (static/css/blog.css). #}
+{# Le <div> évite à l'article les règles des cartes de liste (« .contenu--blog > article »). #}
+<div class="article-page">
+<article class="article">
+<p class="article-meta"><small>Publié le {{ article.publie_le|date:"j F Y" }} · {{ article.vues }} vue{% if article.vues > 1 %}s{% endif %}</small></p>
 {% if article.image %}
   <img class="image-article" src="{{ article.image.url }}" alt="{{ article.texte_alternatif }}">
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
 <div class="contenu-riche">{{ article.contenu|safe }}</div>
-<p>{{ nb_jaimes }} J'aime</p>
+<div class="article-actions">
+<p class="article-jaimes">{{ nb_jaimes }} J'aime</p>
 {% if peut_aimer %}
   <form method="post" action="{% url 'blog:aimer' article.slug %}">
     {% csrf_token %}
@@ -30,7 +37,10 @@
   </form>
 </details>
 {% endif %}
-<section aria-labelledby="titre-commentaires">
+</div>
+</article>
+</div>
+<section class="commentaires" aria-labelledby="titre-commentaires">
   <h2 id="titre-commentaires">{{ nb_commentaires }} commentaire{% if nb_commentaires > 1 %}s{% endif %}</h2>
   {% if est_membre %}
   {% for commentaire in commentaires %}
@@ -59,5 +69,5 @@
   <p><a href="{{ url_connexion }}">Connectez-vous</a> pour lire et écrire des commentaires.</p>
   {% endif %}
 </section>
-<p><a href="{% url 'blog:liste' %}">Tous les articles</a></p>
+<p class="article-retour"><a href="{% url 'blog:liste' %}">Tous les articles</a></p>
 {% endblock %}

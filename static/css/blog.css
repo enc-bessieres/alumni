@@ -1,0 +1,323 @@
+/* Le blog : la liste des articles en cartes illustrées, et la page d'un article mise en page
+   comme un magazine. Chargé par les gabarits du blog seulement. Les couleurs viennent de
+   site.css (:root), relevées sur le site de l'école. */
+
+/* ---------- La liste : une grille de cartes, le dernier article en grand ---------- */
+
+.articles {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.carte-article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-grand);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+  transition:
+    box-shadow var(--duree),
+    transform var(--duree) var(--courbe);
+}
+
+.carte-article:hover {
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-3px);
+}
+
+/* L'illustration : toujours au même format, quelle que soit l'image envoyée. */
+.carte-article .vignette {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.carte-article-texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+}
+
+.carte-article-texte > * {
+  margin: 0;
+}
+
+.carte-article-date {
+  color: var(--orange-texte);
+  font-size: var(--taille-mini);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.carte-article h2 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.carte-article h2 a {
+  color: var(--texte);
+  text-decoration: none;
+}
+
+/* Toute la carte mène à l'article. */
+.carte-article h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.carte-article:hover h2 a {
+  color: var(--bordeaux);
+}
+
+.carte-article-resume {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+.carte-article-suite {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  color: var(--bordeaux);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+}
+
+.carte-article-suite::after {
+  content: " →";
+  display: inline-block;
+  transition: transform var(--duree) var(--courbe);
+}
+
+.carte-article:hover .carte-article-suite::after {
+  transform: translateX(4px);
+}
+
+/* À partir de la tablette, le dernier article paru prend toute la largeur : image à gauche,
+   titre en grand à droite. */
+@media (min-width: 48rem) {
+  .carte-article--une {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  .carte-article--une .vignette {
+    width: 55%;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 16rem;
+  }
+
+  .carte-article--une .carte-article-texte {
+    justify-content: center;
+    padding: 2rem 2.25rem;
+  }
+
+  .carte-article--une h2 {
+    font-size: clamp(1.375rem, 1rem + 1.4vw, 1.875rem);
+    line-height: 1.2;
+  }
+
+  .carte-article--une .carte-article-suite {
+    margin-top: 0.5rem;
+  }
+}
+
+/* ---------- La page d'un article : une feuille blanche, centrée, faite pour lire ---------- */
+
+.article,
+.commentaires,
+.article-retour {
+  max-width: 50rem;
+  margin-inline: auto;
+}
+
+.article {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-grand);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.article-meta {
+  margin: 0 0 1.5rem;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+.article-meta small {
+  font-size: inherit;
+}
+
+.article .image-article {
+  display: block;
+  width: 100%;
+  margin: 0 0 2rem;
+  border-radius: var(--rayon);
+}
+
+/* Le texte : plus grand et plus aéré que dans le reste du site. */
+.article .contenu-riche {
+  max-width: none;
+  color: var(--texte);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.article .contenu-riche p,
+.article .contenu-riche ul,
+.article .contenu-riche ol {
+  margin-bottom: 1.25rem;
+}
+
+/* Le chapeau : le premier paragraphe, ou un paragraphe tout en italique, en plus grand. */
+.article .contenu-riche > p:first-child,
+.article .contenu-riche > p:has(> em:only-child) {
+  color: var(--bordeaux-fonce);
+  font-size: 1.1875rem;
+  line-height: 1.65;
+}
+
+/* Les intertitres : un trait orange à gauche, comme une marque de chapitre. */
+.article .contenu-riche h2 {
+  margin: 2.5rem 0 1rem;
+  padding-left: 0.875rem;
+  border-left: 4px solid var(--orange-enc);
+  color: var(--bordeaux-fonce);
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.article .contenu-riche h3 {
+  margin: 2rem 0 0.75rem;
+  color: var(--bordeaux);
+  font-size: 1.125rem;
+}
+
+.article .contenu-riche li::marker {
+  color: var(--orange-enc);
+  font-weight: 700;
+}
+
+.article .contenu-riche a {
+  color: var(--bordeaux);
+  text-decoration-color: var(--orange-enc);
+  text-decoration-thickness: 2px;
+}
+
+.article .contenu-riche a:hover {
+  color: var(--bordeaux-survol);
+}
+
+/* La citation : en grand, entre un filet orange et un guillemet. */
+.article .contenu-riche blockquote {
+  position: relative;
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem 1.25rem 3.25rem;
+  border-left: 0;
+  border-radius: var(--rayon);
+  background: var(--orange-clair);
+  color: var(--bordeaux-fonce);
+  font-size: 1.125rem;
+  font-style: italic;
+}
+
+.article .contenu-riche blockquote::before {
+  content: "«";
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  color: var(--orange-enc);
+  font-size: 2.5rem;
+  font-style: normal;
+  line-height: 1;
+}
+
+/* Sous le texte : « J'aime » et le signalement, sur une ligne. */
+.article-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--bordure);
+}
+
+.article-actions > * {
+  margin: 0;
+}
+
+.article-actions .article-jaimes {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+}
+
+.article-actions details {
+  margin-left: auto;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+.article-actions details[open] {
+  flex-basis: 100%;
+  margin-left: 0;
+}
+
+.article-actions details summary {
+  cursor: pointer;
+}
+
+/* ---------- Les commentaires ---------- */
+
+.commentaires {
+  margin-top: 2rem;
+}
+
+.commentaires > h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.commentaires > article {
+  margin: 0 0 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+
+.commentaires > article > p {
+  margin: 0 0 0.5rem;
+}
+
+.commentaires > article small {
+  margin-left: 0.375rem;
+  color: var(--texte-doux);
+}
+
+.commentaires > form {
+  margin-top: 1.25rem;
+}
+
+.article-retour {
+  margin-top: 2rem;
+  font-weight: 600;
+}
+
+.article-retour a::before {
+  content: "← ";
+}
