@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from referentiels.models import TypeDeContrat
 
-from .models import Offre
+from .models import Alerte, Offre
 
 
 class FiltresOffres(forms.Form):
@@ -53,3 +53,15 @@ class OffreForm(forms.ModelForm):
         if date_limite and date_limite < timezone.localdate():
             raise forms.ValidationError("La date limite est déjà passée.")
         return date_limite
+
+
+class AlerteForm(forms.ModelForm):
+    """Les critères d'une alerte : les mêmes que les filtres de la liste, tous facultatifs."""
+
+    class Meta:
+        model = Alerte
+        fields = ["q", "contrat", "lieu"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["contrat"].empty_label = "Tous"

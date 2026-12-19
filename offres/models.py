@@ -98,3 +98,42 @@ class Candidature(models.Model):
 
     def __str__(self):
         return f"{self.membre} → {self.offre}"
+
+
+class Alerte(models.Model):
+    """
+    Une recherche d'offres enregistrée par un membre : quand une offre qui y répond est
+    publiée, il est prévenu par la cloche et par e-mail (offres/alertes.py). Les critères sont
+    ceux de la liste des offres ; une alerte sans critère prévient de toutes les offres.
+    """
+
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="membre",
+        on_delete=models.CASCADE,
+        related_name="alertes_offres",
+    )
+    q = models.CharField("mot-clé", max_length=100, blank=True)
+    contrat = models.ForeignKey(
+        "referentiels.TypeDeContrat",
+        verbose_name="type de contrat",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    lieu = models.CharField("lieu", max_length=100, blank=True)
+    creee_le = models.DateTimeField("date de création", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creee_le"]
+        verbose_name = "alerte"
+        verbose_name_plural = "alertes"
+
+    def __str__(self):
+        return f"{self.membre} : {self.resume}"
+
+    @property
+    def resume(self):
+        """Les critères en une ligne : « développeur · Stage · Paris »."""
+        criteres = [self.q, str(self.contrat) if self.contrat_id else "", self.lieu]
+        return " · ".join(c for c in criteres if c) or "Toutes les offres"

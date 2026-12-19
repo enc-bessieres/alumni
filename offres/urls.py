@@ -1,11 +1,13 @@
 from django.urls import path
 
-from . import views, vues_candidatures
+from . import views, vues_alertes, vues_candidatures
 
 app_name = "offres"
 
 urlpatterns = [
     path("", views.liste, name="liste"),
+    path("alertes/", vues_alertes.alertes, name="alertes"),
+    path("alertes/<int:pk>/supprimer/", vues_alertes.supprimer_alerte, name="supprimer_alerte"),
     path("deposer/", views.deposer, name="deposer"),
     path("mes-offres/", views.mes_offres, name="mes_offres"),
     path("<int:pk>/", views.detail, name="detail"),

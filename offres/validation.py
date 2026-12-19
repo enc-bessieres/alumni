@@ -8,6 +8,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from .alertes import prevenir_les_alertes
 from .models import Offre
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,8 @@ def decider(request, offre, statut, depuis):
             return False, False
         offre.statut = statut
         offre.save(update_fields=["statut"])
+    if statut == Statut.PUBLIEE:
+        prevenir_les_alertes(offre)
     return True, prevenir_auteur(request, offre)
 
 
