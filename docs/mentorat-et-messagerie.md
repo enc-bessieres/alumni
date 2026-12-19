@@ -23,7 +23,8 @@ Domaine de Steeve, « mise en relation » (issues #48, #79, #104, #105, #139, #1
 |---|---|---|
 | **Conversations privées** | `messagerie/models.py` (`Conversation`, `Message`, `Lecture`) | Entre deux membres validés. « Écrire » depuis la fiche d'un membre ou la liste des mentors |
 | **Page des messages** | `messagerie/views.py`, page `/messages/` | Les conversations à gauche, la conversation ouverte à droite (une seule colonne sur téléphone) |
-| **Fil de discussion** | `templates/messagerie/_fil.html` | Des bulles (reçues à gauche, envoyées à droite), séparées par jour ; mis à jour toutes les 10 secondes par HTMX |
+| **Fil de discussion** | `templates/messagerie/_fil.html` | Des bulles (reçues à gauche, envoyées à droite), séparées par jour |
+| **Messages en direct** (#210) | `messagerie/views.py` (`nouveaux`, `pastille`), `_suite.html` | Dans une conversation ouverte, HTMX demande toutes les 5 secondes les messages arrivés après le dernier affiché et les ajoute à la fin du fil ; les recevoir, c'est les lire. La pastille des non lus de l'en-tête se met à jour toutes les 30 secondes. Sans JavaScript, la page marche comme avant |
 | **Non lus** | `messagerie/templatetags/messagerie.py` | Le nombre de conversations non lues, dans la zone membre de l'en-tête |
 | **Images et émojis** | `messagerie/views.py` (`image`), `static/js/messagerie.js` | Une image par message (5 Mo au plus, réduite à 1600 px, sans données EXIF), servie aux seuls participants ; un panneau d'émojis |
 | **Limite anti-abus** | `messagerie/models.py` (`NB_MAX_NOUVELLES_CONVERSATIONS`) | Un nombre maximum de nouvelles conversations par jour |
@@ -63,7 +64,7 @@ Deux faux membres suffisent : `ines.dupont.1@exemple.test` et un autre membre va
 
 ## Choix à connaître
 
-- **HTMX plutôt que SSE pour le fil** : une requête toutes les 10 secondes, sur la page ouverte seulement. C'est assez pour une messagerie entre anciens, et le serveur reste simple (pas de connexion ouverte en permanence). Le chat en direct par SSE reste prévu (voir plus bas).
+- **HTMX plutôt que SSE pour le direct** : une requête toutes les 5 secondes, sur la conversation ouverte seulement, qui ne renvoie que les nouveaux messages (204 s'il n'y en a pas). C'est assez pour 1233 membres, et le serveur reste simple (pas de connexion ouverte en permanence). Le SSE se branchera sur la même vue (voir plus bas).
 - **Les images de la messagerie** passent par les outils communs `images/outils.py` (décisions 0003 et 0007). En production, leur stockage reste à décider (#92).
 - **Le retour d'expérience** n'est lu que par l'école : il sert à améliorer le mentorat, pas à noter un membre.
 
@@ -73,7 +74,9 @@ Deux faux membres suffisent : `ines.dupont.1@exemple.test` et un autre membre va
 |---|---|
 | Groupes et clubs (création validée, adhésion, posts du groupe) | Non commencé : la page affiche « Bientôt ». Datalumni n'avait qu'un club, en attente de validation (`docs/migration/ecarts-datalumni.md`) |
 | Notifications dans le site (cloche, liste, marquer comme lu) | Non commencé. Premier usage : prévenir un mentor d'une nouvelle demande |
-| Chat en direct (SSE) : salon public, présence des connectés, messagerie flottante | Non commencé (`docs/02-repartition.md`) |
+| Le vrai temps réel par SSE, avec LISTEN/NOTIFY de PostgreSQL (`docs/03-evolutions.md`, § 4) | Non commencé : il se branchera sur la vue `nouveaux` |
+| La liste des membres connectés et le salon public | Non commencé |
+| L'envoi de fichiers, la messagerie flottante sur toutes les pages | Non commencé |
 | E-mail pour un message reçu hors connexion | Non commencé |
 | Reprise de `mentoring_role` (282 comptes) à l'import | À décider avec Luc (`docs/migration/ecarts-datalumni.md`) : le champ existe (`ProfilMentorat.role`) |
 

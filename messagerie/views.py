@@ -1,11 +1,12 @@
 from datetime import timedelta
 
 from django.db.models import Exists, OuterRef, Subquery
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
-from membres.droits import reserve_aux_membres_valides
+from membres.droits import reserve_aux_membres_connectes, reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
 
 from .forms import NouveauMessage
@@ -15,6 +16,7 @@ from .models import (
     Lecture,
     Message,
     messages_non_lus,
+    nb_conversations_non_lues,
     nb_conversations_ouvertes,
 )
 
@@ -32,6 +34,20 @@ def jours():
     """Les jours que le fil écrit « Aujourd'hui » et « Hier »."""
     aujourdhui = timezone.localdate()
     return {"aujourdhui": aujourdhui, "hier": aujourdhui - timedelta(days=1)}
+
+
+def bulles(messages, jour_precedent=None):
+    """
+    Les messages du fil, chacun avec nouveau_jour : vrai quand il ouvre un nouveau jour (un
+    séparateur « Aujourd'hui », « Hier »… s'affiche avant). jour_precedent est le jour du
+    dernier message déjà affiché, pour les messages ajoutés en direct à la fin du fil.
+    """
+    resultat = []
+    for message in messages:
+        jour = timezone.localdate(message.envoye_le)
+        resultat.append({"message": message, "nouveau_jour": jour != jour_precedent})
+        jour_precedent = jour
+    return resultat
 
 
 @require_GET
@@ -68,11 +84,53 @@ def conversation(request, pk):
     contexte = {
         "conversation": conversation,
         "interlocuteurs": interlocuteurs(conversation, request.user),
-        "messages_de_la_conversation": conversation.messages.select_related("auteur"),
+        "bulles": bulles(conversation.messages.select_related("auteur")),
         "formulaire": formulaire,
         **jours(),
     }
     return render(request, "messagerie/conversation.html", contexte)
+
+
+@require_GET
+@reserve_aux_membres_valides
+def nouveaux(request, pk):
+    """
+    Les messages arrivés depuis le dernier affiché (?apres=<identifiant>), que HTMX ajoute à la
+    fin du fil toutes les 5 secondes (#210). Rien de nouveau : 204, HTMX ne change rien.
+    Sans apres valide, tout le fil.
+    """
+    conversation = get_object_or_404(request.user.conversations, pk=pk)
+    messages = conversation.messages.select_related("auteur")
+    precedent = None
+    apres = request.GET.get("apres", "")
+    if apres.isdigit():
+        precedent = conversation.messages.filter(pk=int(apres)).first()
+        messages = messages.filter(pk__gt=int(apres))
+    messages = list(messages)
+    if not messages:
+        return HttpResponse(status=204)
+    # Recevoir un message dans la conversation ouverte, c'est le lire.
+    Lecture.objects.update_or_create(
+        conversation=conversation, membre=request.user, defaults={"lue_le": timezone.now()}
+    )
+    jour_precedent = timezone.localdate(precedent.envoye_le) if precedent else None
+    contexte = {
+        "conversation": conversation,
+        "bulles": bulles(messages, jour_precedent),
+        **jours(),
+    }
+    return render(request, "messagerie/_nouveaux.html", contexte)
+
+
+@require_GET
+@reserve_aux_membres_connectes
+def pastille(request):
+    """Le nombre de conversations non lues, que l'en-tête redemande toutes les 30 secondes."""
+    return render(
+        request,
+        "messagerie/_pastille.html",
+        {"nb_non_lues": nb_conversations_non_lues(request.user)},
+    )
 
 
 @require_http_methods(["GET", "POST"])

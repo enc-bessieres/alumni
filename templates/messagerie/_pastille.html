@@ -1,0 +1,2 @@
+{# La pastille des conversations non lues de l'en-tête, redemandée toutes les 30 secondes. #}
+<span id="pastille-non-lues" hx-get="{% url 'messagerie:pastille' %}" hx-trigger="every 30s" hx-swap="outerHTML">{% if nb_non_lues %}<span class="pastille">{{ nb_non_lues }}<span class="visuellement-cache"> conversation{{ nb_non_lues|pluralize }} non lue{{ nb_non_lues|pluralize }}</span></span>{% endif %}</span>
