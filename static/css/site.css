@@ -1806,3 +1806,38 @@ body {
     color: var(--sur-bordeaux);
   }
 }
+
+/* Connexion avec Google ou LinkedIn : sous le formulaire, séparés par « ou ». */
+.connexion-reseaux {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+  margin: 1.5rem 0;
+}
+
+.connexion-reseaux > * {
+  margin: 0;
+}
+
+.connexion-reseaux form {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.connexion-reseaux button {
+  width: 100%;
+}
+
+.connexion-ou {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  text-align: center;
+}
+
+.connexion-cgu {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}

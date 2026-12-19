@@ -1,0 +1,18 @@
+{# Les boutons « Continuer avec Google / LinkedIn » : un par fournisseur réglé dans .env. #}
+{% load socialaccount %}
+{% get_providers as reseaux %}
+{% if reseaux %}
+  <div class="connexion-reseaux">
+    <p class="connexion-ou">ou</p>
+    {% for reseau in reseaux %}
+      <form method="post" action="{% provider_login_url reseau next=next %}">
+        {% csrf_token %}
+        <button type="submit" class="bouton bouton--secondaire">Continuer avec {{ reseau.name }}</button>
+      </form>
+    {% endfor %}
+    <p class="connexion-cgu">
+      En continuant avec {% for reseau in reseaux %}{{ reseau.name }}{% if not forloop.last %} ou {% endif %}{% endfor %}, vous acceptez les
+      <a href="{% url 'pages_libres:detail' 'cgu' %}">conditions générales d'utilisation</a>.
+    </p>
+  </div>
+{% endif %}
