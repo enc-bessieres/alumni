@@ -110,3 +110,26 @@
   margin: 2rem 0 1rem;
   font-size: 1.25rem;
 }
+
+/* Retour d'expérience d'une relation terminée. */
+.relation-retour {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--bordure);
+  font-size: var(--taille-petite);
+}
+
+/* Dans une fiche, le formulaire n'a pas son propre cadre : la fiche en est déjà un. */
+.contenu--mentorat form.relation-retour:not(.filtres):has(textarea) {
+  max-width: none;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.relation-retour textarea {
+  width: 100%;
+}
