@@ -12,6 +12,12 @@
           <a href="{% url 'membres:fiche' membre.pk %}">{{ membre.prenom }} {{ membre.nom }}</a>
         </p>
         <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+        {# Le poste actuel : la première ligne du parcours quand elle n'a pas d'année de fin. #}
+        {% with poste=membre.experiences.all.0 %}
+          {% if poste.poste_actuel %}<p class="fiche-poste"><strong>{{ poste.intitule }}</strong>, {{ poste.organisation }}</p>{% endif %}
+        {% endwith %}
+        {% if membre.localisation %}<p class="fiche-lieu">{{ membre.localisation }}</p>{% endif %}
+        {% if membre.recherche_opportunite %}<p><span class="etiquette etiquette--article">En recherche d'opportunité</span></p>{% endif %}
         {% if membre.formations.all %}
           <ul class="fiche-formations">
             {% for formation in membre.formations.all %}
