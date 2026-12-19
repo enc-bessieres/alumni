@@ -5,9 +5,9 @@
 
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/messagerie.css' %}">
-  <h1 class="visuellement-cache">Messages</h1>
   {# Sur téléphone, cette page montre la liste seule ; sur ordinateur, la liste et une invitation. #}
   <div class="messagerie messagerie--liste">
+    <h1 class="visuellement-cache">Messages</h1>
     <aside class="messagerie-liste" aria-label="Mes conversations">
       <p class="liste-entete">Messages <a class="bouton bouton--secondaire" href="{% url 'membres:annuaire' %}">Nouveau</a></p>
       {% include "messagerie/_conversations.html" %}
