@@ -73,7 +73,7 @@ Deux faux membres suffisent : `ines.dupont.1@exemple.test` et un autre membre va
 | Fonction | Où elle en est |
 |---|---|
 | Groupes et clubs (création validée, adhésion, posts du groupe) | Non commencé : la page affiche « Bientôt ». Datalumni n'avait qu'un club, en attente de validation (`docs/migration/ecarts-datalumni.md`) |
-| Notifications dans le site (cloche, liste, marquer comme lu) | Non commencé. Premier usage : prévenir un mentor d'une nouvelle demande |
+| Notifications dans le site | Livré : application `notifications` (liste, ouvrir, tout marquer comme lu, pastille dans le menu du compte) ; le mentorat prévient d'une demande, d'une réponse et d'une fin de relation. Reste : la pastille sur le résumé du compte (en-tête), et d'autres usages (nouveau message, inscription validée) en appelant `notifications.models.notifier()` |
 | Le vrai temps réel par SSE, avec LISTEN/NOTIFY de PostgreSQL (`docs/03-evolutions.md`, § 4) | Non commencé : il se branchera sur la vue `nouveaux` |
 | La liste des membres connectés et le salon public | Non commencé |
 | L'envoi de fichiers, la messagerie flottante sur toutes les pages | Non commencé |

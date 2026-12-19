@@ -3,12 +3,14 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from membres.droits import reserve_aux_membres_valides
 from membres.views import membres_de_l_annuaire
+from notifications.models import notifier
 
 from .forms import ROLES_QUI_ACCOMPAGNENT, FiltreDesMentors, PreferencesMentorat, Sollicitation
 from .models import ProfilMentorat, Relation, Sujet
@@ -112,6 +114,11 @@ def solliciter(request, pk):
                     mentore=request.user,
                     message=formulaire.cleaned_data["message"],
                 )
+                notifier(
+                    profil.membre,
+                    f"{request.user.prenom} {request.user.nom} vous demande de l'accompagner.",
+                    reverse("mentorat:mes_relations"),
+                )
         except IntegrityError:
             pass
         messages.success(request, f"Votre demande est envoyée à {profil.membre.prenom}.")
@@ -156,13 +163,16 @@ def repondre(request, pk):
             return redirect("mentorat:mes_relations")
         relation.statut = Relation.Statut.ACCEPTEE
         messages.success(request, f"Vous accompagnez maintenant {relation.mentore.prenom}.")
+        texte = f"{request.user.prenom} {request.user.nom} a accepté de vous accompagner."
     elif reponse == "refuser":
         relation.statut = Relation.Statut.REFUSEE
         messages.success(request, "La demande est refusée.")
+        texte = f"{request.user.prenom} {request.user.nom} a refusé votre demande de mentorat."
     else:
         return HttpResponseBadRequest("Réponse inconnue.")
     relation.repondue_le = timezone.now()
     relation.save(update_fields=["statut", "repondue_le"])
+    notifier(relation.mentore, texte, reverse("mentorat:mes_relations"))
     return redirect("mentorat:mes_relations")
 
 
@@ -178,5 +188,11 @@ def terminer(request, pk):
     relation.statut = Relation.Statut.TERMINEE
     relation.terminee_le = timezone.now()
     relation.save(update_fields=["statut", "terminee_le"])
+    autre = relation.mentore if request.user == relation.mentor else relation.mentor
+    notifier(
+        autre,
+        f"{request.user.prenom} {request.user.nom} a mis fin à votre relation de mentorat.",
+        reverse("mentorat:mes_relations"),
+    )
     messages.success(request, "La relation de mentorat est terminée.")
     return redirect("mentorat:mes_relations")

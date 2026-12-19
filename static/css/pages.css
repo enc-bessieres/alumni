@@ -26,9 +26,9 @@
 }
 
 .contenu:is(.contenu--offres, .contenu--evenements, .contenu--blog) > h1 + p > a {
-  padding: 0.5rem 1rem;
+  padding: 0.625rem 1.125rem;
   border: 1px solid var(--bordeaux);
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-pilule);
   background: var(--fond);
   color: var(--bordeaux);
   font-size: var(--taille-petite);
@@ -57,14 +57,15 @@
 .contenu:is(.contenu--evenements, .contenu--blog, .contenu--fil) > article {
   position: relative;
   margin: 0 0 0.75rem;
-  padding: 1.125rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
   background: var(--fond);
   box-shadow: var(--ombre-carte);
   transition:
     border-color var(--duree),
-    box-shadow var(--duree);
+    box-shadow var(--duree),
+    transform var(--duree) var(--courbe);
 }
 
 .contenu--offres #resultats > article > *,
@@ -98,9 +99,12 @@
   border-radius: inherit;
 }
 
+/* Au survol, la carte se soulève un peu. */
 .contenu--offres #resultats > article:hover,
 .contenu:is(.contenu--evenements, .contenu--blog, .contenu--fil) > article:hover {
-  border-color: var(--bordeaux);
+  border-color: var(--bordure-forte);
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-2px);
 }
 
 .contenu--offres #resultats > article:hover :is(h2, h3) a,
@@ -199,9 +203,11 @@
 
 .contenu:is(.contenu--membres, .contenu--mentorat) .fiche {
   position: relative;
+  box-shadow: var(--ombre-carte);
   transition:
     border-color var(--duree),
-    box-shadow var(--duree);
+    box-shadow var(--duree),
+    transform var(--duree) var(--courbe);
 }
 
 .contenu:is(.contenu--membres, .contenu--mentorat) .fiche-nom a {
@@ -219,7 +225,9 @@
 }
 
 .contenu:is(.contenu--membres, .contenu--mentorat) .fiche:hover {
-  border-color: var(--bordeaux);
+  border-color: var(--bordure-forte);
+  box-shadow: var(--ombre-survol);
+  transform: translateY(-2px);
 }
 
 .contenu:is(.contenu--membres, .contenu--mentorat) .fiche:hover .fiche-nom a {

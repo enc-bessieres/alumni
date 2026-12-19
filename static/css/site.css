@@ -1,8 +1,9 @@
 /* Feuille de style du site.
    Mobile d'abord : les règles de base visent le téléphone,
    celles pour tablette et ordinateur sont dans les @media en fin de fichier.
-   Inspirée du clone du site alumni réalisé l'an dernier : en-tête blanc, menu en
-   majuscules, cartes blanches arrondies, boutons bordeaux. */
+   Allure d'une application d'aujourd'hui : en-tête translucide, menu en pastilles, cartes
+   blanches très arrondies qui se soulèvent au survol, boutons en pilule ; le bordeaux de
+   l'école, et l'orange pour les appels à l'action. */
 
 /* Couleurs, typographie et mouvements : définis ici, une seule fois. */
 :root {
@@ -26,17 +27,25 @@
   --texte: #1f2430;
   --texte-doux: #5f6573;
   --fond: #ffffff;
-  --fond-page: #f7f6f7;
-  --fond-translucide: rgb(255 255 255 / 90%);
-  --bordure: #e8e4e6;
+  --fond-page: #f4f3f6;
+  --fond-translucide: rgb(255 255 255 / 82%);
+  --bordure: #ebe7ea;
   --bordure-forte: #cfc6ca;
   --sur-bordeaux: #ffffff;
-  --ombre-carte: 0 1px 2px rgb(31 36 48 / 6%);
+  --ombre-carte: 0 1px 2px rgb(31 36 48 / 4%), 0 6px 20px -8px rgb(31 36 48 / 10%);
+  --ombre-survol: 0 2px 4px rgb(31 36 48 / 4%), 0 16px 36px -12px rgb(55 0 40 / 22%);
   --ombre: 0 18px 40px -12px rgb(55 0 40 / 28%);
+  --ombre-initiales: 0 4px 12px -4px rgb(55 0 40 / 45%);
+  /* Bouton orange (« Rejoindre le réseau ») : son survol et son texte foncé. */
+  --orange-survol: #ffa31a;
+  --sur-orange: #1f1a1c;
+  /* Lueur orange du bandeau de l'accueil. */
+  --orange-halo: rgb(243 146 0 / 35%);
   /* Halo autour du champ en cours de saisie. */
   --anneau: 0 0 0 4px rgb(85 0 31 / 14%);
 
-  --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Police du système : Segoe UI Variable sur Windows 11, San Francisco sur Mac et iPhone. */
+  --police: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --taille-texte: 1rem;
   --taille-petite: 0.875rem;
   --taille-menu: 0.8125rem;
@@ -45,8 +54,9 @@
   --largeur-lecture: 46rem;
   --largeur-site: 80rem;
 
-  --rayon: 0.5rem;
-  --rayon-grand: 0.75rem;
+  --rayon: 0.875rem;
+  --rayon-grand: 1.5rem;
+  --rayon-pilule: 999px;
   --hauteur-barre-mobile: 4rem;
   --duree: 200ms;
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
@@ -91,10 +101,11 @@ h3 {
 }
 
 h1 {
-  margin: 0.25rem 0 1rem;
-  color: var(--bordeaux);
-  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
-  font-weight: 700;
+  margin: 0.5rem 0 1rem;
+  color: var(--texte);
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 h2 {
@@ -167,22 +178,27 @@ summary::-webkit-details-marker {
 .se-connecter,
 .contenu form:not(.filtres) button:not([type="button"]) {
   display: inline-block;
-  padding: 0.75rem 1.5rem;
-  border-radius: var(--rayon);
+  padding: 0.75rem 1.375rem;
+  border-radius: var(--rayon-pilule);
   background: var(--bordeaux);
   color: var(--sur-bordeaux);
   font-size: var(--taille-petite);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   /* Ne jamais couper un bouton sur deux lignes, même sur un petit écran. */
   white-space: nowrap;
-  transition: background-color var(--duree);
+  box-shadow: 0 6px 16px -8px var(--bordeaux);
+  transition:
+    background-color var(--duree),
+    transform var(--duree) var(--courbe),
+    box-shadow var(--duree);
 }
 
 .bouton:hover,
 .se-connecter:hover,
 .contenu form:not(.filtres) button:not([type="button"]):hover {
   background: var(--bordeaux-survol);
+  transform: translateY(-1px);
 }
 
 /* En-tête blanc : reste visible pendant le défilement. */
@@ -191,8 +207,9 @@ summary::-webkit-details-marker {
   top: 0;
   z-index: 10;
   border-bottom: 1px solid var(--bordure);
-  background: var(--fond);
-  box-shadow: var(--ombre-carte);
+  background: var(--fond-translucide);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
 }
 
 /* Signature : le filet orange et bordeaux de l'école, tout en haut de la page. */
@@ -257,7 +274,7 @@ summary::-webkit-details-marker {
 .rejoindre {
   display: none;
   padding: 0.75rem 1.25rem;
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-pilule);
   background: var(--orange-enc);
   color: var(--texte);
   font-size: var(--taille-mini);
@@ -266,7 +283,7 @@ summary::-webkit-details-marker {
 }
 
 .rejoindre:hover {
-  background: var(--bordeaux-clair);
+  background: var(--orange-survol);
 }
 
 /* Téléphone : le logo et le nom restent sur une ligne ; sur les plus petits écrans, le nom
@@ -313,7 +330,7 @@ summary::-webkit-details-marker {
   align-items: center;
   gap: 0.625rem;
   padding: 0.25rem 0.75rem 0.25rem 0.25rem;
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-pilule);
   color: var(--texte);
   font-size: var(--taille-petite);
   font-weight: 600;
@@ -461,13 +478,27 @@ summary::-webkit-details-marker {
   font-weight: 700;
 }
 
+/* Notifications : une carte par notification, la date discrète. */
+.notifications {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifications time {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
 /* Composants partagés entre les domaines (fil, blog, mentorat…). Un domaine les reprend tels
    quels dans ses gabarits, sans écrire de CSS : voir les exemples dans chaque commentaire. */
 
 /* Carte : un élément d'une liste (post, article, événement), séparé du suivant.
    <article class="carte">…</article> */
 .carte {
-  padding: 1rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
   background: var(--fond);
@@ -1115,10 +1146,11 @@ summary::-webkit-details-marker {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
+  flex-direction: column;
+  gap: 0.25rem;
   width: 100%;
   color: var(--texte-doux);
-  font-size: var(--taille-mini);
+  font-size: 0.6875rem;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -1141,18 +1173,36 @@ summary::-webkit-details-marker {
   transform: translateY(-2px) rotate(45deg);
 }
 
-/* Indicateur de la page active : un trait bordeaux en haut de l'entrée. */
-.barre-mobile > ul > li > a::before {
+/* Un pictogramme au-dessus de chaque libellé (le libellé reste, règle 8), en bordeaux pour la
+   page active. */
+.barre-mobile > ul > li > a::before,
+.plus summary::before {
   content: "";
-  position: absolute;
-  top: 0;
-  right: 25%;
-  left: 25%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--bordeaux);
-  transform: scaleX(0);
-  transition: transform var(--duree) var(--courbe);
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--picto, none) center / 1.25rem no-repeat;
+  transition: background-color var(--duree);
+}
+
+.barre-mobile a[href="/"] {
+  --picto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
+}
+
+.barre-mobile a[href="/fil/"] {
+  --picto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M7 9h10M7 13h10M7 17h6'/%3E%3C/svg%3E");
+}
+
+.barre-mobile a[href="/annuaire/"] {
+  --picto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21v-1a7 7 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a7 7 0 0 0-4-6.3'/%3E%3C/svg%3E");
+}
+
+.barre-mobile a[href="/mentorat/"] {
+  --picto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m15.5 8.5-2 5-5 2 2-5z'/%3E%3C/svg%3E");
+}
+
+.plus summary {
+  --picto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='5' cy='12' r='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='19' cy='12' r='2'/%3E%3C/svg%3E");
 }
 
 .barre-mobile [aria-current="page"],
@@ -1161,8 +1211,14 @@ summary::-webkit-details-marker {
   font-weight: 800;
 }
 
-.barre-mobile > ul > li > a[aria-current="page"]::before {
-  transform: scaleX(1);
+.barre-mobile > ul > li > a[aria-current="page"]::before,
+.plus[open] summary::before {
+  background: var(--bordeaux);
+}
+
+/* Dans la barre du bas, « Plus » a ses trois points : pas de chevron. */
+.barre-mobile .plus summary::after {
+  display: none;
 }
 
 .plus [aria-current="page"] {
@@ -1226,20 +1282,27 @@ summary::-webkit-details-marker {
    rejoindre le réseau en orange, la couleur de l'école. */
 .contenu.contenu--accueil > h1:first-child {
   margin: 0;
-  padding: 2.5rem 1.5rem 0.75rem;
+  padding: 3rem 1.5rem 1rem;
   border-radius: var(--rayon-grand) var(--rayon-grand) 0 0;
   background: var(--bordeaux);
   color: var(--sur-bordeaux);
-  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
-  letter-spacing: -0.03em;
+  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 
 .contenu--accueil > h1:first-child + section {
-  margin: 0 0 2.5rem;
-  padding: 0 1.5rem 2.5rem;
+  margin: 0 0 3rem;
+  padding: 0 1.5rem 3rem;
   border-radius: 0 0 var(--rayon-grand) var(--rayon-grand);
-  background: linear-gradient(180deg, var(--bordeaux), var(--bordeaux-fonce));
+  /* Une lueur orange en bas à droite, sur le bordeaux de l'école. Le haut
+     reste bordeaux uni pour se raccorder au titre sans ligne visible. */
+  background:
+    linear-gradient(180deg, var(--bordeaux), transparent 70%),
+    radial-gradient(circle at 100% 100%, var(--orange-halo), transparent 55%),
+    linear-gradient(180deg, var(--bordeaux), var(--bordeaux-fonce));
   color: var(--sur-bordeaux);
+  box-shadow: var(--ombre);
 }
 
 .contenu--accueil > h1:first-child + section p {
@@ -1255,17 +1318,21 @@ summary::-webkit-details-marker {
 
 .contenu--accueil > h1:first-child + section a {
   display: inline-block;
-  padding: 0.875rem 1.5rem;
-  border-radius: var(--rayon);
+  padding: 1rem 1.75rem;
+  border-radius: var(--rayon-pilule);
   background: var(--orange-enc);
-  color: var(--texte);
+  color: var(--sur-orange);
   font-weight: 800;
   text-decoration: none;
-  transition: transform var(--duree) var(--courbe);
+  box-shadow: 0 10px 30px -10px var(--orange-enc);
+  transition:
+    transform var(--duree) var(--courbe),
+    background-color var(--duree);
 }
 
 .contenu--accueil > h1:first-child + section a:hover {
-  transform: translateY(-1px);
+  background: var(--orange-survol);
+  transform: translateY(-2px);
 }
 
 /* Les sections suivantes : un titre, puis leur contenu en cartes. */
@@ -1288,19 +1355,24 @@ summary::-webkit-details-marker {
 }
 
 .contenu--accueil section[aria-labelledby="titre-chiffres"] li {
-  padding: 1.25rem 0.75rem;
+  padding: 1.5rem 0.75rem;
   border: 1px solid var(--bordure);
+  border-top: 3px solid var(--orange-enc);
   border-radius: var(--rayon);
   background: var(--fond);
+  box-shadow: var(--ombre-carte);
   color: var(--texte-doux);
+  font-weight: 600;
   text-align: center;
 }
 
 .contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
   display: block;
   color: var(--bordeaux);
-  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-  line-height: 1.1;
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 /* Derniers inscrits : des étiquettes côte à côte. */
@@ -1313,20 +1385,34 @@ summary::-webkit-details-marker {
 }
 
 .contenu--accueil section[aria-labelledby="titre-inscrits"] li {
-  padding: 0.5rem 0.875rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
   border: 1px solid var(--bordure);
-  border-radius: 2rem;
+  border-radius: var(--rayon-pilule);
   background: var(--fond);
   font-size: var(--taille-petite);
+  font-weight: 600;
+}
+
+/* Un rond aux couleurs de l'école devant chaque nom, en attendant les photos de profil. */
+.contenu--accueil section[aria-labelledby="titre-inscrits"] li::before {
+  content: "";
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange-enc), var(--bordeaux));
 }
 
 /* À la une : les articles en cartes. */
 .contenu--accueil section[aria-labelledby="titre-une"] article {
   margin-bottom: 0.75rem;
-  padding: 1rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
   background: var(--fond);
+  box-shadow: var(--ombre-carte);
 }
 
 .contenu--accueil section[aria-labelledby="titre-une"] article > * {
@@ -1340,9 +1426,11 @@ summary::-webkit-details-marker {
 
 /* Mentorat : un encart bordeaux clair. */
 .contenu--accueil section[aria-labelledby="titre-mentorat"] {
-  padding: 1.5rem;
-  border-radius: var(--rayon);
-  background: var(--bordeaux-clair);
+  padding: 2rem;
+  border-radius: var(--rayon-grand);
+  background:
+    radial-gradient(circle at 100% 100%, var(--orange-clair), transparent 60%),
+    var(--bordeaux-clair);
 }
 
 .contenu--accueil section[aria-labelledby="titre-mentorat"] h2 {
@@ -1453,57 +1541,48 @@ summary::-webkit-details-marker {
   }
 
   /* Neuf entrées : un écart plus serré pour qu'elles tiennent sur une ligne dès 1024 px. */
+  /* Des pastilles : la page active sur fond bordeaux clair, les autres au survol. */
   .menu-principal ul {
     display: flex;
-    gap: 1.25rem;
+    gap: 0.25rem;
     max-width: var(--largeur-site);
     margin: 0 auto;
-    padding: 0 1.5rem;
+    padding: 0.5rem 1.25rem;
   }
 
   .menu-principal a {
-    position: relative;
     display: block;
-    padding: 0.875rem 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--rayon-pilule);
     color: var(--texte-doux);
-    font-size: var(--taille-menu);
-    font-weight: 800;
-    letter-spacing: 0.05em;
+    font-size: 0.875rem;
+    font-weight: 600;
     text-decoration: none;
-    text-transform: uppercase;
     white-space: nowrap;
-    transition: color var(--duree);
+    transition:
+      color var(--duree),
+      background-color var(--duree);
   }
 
-  .menu-principal a:hover,
-  .menu-principal [aria-current="page"] {
+  .menu-principal a:hover {
+    background: var(--fond-page);
+    color: var(--texte);
+  }
+
+  .menu-principal [aria-current="page"],
+  .menu-principal [aria-current="page"]:hover {
+    background: var(--bordeaux-clair);
     color: var(--bordeaux);
-  }
-
-  /* Trait bordeaux sous l'entrée : il glisse au survol et reste sous la page active. */
-  .menu-principal a::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: var(--bordeaux);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--duree) var(--courbe);
-  }
-
-  .menu-principal a:hover::after,
-  .menu-principal [aria-current="page"]::after {
-    transform: scaleX(1);
   }
 }
 
 @media (min-width: 80rem) {
   .menu-principal ul {
-    gap: 2rem;
+    gap: 0.5rem;
+  }
+
+  .menu-principal a {
+    padding: 0.5rem 1rem;
   }
 }
 
@@ -1529,4 +1608,99 @@ summary::-webkit-details-marker {
 .vignette {
   max-width: 12rem;
   height: auto;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Caractère : chaque rubrique s'ouvre sur un bandeau bordeaux à la lueur orange, comme
+   l'accueil. Les initiales prennent le dégradé de l'école, les chiffres aussi. Placé en fin
+   de fichier : ces règles priment sur l'allure de base, à spécificité égale.
+   --------------------------------------------------------------------------------------- */
+
+/* Un léger voile bordeaux en haut de chaque page, qui s'efface en descendant. */
+body {
+  background:
+    radial-gradient(60rem 28rem at 90% -8rem, var(--bordeaux-clair), transparent 70%),
+    var(--fond-page);
+}
+
+/* Le titre de la page devient un bandeau. L'accueil garde le sien, et les pages du compte
+   (connexion, inscription) leur titre centré au-dessus du formulaire.
+   first-of-type et pas first-child : le mentorat charge sa feuille de style avant son titre. */
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 2rem;
+  padding: clamp(1.75rem, 5vw, 3.25rem) clamp(1.25rem, 4vw, 2.75rem);
+  border-radius: var(--rayon-grand);
+  background:
+    radial-gradient(circle at 100% 0%, var(--orange-halo), transparent 45%),
+    linear-gradient(135deg, var(--bordeaux), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  box-shadow: var(--ombre);
+}
+
+/* Sous le titre, le trait orange de l'école. */
+.contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-top: 1rem;
+  border-radius: var(--rayon-pilule);
+  background: var(--orange-enc);
+}
+
+/* Initiales des membres : le dégradé bordeaux, en blanc. */
+.avatar {
+  background: linear-gradient(135deg, var(--bordeaux-survol), var(--bordeaux-fonce));
+  color: var(--sur-bordeaux);
+  box-shadow: var(--ombre-initiales);
+}
+
+.initiales {
+  background: linear-gradient(135deg, var(--bordeaux-survol), var(--bordeaux-fonce));
+  box-shadow: 0 0 0 2px var(--orange-enc);
+}
+
+/* Les chiffres du réseau, du bordeaux à l'orange foncé : les deux se lisent sur fond blanc
+   (l'orange vif n'y atteint que 2,4:1). Sans prise en charge de background-clip, le chiffre
+   reste bordeaux au lieu de devenir invisible (remarques d'Alex sur la PR 223). */
+.contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
+  color: var(--bordeaux);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
+    background: linear-gradient(120deg, var(--bordeaux), var(--orange-texte));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Une seule entrée animée : le bandeau de la page glisse en place à l'ouverture. Rien pour
+   qui a demandé moins d'animations à son système. */
+@media (prefers-reduced-motion: no-preference) {
+  .contenu:not(.contenu--compte, .contenu--accueil) > h1:first-of-type,
+  .contenu--accueil > h1:first-child,
+  .contenu--accueil > h1:first-child + section {
+    animation: bandeau-entree 700ms var(--courbe) both;
+  }
+}
+
+@keyframes bandeau-entree {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* Menu principal (ordinateur) : la rubrique ouverte en bordeaux plein. */
+@media (min-width: 64rem) {
+  .menu-principal [aria-current="page"],
+  .menu-principal [aria-current="page"]:hover {
+    background: var(--bordeaux);
+    color: var(--sur-bordeaux);
+  }
 }
