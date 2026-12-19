@@ -14,64 +14,73 @@
     </ul>
   {% endif %}
 
+  {# Deux colonnes sur ordinateur : identité et contact à gauche, parcours et diplômes à droite. #}
   <article class="fiche-membre">
-    {% include "gabarit/_avatar.html" with grand=True %}
-    <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
-    <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
-    {% if coups_de_main %}<p><span class="fiche-coups-de-main">🤝 {{ coups_de_main }} coup{{ coups_de_main|pluralize }} de main donné{{ coups_de_main|pluralize }}</span></p>{% endif %}
-    {% if membre.localisation or membre.secteur %}
-      <p>{{ membre.localisation }}{% if membre.localisation and membre.secteur %} · {% endif %}{{ membre.secteur|default:"" }}</p>
-    {% endif %}
-    {% if membre.recherche_opportunite %}
-      <p class="etiquette">En recherche d'opportunité</p>
-    {% endif %}
+    <div class="fiche-identite">
+      {% include "gabarit/_avatar.html" with grand=True %}
+      <h1>{{ membre.prenom }} {{ membre.nom }}</h1>
+      <p class="fiche-categorie">{{ membre.get_categorie_display }}</p>
+      {% if coups_de_main %}<p><span class="fiche-coups-de-main">🤝 {{ coups_de_main }} coup{{ coups_de_main|pluralize }} de main donné{{ coups_de_main|pluralize }}</span></p>{% endif %}
+      {% if membre.localisation or membre.secteur %}
+        <p>{{ membre.localisation }}{% if membre.localisation and membre.secteur %} · {% endif %}{{ membre.secteur|default:"" }}</p>
+      {% endif %}
+      {% if membre.recherche_opportunite %}
+        <p class="etiquette">En recherche d'opportunité</p>
+      {% endif %}
 
-    {% if membre.formations.all %}
-      <h2>Diplômes</h2>
-      <ul>
-        {% for formation in membre.formations.all %}
-          {# La promo et le site peuvent manquer pour un compte importé de Datalumni (#84). #}
-          <li>{{ formation.diplome }}{% if formation.promo %}, promo {{ formation.promo }}{% endif %}{% if formation.site %} — {{ formation.site }}{% endif %}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+      {# Chaque contact n'apparaît que si le membre l'a choisi dans ses paramètres. #}
+      {% if membre.email_visible or membre.linkedin %}
+        <h2>Contact</h2>
+        <ul>
+          {% if membre.email_visible %}
+            <li>E-mail : <a href="mailto:{{ membre.email }}">{{ membre.email }}</a></li>
+          {% endif %}
+          {% if membre.linkedin %}
+            {# noopener noreferrer : LinkedIn ne reçoit ni l'adresse de la fiche ni la main sur l'onglet. #}
+            <li>
+              <a href="{{ membre.linkedin }}" target="_blank" rel="noopener noreferrer">Profil LinkedIn</a>
+            </li>
+          {% endif %}
+        </ul>
+      {% endif %}
 
-    {% if membre.experiences.all %}
-      <h2>Parcours</h2>
-      <ul class="parcours">
-        {% for experience in membre.experiences.all %}
-          <li>
-            <strong>{{ experience.intitule }}</strong>, {% if experience.organisation|slugify %}<a href="{% url 'entreprises:detail' experience.organisation|slugify %}">{{ experience.organisation }}</a>{% else %}{{ experience.organisation }}{% endif %}
-            {% if experience.debut %}({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %}){% elif experience.poste_actuel %}(aujourd'hui){% endif %}
-            {% if experience.secteur or experience.lieu %}
-              {# <small> et pas « fiche-categorie » : site.css fait de cette classe l'étiquette de la catégorie, sous le nom. #}
-              <br><small>{{ experience.secteur }}{% if experience.secteur and experience.lieu %} · {% endif %}{{ experience.lieu }}</small>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+      {% if membre == user %}
+        <p><a href="{% url 'membres:parametres' %}">Modifier ce que je montre</a></p>
+      {% else %}
+        <p><a class="bouton" href="{% url 'messagerie:ecrire' membre.pk %}">Écrire</a></p>
+      {% endif %}
+    </div>
 
-    {# Chaque contact n'apparaît que si le membre l'a choisi dans ses paramètres. #}
-    {% if membre.email_visible or membre.linkedin %}
-      <h2>Contact</h2>
-      <ul>
-        {% if membre.email_visible %}
-          <li>E-mail : <a href="mailto:{{ membre.email }}">{{ membre.email }}</a></li>
-        {% endif %}
-        {% if membre.linkedin %}
-          {# noopener noreferrer : LinkedIn ne reçoit ni l'adresse de la fiche ni la main sur l'onglet. #}
-          <li>
-            <a href="{{ membre.linkedin }}" target="_blank" rel="noopener noreferrer">Profil LinkedIn</a>
-          </li>
-        {% endif %}
-      </ul>
-    {% endif %}
+    <div class="fiche-parcours">
+      {% if membre.experiences.all %}
+        <h2>Parcours</h2>
+        <ul class="parcours">
+          {% for experience in membre.experiences.all %}
+            <li>
+              <strong>{{ experience.intitule }}</strong>, {% if experience.organisation|slugify %}<a href="{% url 'entreprises:detail' experience.organisation|slugify %}">{{ experience.organisation }}</a>{% else %}{{ experience.organisation }}{% endif %}
+              {% if experience.debut %}({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %}){% elif experience.poste_actuel %}(aujourd'hui){% endif %}
+              {% if experience.secteur or experience.lieu %}
+                {# <small> et pas « fiche-categorie » : site.css fait de cette classe l'étiquette de la catégorie, sous le nom. #}
+                <br><small>{{ experience.secteur }}{% if experience.secteur and experience.lieu %} · {% endif %}{{ experience.lieu }}</small>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if membre.formations.all %}
+        <h2>Diplômes</h2>
+        <ul>
+          {% for formation in membre.formations.all %}
+            {# La promo et le site peuvent manquer pour un compte importé de Datalumni (#84). #}
+            <li>{{ formation.diplome }}{% if formation.promo %}, promo {{ formation.promo }}{% endif %}{% if formation.site %} — {{ formation.site }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if not membre.experiences.all and not membre.formations.all %}
+        <p class="fiche-vide">{% if membre == user %}Votre parcours est vide. <a href="{% url 'membres:profil' %}">Complétez votre profil.</a>{% else %}{{ membre.prenom }} n'a pas encore renseigné son parcours.{% endif %}</p>
+      {% endif %}
+    </div>
   </article>
-
-  {% if membre == user %}
-    <p><a href="{% url 'membres:parametres' %}">Modifier ce que je montre</a></p>
-  {% else %}
-    <p><a class="bouton" href="{% url 'messagerie:ecrire' membre.pk %}">Écrire</a></p>
-  {% endif %}
 {% endblock %}

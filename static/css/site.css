@@ -2375,3 +2375,40 @@ body {
   border-color: var(--bordeaux);
   background: var(--bordeaux-clair);
 }
+
+/* ---------- Fiche d'un membre : deux colonnes sur ordinateur ---------- */
+
+.fiche-vide {
+  margin-top: 1.5rem;
+  color: var(--texte-doux);
+}
+
+@media (min-width: 64rem) {
+  .fiche-membre {
+    display: grid;
+    grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  /* Le bandeau bordeaux reste sur toute la largeur, au-dessus des deux colonnes. */
+  .fiche-membre::before {
+    grid-column: 1 / -1;
+  }
+
+  /* À droite, le premier titre démarre en haut de la colonne, sans filet. */
+  .fiche-parcours > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .fiche-parcours {
+    padding-left: 3rem;
+    border-left: 1px solid var(--bordure);
+  }
+
+  .fiche-vide {
+    margin-top: 0;
+  }
+}
