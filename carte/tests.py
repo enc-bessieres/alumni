@@ -65,6 +65,11 @@ class CarteTests(TestCase):
         self.assertNotContains(reponse, "{#")
         self.assertContains(self.client.get(reverse("membres:annuaire")), CARTE)
 
+    def test_la_carte_s_ouvre_sur_la_france(self):
+        script = (Path(settings.BASE_DIR) / "static/js/carte.js").read_text(encoding="utf-8")
+        self.assertIn("carte.fitBounds(FRANCE);", script)
+        self.assertIn("Voir le monde entier", script)
+
     def test_le_fond_de_carte_dit_de_quel_site_il_est_demande(self):
         # Sans cela, OpenStreetMap répond « Access blocked » à la place de la carte.
         script = (Path(settings.BASE_DIR) / "static/js/carte.js").read_text(encoding="utf-8")
