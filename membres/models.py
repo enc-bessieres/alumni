@@ -170,6 +170,9 @@ class Membre(AbstractBaseUser, PermissionsMixin):
     # l'annuaire et des fiches, quel que soit visible_dans_annuaire, jusqu'à ce que son titulaire
     # définisse son mot de passe par le lien reçu par e-mail. Vrai pour tous les autres comptes.
     # Ce n'est pas is_active : un compte inactif ne peut ni se connecter ni recevoir ce lien.
+    # Le résumé de la semaine par e-mail : envoyé par défaut, le membre l'arrête dans Paramètres.
+    resume_hebdo = models.BooleanField("résumé de la semaine par e-mail", default=True)
+    resume_envoye_le = models.DateTimeField("dernier résumé envoyé le", null=True, blank=True)
     compte_active = models.BooleanField(
         "compte activé",
         default=True,

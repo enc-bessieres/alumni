@@ -66,6 +66,10 @@
             {% include "membres/_champ.html" with champ=formulaire.email_visible %}
             {% include "membres/_champ.html" with champ=formulaire.linkedin %}
           </fieldset>
+          <fieldset id="e-mails">
+            <legend>E-mails</legend>
+            {% include "membres/_champ.html" with champ=formulaire.resume_hebdo %}
+          </fieldset>
           <p><button type="submit">Enregistrer</button></p>
         </form>
       </section>
