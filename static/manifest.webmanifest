@@ -5,7 +5,13 @@
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
+  "id": "/",
   "display": "standalone",
+  "shortcuts": [
+    { "name": "Annuaire", "url": "/annuaire/" },
+    { "name": "Messages", "url": "/messages/" },
+    { "name": "Fil d'actualité", "url": "/fil/" }
+  ],
   "background_color": "#ffffff",
   "theme_color": "#55001f",
   "icons": [
