@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Carte des membres — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# Leaflet (BSD) est servi par le site, comme HTMX. Le fond de carte vient d'OpenStreetMap. #}
+  <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+  <h1>Carte des membres</h1>
+
+  <p><a href="{% url 'membres:annuaire' %}">← Annuaire</a></p>
+
+  {% if points %}
+    <p>{{ total }} membre{{ total|pluralize }} dans {{ points|length }} ville{{ points|length|pluralize }}. Cliquez sur un rond pour voir qui y vit.{% if hors_carte %} {{ hors_carte }} autre{{ hors_carte|pluralize }} membre{{ hors_carte|pluralize }} {{ hors_carte|pluralize:"a,ont" }} indiqué un lieu qui n'est pas encore placé sur la carte.{% endif %}</p>
+
+    <div id="carte" class="carte-des-membres" role="region" aria-label="Carte des membres par ville" data-fond="https://tile.openstreetmap.org/{z}/{x}/{y}.png"></div>
+    {{ points|json_script:"points-de-la-carte" }}
+
+    <h2>Par ville</h2>
+    <ul class="carte-villes">
+      {% for point in points %}
+        <li><a href="{{ point.lien }}">{{ point.nom }} <strong>{{ point.n }}</strong></a></li>
+      {% endfor %}
+    </ul>
+
+    <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+    <script src="{% static 'js/carte.js' %}" defer></script>
+  {% else %}
+    <p><strong>La carte est encore vide.</strong> Elle se remplit quand les membres indiquent leur ville. <a href="{% url 'membres:profil' %}">Indiquez la vôtre.</a></p>
+  {% endif %}
+{% endblock %}

@@ -48,6 +48,11 @@ GROUPES = {
         "blog.change_commentaire",
         "blog.view_signalement",
         "blog.change_signalement",
+        # Carte des membres : l'école complète les villes introuvables.
+        "carte.view_ville",
+        "carte.add_ville",
+        "carte.change_ville",
+        "carte.delete_ville",
         # Coups de main : retirer une demande déplacée.
         "entraide.view_demande",
         "entraide.change_demande",

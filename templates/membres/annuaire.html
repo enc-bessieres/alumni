@@ -5,6 +5,8 @@
 {% block contenu %}
   <h1>Annuaire</h1>
 
+  <p><a href="{% url 'carte:carte' %}">🗺️ Voir la carte des membres</a></p>
+
   {# Sans JavaScript, c'est un formulaire GET ordinaire (bouton « Rechercher »). #}
   {# Avec HTMX, la liste se met à jour pendant la saisie, et l'adresse suit les filtres. #}
   <form class="filtres" method="get" action="{% url 'membres:annuaire' %}" role="search"
