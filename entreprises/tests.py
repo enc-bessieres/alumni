@@ -103,7 +103,7 @@ class FicheEntrepriseTests(TestCase):
     def test_sans_fiche_la_page_cherche_l_entreprise_sur_pappers_et_societe_com(self):
         reponse = self.client.get(EXEMPLE)
         self.assertContains(reponse, "https://www.pappers.fr/recherche?q=Exemple+SA")
-        self.assertContains(reponse, "https://www.societe.com/cgi-bin/search?champs=Exemple+SA")
+        self.assertContains(reponse, "https://www.societe.com/recherche?q=Exemple+SA")
         self.assertNotContains(reponse, ">Site web<")
 
     def test_les_membres_en_poste_sont_ranges_par_service(self):
