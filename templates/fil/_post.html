@@ -1,0 +1,21 @@
+{# La carte d'un post : auteur, texte, puis J'aime, commentaires et actions de l'auteur. #}
+<article class="carte" id="post-{{ post.pk }}">
+  <header class="carte-entete">
+    {% if post.auteur %}{% include "gabarit/_avatar.html" with membre=post.auteur %}{% endif %}
+    <p><strong>{% if post.auteur %}<a href="{% url 'membres:fiche' post.auteur.pk %}">{{ post.auteur.prenom }} {{ post.auteur.nom }}</a>{% else %}Compte supprimé{% endif %}</strong>
+      <small>{{ post.cree_le|date:"j F Y à H:i" }}{% if post.est_modifie %} (modifié){% endif %}</small></p>
+    <span class="etiquette etiquette--post">Post</span>
+  </header>
+  <p class="post-texte">{{ post.texte|urlize|linebreaksbr }}</p>
+  <div class="carte-actions">
+    {% include "fil/_jaime.html" %}
+    {% if lien_commentaires %}<a href="{% url 'fil:detail' post.pk %}">{{ post.nb_commentaires }} commentaire{{ post.nb_commentaires|pluralize }}</a>{% endif %}
+    {% if post.auteur == user %}
+      <a class="carte-action-discrete" href="{% url 'fil:modifier' post.pk %}">Modifier</a>
+      <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer' post.pk %}">
+        {% csrf_token %}
+        <button type="submit">Supprimer</button>
+      </form>
+    {% endif %}
+  </div>
+</article>

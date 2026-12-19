@@ -1,0 +1,6 @@
+{# Le bouton « J'aime » d'un post et son nombre. HTMX le remplace sans recharger la page ; sans JavaScript, on arrive sur la page du post. #}
+<form class="jaime" method="post" action="{% url 'fil:aimer' post.pk %}" hx-post="{% url 'fil:aimer' post.pk %}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <button type="submit" aria-pressed="{{ post.deja_aime|yesno:'true,false' }}"><span aria-hidden="true">♥</span> J'aime</button>
+  <span class="jaime-nombre">{{ post.nb_jaimes }}<span class="visuellement-cache"> J'aime</span></span>
+</form>
