@@ -1,11 +1,13 @@
 """Les ressources (#74). Membres et ressources inventés (règle 1)."""
 
+import tempfile
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.shortcuts import resolve_url
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .exemples import creer_exemples
@@ -109,6 +111,22 @@ class RessourcesTests(TestCase):
         sans_lien = self.client.post(PROPOSER, {"titre": "Vide", "categorie": self.emploi.pk})
         self.assertEqual(sans_lien.status_code, 200)
         self.assertFalse(Ressource.objects.filter(titre="Vide").exists())
+
+    def test_un_document_est_envoye_par_la_vue_et_seulement_a_un_membre(self):
+        with tempfile.TemporaryDirectory() as dossier, override_settings(MEDIA_ROOT=dossier):
+            pdf = Ressource.objects.create(
+                titre="Plaquette",
+                categorie=self.emploi,
+                fichier=SimpleUploadedFile("plaquette.pdf", b"%PDF-1.4 factice"),
+                publiee=True,
+            )
+            ouvrir = reverse("ressources:ouvrir", args=[pdf.pk])
+            reponse = self.client.get(ouvrir)
+            # Le document lui-même, pas une redirection vers /media/ : l'adresse reste privée.
+            self.assertEqual(reponse.status_code, 200)
+            self.assertEqual(b"".join(reponse.streaming_content), b"%PDF-1.4 factice")
+            self.client.logout()
+            self.assertEqual(self.client.get(ouvrir).status_code, 302)
 
     def test_une_ressource_est_un_lien_ou_un_document_et_connait_sa_sorte(self):
         self.assertEqual((self.guide.sorte, self.master.sorte), ("site", "video"))
