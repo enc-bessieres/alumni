@@ -1663,11 +1663,20 @@ body {
   box-shadow: 0 0 0 2px var(--orange-enc);
 }
 
-/* Les chiffres du réseau, du bordeaux à l'orange. */
+/* Les chiffres du réseau, du bordeaux à l'orange foncé : les deux se lisent sur fond blanc
+   (l'orange vif n'y atteint que 2,4:1). Sans prise en charge de background-clip, le chiffre
+   reste bordeaux au lieu de devenir invisible (remarques d'Alex sur la PR 223). */
 .contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
-  background: linear-gradient(120deg, var(--bordeaux), var(--orange-enc));
-  background-clip: text;
-  color: transparent;
+  color: var(--bordeaux);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .contenu--accueil section[aria-labelledby="titre-chiffres"] strong {
+    background: linear-gradient(120deg, var(--bordeaux), var(--orange-texte));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 /* Une seule entrée animée : le bandeau de la page glisse en place à l'ouverture. Rien pour
