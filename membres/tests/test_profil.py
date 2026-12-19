@@ -139,7 +139,9 @@ class ParcoursSurLaFicheTests(TestCase):
         self.assertIn("<strong>Comptable</strong>, Cabinet Exemple Audit", contenu)
         self.assertIn("(2018 – aujourd'hui)", contenu)
         self.assertIn("(2014 – 2017)", contenu)
-        self.assertContains(reponse, "Comptabilité · Lyon")
+        self.assertContains(reponse, "<small>Comptabilité · Lyon</small>", html=True)
+        # Une seule étiquette « fiche-categorie » : la catégorie sous le nom, pas le parcours.
+        self.assertContains(reponse, 'class="fiche-categorie"', count=1)
         # Le poste actuel avant les anciens.
         self.assertLess(contenu.index("Comptable"), contenu.index("Assistante"))
 
