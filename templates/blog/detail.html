@@ -3,6 +3,18 @@
 
 {% block titre %}{{ article.titre }} — Alumni ENC Bessières{% endblock %}
 
+{% block apercu %}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ article.titre }}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if article.resume %}<meta property="og:description" content="{{ article.resume }}">
+  <meta name="description" content="{{ article.resume }}">{% endif %}
+  {% if article.image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ article.image.url }}">
+  <meta property="og:image:alt" content="{{ article.texte_alternatif }}">
+  <meta name="twitter:card" content="summary_large_image">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'icones/icone-512.png' %}">
+  <meta name="twitter:card" content="summary">{% endif %}
+{% endblock %}
+
 {% block contenu %}
 <link rel="stylesheet" href="{% static 'css/blog.css' %}">
 <h1>{{ article.titre }}</h1>
@@ -16,6 +28,7 @@
 {% endif %}
 {# |safe est sans danger ici : le contenu est nettoyé par nh3 (application texte_riche) avant d'être enregistré. #}
 <div class="contenu-riche">{{ article.contenu|avec_integrations }}</div>
+{% include "gabarit/_partager.html" with titre=article.titre %}
 <div class="article-actions">
 <p class="article-jaimes">{{ nb_jaimes }} J'aime</p>
 {% if peut_aimer %}

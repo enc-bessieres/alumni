@@ -5,6 +5,7 @@
 {% block contenu %}
   <p><a href="{% url 'offres:liste' %}">← Toutes les offres</a></p>
   <h1>{{ offre.titre }}</h1>
+{% include "gabarit/_partager.html" with titre=offre.titre %}
   <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
   <ul>
     <li>Contrat : {{ offre.type_de_contrat }}</li>

@@ -4,6 +4,7 @@
 
 {% block contenu %}
 <h1>{{ evenement.titre }}</h1>
+{% include "gabarit/_partager.html" with titre=evenement.titre %}
 <p>
   <strong>Date :</strong>
   {{ evenement.date_debut|date:"l j F Y" }} à {{ evenement.date_debut|date:"G \h i" }}
