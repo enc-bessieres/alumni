@@ -6,6 +6,7 @@
 {% block contenu %}
   <link rel="stylesheet" href="{% static 'css/mentorat.css' %}">
   <h1>Mentorat</h1>
+  <p>Besoin d'une aide ponctuelle plutôt que d'un mentor ? <a href="{% url 'entraide:liste' %}">Demandez un coup de main.</a></p>
   <p class="mentorat-intro">
     Des membres proposent d'accompagner d'autres membres : un premier emploi, une poursuite
     d'études, une reconversion. Choisissez un mentor, présentez-vous : il accepte ou refuse.

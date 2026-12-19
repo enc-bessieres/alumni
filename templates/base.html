@@ -45,7 +45,17 @@
     <nav class="menu-principal" aria-label="Menu principal">
       <ul>
         {% for entree in menu %}
-          <li><a href="{{ entree.url }}"{% if entree.actif %} aria-current="page"{% endif %}>{{ entree.libelle }}</a></li>
+          {% if entree.sous %}
+            {# Le sous-menu s'ouvre au survol et au clavier (focus) ; l'entrée reste un lien vers sa première page. #}
+            <li class="sous-menu">
+              <a href="{{ entree.url }}"{% if entree.actif %} aria-current="page"{% endif %}>{{ entree.libelle }} <span aria-hidden="true">▾</span></a>
+              <ul>
+                {% for page in entree.sous %}<li><a href="{{ page.url }}">{{ page.libelle }}</a></li>{% endfor %}
+              </ul>
+            </li>
+          {% else %}
+            <li><a href="{{ entree.url }}"{% if entree.actif %} aria-current="page"{% endif %}>{{ entree.libelle }}</a></li>
+          {% endif %}
         {% endfor %}
       </ul>
     </nav>
@@ -83,7 +93,7 @@
       <nav class="pied-rubriques" aria-label="Rubriques du site">
         <p class="pied-titre">Le réseau</p>
         <ul>
-          {% for entree in menu %}{% if not forloop.first %}<li><a href="{{ entree.url }}">{{ entree.libelle }}</a></li>{% endif %}{% endfor %}
+          {% for entree in menu_a_plat %}{% if not forloop.first %}<li><a href="{{ entree.url }}">{{ entree.libelle }}</a></li>{% endif %}{% endfor %}
         </ul>
       </nav>
       <div class="sites">

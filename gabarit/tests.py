@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.cookie import CookieStorage
 from django.core.exceptions import PermissionDenied
@@ -90,7 +91,10 @@ class MenuTests(TestCase):
         reponse = self.client.get(reverse("accueil:index"))
 
         self.assertEqual(len(reponse.context["menu_mobile"]), NB_ENTREES_MOBILE)
-        self.assertEqual(len(reponse.context["menu_plus"]), len(MENU) - NB_ENTREES_MOBILE)
+        # « Plus » : les entrées restantes, et « Coup de main », que la barre ne montre pas.
+        plus = [entree["libelle"] for entree in reponse.context["menu_plus"]]
+        self.assertEqual(len(plus), len(MENU) - NB_ENTREES_MOBILE + 1)
+        self.assertEqual(plus[0], "Coup de main")
         self.assertContains(reponse, "<summary>Plus</summary>")
 
     def test_le_fil_d_actualite_est_dans_le_menu_et_court_sur_mobile(self):
@@ -423,3 +427,38 @@ class PagesDeConnexionTests(TestCase):
     def test_la_page_de_connexion_porte_le_titre_sans_bandeau(self):
         reponse = self.client.get(reverse("membres:connexion"))
         self.assertContains(reponse, '<h1 class="titre-compte">Connexion</h1>')
+
+
+class SousMenuTests(TestCase):
+    """Mentorat et Coup de main partagent une entrée du menu."""
+
+    def test_l_entree_mentorat_ouvre_un_sous_menu_de_deux_pages(self):
+        reponse = self.client.get(reverse("accueil:index"))
+        mentorat = next(e for e in reponse.context["menu"] if e["libelle"] == "Mentorat")
+        self.assertEqual(
+            [(page["libelle"], page["url"]) for page in mentorat["sous"]],
+            [
+                ("Mentorat", reverse("mentorat:liste")),
+                ("Coup de main", reverse("entraide:liste")),
+            ],
+        )
+        self.assertContains(reponse, '<li class="sous-menu">')
+        self.assertNotIn("Coup de main", [e["libelle"] for e in reponse.context["menu"]])
+        # Le pied de page liste toutes les pages, sans regroupement.
+        a_plat = [e["libelle"] for e in reponse.context["menu_a_plat"]]
+        self.assertEqual(a_plat.count("Mentorat"), 1)
+        self.assertIn("Coup de main", a_plat)
+
+    def test_l_entree_est_active_sur_les_pages_de_son_sous_menu(self):
+        Membre = get_user_model()
+        membre = Membre.objects.create_user(
+            "alice@exemple.test",
+            "motdepasse-factice",
+            prenom="Alice",
+            nom="Test",
+            statut_inscription=Membre.StatutInscription.VALIDEE,
+        )
+        self.client.force_login(membre)
+        reponse = self.client.get(reverse("entraide:liste"))
+        actives = [e["libelle"] for e in reponse.context["menu"] if e["actif"]]
+        self.assertEqual(actives, ["Mentorat"])

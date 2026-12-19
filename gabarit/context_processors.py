@@ -16,22 +16,31 @@ def _est_actif(url, chemin):
     return chemin.startswith(url)
 
 
+def _entree(entree, chemin):
+    url = reverse(entree.nom_url)
+    sous = [_entree(page, chemin) for page in entree.sous]
+    return {
+        "libelle": entree.libelle,
+        "libelle_court": entree.libelle_court or entree.libelle,
+        "url": url,
+        # Une entrée est active sur sa page, et sur celles de son sous-menu.
+        "actif": _est_actif(url, chemin) or any(page["actif"] for page in sous),
+        "sous": sous,
+    }
+
+
 def menu(request):
-    entrees = []
-    for entree in MENU:
-        url = reverse(entree.nom_url)
-        entrees.append(
-            {
-                "libelle": entree.libelle,
-                "libelle_court": entree.libelle_court or entree.libelle,
-                "url": url,
-                "actif": _est_actif(url, request.path),
-            }
-        )
+    entrees = [_entree(entree, request.path) for entree in MENU]
+    mobile, reste = entrees[:NB_ENTREES_MOBILE], entrees[NB_ENTREES_MOBILE:]
+    # Sur mobile, pas de survol : les pages d'un sous-menu que la barre ne montre pas
+    # (« Coup de main ») passent dans « Plus », en tête.
+    cachees = [page for entree in mobile for page in entree["sous"] if page["url"] != entree["url"]]
     return {
         "menu": entrees,
-        "menu_mobile": entrees[:NB_ENTREES_MOBILE],
-        "menu_plus": entrees[NB_ENTREES_MOBILE:],
+        "menu_mobile": mobile,
+        "menu_plus": [*cachees, *[page for entree in reste for page in entree["sous"] or [entree]]],
+        # Toutes les pages, sans regroupement : la liste du pied de page.
+        "menu_a_plat": [page for entree in entrees for page in entree["sous"] or [entree]],
     }
 
 
