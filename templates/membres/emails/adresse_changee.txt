@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour {{ membre.prenom }},
+
+À votre demande, l'équipe de l'ENC Bessières a changé l'adresse de votre compte : c'est maintenant celle-ci.
+
+Connectez-vous avec cette adresse et votre mot de passe habituel. Le site vous demandera de confirmer l'adresse une fois.
+
+Si vous n'êtes pas à l'origine de cette demande, prévenez l'équipe de l'ENC Bessières au plus vite.
+
+L'équipe de l'ENC Bessières
+{% endautoescape %}

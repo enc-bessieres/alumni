@@ -1,8 +1,12 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.utils import unquote
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path
 
+from . import adresse_perdue
 from .droits import peut_gerer_le_compte, peut_modifier_le_compte
 from .models import DemandeAdresse, Membre
 
@@ -115,6 +119,12 @@ class MembreAdmin(UserAdmin):
             for titre, options in fieldsets
         ]
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "email" in form.changed_data:
+            # Changée sur la fiche (demande sans compte relié) : allauth suit (#153).
+            adresse_perdue.remplacer_l_adresse_d_allauth(obj)
+
     def get_readonly_fields(self, request, obj=None):
         champs = list(super().get_readonly_fields(request, obj))
         if not request.user.is_superuser:
@@ -148,7 +158,8 @@ class DemandeAdresseAdmin(admin.ModelAdmin):
     """
     Les demandes « Je n'ai plus accès à cette adresse » (#153), la plus ancienne d'abord.
     Visibles des administrateurs seulement (membres/droits.py). Une demande vient toujours du
-    formulaire du site : on ne la crée pas ici, et on n'en modifie que le statut.
+    formulaire du site : on ne la crée pas ici, et on n'en modifie que le statut. Le bouton
+    « Changer l'adresse et envoyer le lien » change l'adresse du compte (partie 2).
     """
 
     list_display = ["cree_le", "prenom", "nom", "promo", "ancienne_adresse", "membre", "statut"]
@@ -168,5 +179,59 @@ class DemandeAdresseAdmin(admin.ModelAdmin):
         "cree_le",
     ]
 
+    autocomplete_fields = ["membre"]
+    change_form_template = "admin/membres/demandeadresse/change_form.html"
+
     def has_add_permission(self, request):
         return False
+
+    def get_readonly_fields(self, request, obj=None):
+        champs = list(super().get_readonly_fields(request, obj))
+        # Ancienne adresse mal tapée : aucun compte relié. L'administrateur le choisit, après
+        # avoir vérifié l'identité ; le bouton apparaît une fois la demande enregistrée.
+        if obj and obj.membre is None and obj.statut == DemandeAdresse.Statut.A_TRAITER:
+            champs.remove("membre")
+        return champs
+
+    def peut_changer_l_adresse(self, request, demande):
+        """Le bouton « Changer l'adresse » : demande à traiter, compte trouvé, droit de le gérer."""
+        return (
+            demande.statut == DemandeAdresse.Statut.A_TRAITER
+            and demande.membre is not None
+            and peut_gerer_le_compte(request.user, demande.membre)
+        )
+
+    def render_change_form(self, request, context, *args, obj=None, **kwargs):
+        context["peut_changer_l_adresse"] = obj is not None and self.peut_changer_l_adresse(
+            request, obj
+        )
+        return super().render_change_form(request, context, *args, obj=obj, **kwargs)
+
+    def get_urls(self):
+        return [
+            path(
+                "<int:pk>/changer-adresse/",
+                self.admin_site.admin_view(self.changer_adresse),
+                name="membres_demandeadresse_changer_adresse",
+            ),
+            *super().get_urls(),
+        ]
+
+    def changer_adresse(self, request, pk):
+        """Le bouton du back-office : vérifie les droits, puis adresse_perdue.changer_adresse."""
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        demande = get_object_or_404(DemandeAdresse, pk=pk)
+        if not self.has_change_permission(request, demande):
+            raise PermissionDenied
+        if demande.membre is not None and not peut_gerer_le_compte(request.user, demande.membre):
+            raise PermissionDenied
+        erreur, avertissement = adresse_perdue.changer_adresse(request, demande)
+        if erreur:
+            messages.error(request, erreur)
+        else:
+            self.log_change(request, demande, "Adresse du compte changée")
+            messages.success(request, f"L'adresse du compte est maintenant {demande.membre.email}.")
+            if avertissement:
+                messages.warning(request, avertissement)
+        return redirect("admin:membres_demandeadresse_change", pk)

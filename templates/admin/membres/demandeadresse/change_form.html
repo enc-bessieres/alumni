@@ -1,0 +1,32 @@
+{% extends "admin/change_form.html" %}
+
+{# Le bouton « Changer l'adresse et envoyer le lien » (#153, membres/admin.py). #}
+{# Un formulaire à part, après celui du back-office : on ne met pas un formulaire dans un autre. #}
+{% block content %}
+  {{ block.super }}
+  {% if peut_changer_l_adresse %}
+    {# clear : le contenu du back-office est flottant ; sans ça, ce bloc se met à droite, trop étroit. #}
+    <form method="post" action="{% url 'admin:membres_demandeadresse_changer_adresse' original.pk %}" style="clear: both">
+      {% csrf_token %}
+      <fieldset class="module aligned">
+        <h2>Changer l'adresse du compte</h2>
+        <div class="form-row">
+          <p>
+            Après avoir vérifié l'identité : le compte de <strong>{{ original.membre }}</strong>
+            passera de <strong>{{ original.membre.email }}</strong> à
+            <strong>{{ original.nouvelle_adresse }}</strong>. Le membre recevra un lien à la
+            nouvelle adresse, et l'ancienne sera prévenue. La demande passera à « Traitée ».
+          </p>
+          <p>Si l'identité ne correspond pas, choisissez plutôt « Refusée » dans le statut.</p>
+          <input type="submit" class="default" value="Changer l'adresse et envoyer le lien">
+        </div>
+      </fieldset>
+    </form>
+  {% elif original and not original.membre and original.statut == "a_traiter" %}
+    <p style="clear: both">
+      Aucun compte n'a cette ancienne adresse. Après avoir vérifié l'identité, choisissez le
+      compte dans « Compte de l'ancienne adresse », enregistrez : le bouton pour changer
+      l'adresse apparaîtra ici.
+    </p>
+  {% endif %}
+{% endblock %}
