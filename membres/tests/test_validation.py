@@ -127,3 +127,34 @@ class ValidationTests(TestCase):
 
     def test_on_ne_decide_qu_en_post(self):
         self.assertEqual(self.client.get(decider(self.lea)).status_code, 405)
+
+
+class LienVersLaValidationTests(TestCase):
+    """Le menu du compte mène à la page des validateurs, pour eux seulement."""
+
+    def test_un_validateur_voit_le_lien_et_le_nombre_en_attente(self):
+        creer("Noé", "Attente", statut_inscription=EN_ATTENTE)
+        creer("Lina", "Attente", statut_inscription=EN_ATTENTE)
+        self.client.force_login(creer("Vera", "Valide", groupe="Validateur"))
+
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertContains(reponse, f'href="{VALIDATION}"')
+        self.assertContains(reponse, "Inscriptions à valider")
+        self.assertContains(reponse, '<span class="pastille">2<span')
+
+    def test_sans_inscription_en_attente_le_lien_reste_sans_pastille(self):
+        self.client.force_login(creer("Vera", "Valide", groupe="Validateur"))
+
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertContains(reponse, f'href="{VALIDATION}"')
+        self.assertNotContains(reponse, "en attente</span>")
+
+    def test_un_membre_ordinaire_ne_voit_pas_le_lien(self):
+        self.client.force_login(creer("Marc", "Membre"))
+
+        reponse = self.client.get(reverse("accueil:index"))
+
+        self.assertNotContains(reponse, VALIDATION)
+        self.assertNotContains(reponse, "Inscriptions à valider")
