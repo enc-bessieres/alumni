@@ -67,10 +67,12 @@
     <p>{{ commentaire.texte|linebreaksbr }}</p>
     {% if commentaire.auteur == user %}
     <a href="{% url 'blog:modifier_commentaire' commentaire.pk %}">Modifier</a>
-    <form method="post" action="{% url 'blog:supprimer_commentaire' commentaire.pk %}">
+    <form method="post" action="{% url 'blog:supprimer_commentaire' commentaire.pk %}" hx-boost="true" hx-confirm="Supprimer ce commentaire ?">
       {% csrf_token %}
       <button type="submit">Supprimer</button>
     </form>
+    {% else %}
+      {% include "fil/_signaler.html" with sorte="commentaire-article" pk=commentaire.pk %}
     {% endif %}
   </article>
   {% endfor %}

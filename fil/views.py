@@ -1,18 +1,20 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, OuterRef, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from blog.models import Article
+from blog.models import Commentaire as CommentaireDArticle
 from evenements.models import Evenement
 from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
 from offres.views import offres_publiees
 
 from .forms import CommentaireForm, PostForm
-from .models import Commentaire, Jaime, Post
+from .models import Commentaire, Jaime, Post, Signalement
 
 
 def posts_visibles(membre=None):
@@ -172,3 +174,46 @@ def supprimer_commentaire(request, pk):
     commentaire.delete()
     messages.success(request, "Votre commentaire est supprimé.")
     return redirect("fil:detail", pk=post_pk)
+
+
+# Ce qu'on peut signaler : le champ du signalement, les contenus visibles, la page où revenir.
+SIGNALABLES = {
+    "post": (
+        "post",
+        lambda: Post.objects.filter(retire=False),
+        lambda post: reverse("fil:detail", args=[post.pk]),
+    ),
+    "commentaire": (
+        "commentaire",
+        lambda: Commentaire.objects.filter(retire=False, post__retire=False),
+        lambda commentaire: reverse("fil:detail", args=[commentaire.post_id]),
+    ),
+    "commentaire-article": (
+        "commentaire_article",
+        lambda: CommentaireDArticle.objects.filter(
+            retire=False, article__statut=Article.Statut.PUBLIE
+        ),
+        lambda commentaire: commentaire.article.get_absolute_url(),
+    ),
+}
+
+
+@require_POST
+@reserve_aux_membres_valides
+def signaler(request, sorte, pk):
+    """Un membre validé signale un post ou un commentaire à l'équipe, une seule fois."""
+    if sorte not in SIGNALABLES:
+        raise Http404
+    champ, contenus, page = SIGNALABLES[sorte]
+    cible = get_object_or_404(contenus(), pk=pk)
+    _, cree = Signalement.objects.get_or_create(
+        membre=request.user,
+        **{champ: cible},
+        # Le motif est facultatif ; un motif trop long est coupé plutôt que refusé.
+        defaults={"motif": request.POST.get("motif", "").strip()[:200]},
+    )
+    if cree:
+        messages.success(request, "Merci, l'équipe va vérifier ce contenu.")
+    else:
+        messages.info(request, "Vous avez déjà signalé ce contenu.")
+    return redirect(page(cible))

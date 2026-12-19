@@ -1,0 +1,10 @@
+{# Signaler un contenu à l'équipe : replié, avec un motif facultatif. Usage : {% include "fil/_signaler.html" with sorte="post" pk=post.pk %} (sorte : post, commentaire, commentaire-article). #}
+<details class="signaler">
+  <summary>Signaler</summary>
+  <form method="post" action="{% url 'fil:signaler' sorte pk %}">
+    {% csrf_token %}
+    <label for="motif-{{ sorte }}-{{ pk }}">Motif (facultatif)</label>
+    <input type="text" id="motif-{{ sorte }}-{{ pk }}" name="motif" maxlength="200">
+    <button type="submit">Envoyer le signalement</button>
+  </form>
+</details>
