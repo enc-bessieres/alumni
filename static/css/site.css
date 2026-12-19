@@ -2241,3 +2241,113 @@ body {
   margin: auto 0 0;
   font-size: var(--taille-petite);
 }
+
+/* ---------- Recherche dans tout le site : le champ de l'en-tête, puis la page ---------- */
+
+/* Mobile : le champ passe sous le logo, sur toute la largeur. Ordinateur : entre logo et compte. */
+.entete-haut {
+  flex-wrap: wrap;
+}
+
+.recherche-globale {
+  display: flex;
+  flex: 1 1 100%;
+  order: 3;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.recherche-globale input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-pilule);
+  background: var(--fond-page);
+  color: var(--texte);
+  font: inherit;
+  font-size: var(--taille-petite);
+}
+
+.recherche-globale input:focus {
+  border-color: var(--bordeaux);
+  background: var(--fond);
+}
+
+.recherche-globale button {
+  flex: none;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+  font: inherit;
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recherche-globale button:hover {
+  background: var(--bordeaux-survol);
+}
+
+@media (min-width: 64rem) {
+  .recherche-globale {
+    flex: 0 1 26rem;
+    order: 0;
+    margin-left: auto;
+  }
+}
+
+.recherche-rubriques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.recherche-rubriques .carte {
+  margin: 0;
+}
+
+.recherche-rubriques h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.recherche-rubriques h2 small {
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux-clair);
+  color: var(--bordeaux);
+  font-size: var(--taille-mini);
+}
+
+.recherche-rubriques ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recherche-rubriques li a {
+  font-weight: 600;
+}
+
+.recherche-rubriques li small {
+  display: block;
+  color: var(--texte-doux);
+}
+
+.recherche-rubriques .recherche-membre {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.recherche-rubriques .carte > p {
+  margin: 0.875rem 0 0;
+  font-size: var(--taille-petite);
+}

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "notifications",  # Steeve : notifications dans le site
     "offres",
     "pages_libres",
+    "recherche",
     "referentiels",  # Luc : sites, niveaux, diplômes
     "ressources",
     "texte_riche",

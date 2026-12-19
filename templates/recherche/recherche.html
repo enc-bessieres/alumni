@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block titre %}Recherche{% if q %} : {{ q }}{% endif %} — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Recherche</h1>
+
+  {% if not q %}
+    <p>Tapez un nom, une entreprise, un métier ou une ville dans le champ en haut de la page : la recherche regarde dans toutes les rubriques à la fois.</p>
+  {% elif not rubriques %}
+    <p><strong>Rien ne correspond à « {{ q }} ».</strong> Essayez un mot plus court, ou un seul mot.</p>
+  {% else %}
+    <p class="nombre-de-resultats">{{ total }} réponse{{ total|pluralize }} pour « {{ q }} »</p>
+    <div class="recherche-rubriques">
+      {% for rubrique in rubriques %}
+        <section class="carte" aria-labelledby="rubrique-{{ rubrique.sorte }}">
+          <h2 id="rubrique-{{ rubrique.sorte }}">{{ rubrique.titre }} <small>{{ rubrique.nombre }}</small></h2>
+          <ul>
+            {% for reponse in rubrique.reponses %}
+              {% if rubrique.sorte == "membres" %}
+                <li class="recherche-membre">{% include "gabarit/_avatar.html" with membre=reponse petit=True %}<span><a href="{% url 'membres:fiche' reponse.pk %}">{{ reponse.prenom }} {{ reponse.nom }}</a><small>{{ reponse.get_categorie_display }}</small></span></li>
+              {% elif rubrique.sorte == "entreprises" %}
+                <li><a href="{% url 'entreprises:detail' reponse.slug %}">{{ reponse.nom }}</a><small>{{ reponse.nb_membres }} membre{{ reponse.nb_membres|pluralize }} · {{ reponse.nb_offres }} offre{{ reponse.nb_offres|pluralize }}</small></li>
+              {% elif rubrique.sorte == "offres" %}
+                <li><a href="{% url 'offres:detail' reponse.pk %}">{{ reponse.titre }}</a><small>{{ reponse.organisation }} · {{ reponse.lieu }}</small></li>
+              {% elif rubrique.sorte == "evenements" %}
+                <li><a href="{% url 'evenements:detail' reponse.slug %}">{{ reponse.titre }}</a><small>{{ reponse.date_debut|date:"j F Y" }}{% if reponse.lieu %} · {{ reponse.lieu }}{% endif %}</small></li>
+              {% elif rubrique.sorte == "groupes" %}
+                <li><a href="{{ reponse.get_absolute_url }}">{{ reponse.nom }}</a><small>{{ reponse.nb_membres }} membre{{ reponse.nb_membres|pluralize }}</small></li>
+              {% elif rubrique.sorte == "blog" %}
+                <li><a href="{{ reponse.get_absolute_url }}">{{ reponse.titre }}</a><small>{{ reponse.publie_le|date:"j F Y" }}</small></li>
+              {% else %}
+                <li><a href="{% url 'ressources:ouvrir' reponse.pk %}">{{ reponse.titre }}</a><small>{{ reponse.libelle_sorte }}</small></li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+          {% if rubrique.nombre > rubrique.reponses|length %}
+            <p><a href="{{ rubrique.tout_voir }}">Voir les {{ rubrique.nombre }} réponses</a></p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

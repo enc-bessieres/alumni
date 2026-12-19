@@ -39,6 +39,14 @@
         <img class="logo" src="{% static 'images/logo-enc-bessieres.png' %}" alt="ENC Bessières, École nationale de commerce" width="137" height="67">
         <span class="nom-du-site">Alumni ENC Bessières</span>
       </a>
+      {# La recherche dans toutes les rubriques (recherche/views.py), réservée aux membres. #}
+      {% if user.is_authenticated %}
+        <form class="recherche-globale" method="get" action="{% url 'recherche:recherche' %}" role="search">
+          <label class="visuellement-cache" for="q-globale">Chercher dans tout le site</label>
+          <input type="search" id="q-globale" name="q" placeholder="Chercher un membre, une entreprise, une offre…" maxlength="100"{% if request.resolver_match.app_name == "recherche" %} value="{{ request.GET.q }}"{% endif %}>
+          <button type="submit">Chercher</button>
+        </form>
+      {% endif %}
       {% include "gabarit/zone_membre.html" %}
     </div>
     {# Ordinateur : le menu complet sous le logo. Mobile : la barre du bas le remplace. #}
