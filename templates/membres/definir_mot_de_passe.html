@@ -5,11 +5,11 @@
 {% block contenu %}
   {# La page ouverte par le lien de la première connexion (membres/connexion.py, #85). #}
   {% if not lien_valable %}
-    <h1>Ce lien n'est plus valable</h1>
+    <h1 class="titre-compte">Ce lien n'est plus valable</h1>
     <p>Il a expiré, ou il a déjà servi. Saisissez de nouveau votre adresse : un nouveau lien vous sera envoyé.</p>
     <p><a href="{% url 'membres:connexion' %}">Revenir à la connexion</a></p>
   {% else %}
-    <h1>{% if deja_inscrit %}Modifier mon mot de passe{% else %}Définir mon mot de passe{% endif %}</h1>
+    <h1 class="titre-compte">{% if deja_inscrit %}Modifier mon mot de passe{% else %}Définir mon mot de passe{% endif %}</h1>
     <form method="post" novalidate>
       {% csrf_token %}
       {% if form.non_field_errors %}

@@ -269,18 +269,21 @@
 /* ---------- Pages du compte : connexion, inscription, mot de passe ---------- */
 
 /* Une colonne centrée : le titre, la phrase d'aide et le formulaire au milieu de la page. */
-.contenu--compte > * {
+.contenu--compte > *,
+.contenu:has(> .titre-compte) > * {
   max-width: 34rem;
   margin-right: auto;
   margin-left: auto;
 }
 
-.contenu--compte > h1:first-child {
+.contenu--compte > h1:first-child,
+.contenu > h1.titre-compte {
   margin-top: 1rem;
   text-align: center;
 }
 
-.contenu--compte > h1:first-child + p {
+.contenu--compte > h1:first-child + p,
+.contenu > h1.titre-compte + p {
   color: var(--texte-doux);
   text-align: center;
 }

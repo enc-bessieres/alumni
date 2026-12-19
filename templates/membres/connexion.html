@@ -4,7 +4,7 @@
 
 {% block contenu %}
   {# Étape 1 de la connexion : l'adresse seule (membres/connexion.py, #85). #}
-  <h1>Connexion</h1>
+  <h1 class="titre-compte">Connexion</h1>
 
   <form method="post" action="{% url 'membres:connexion' %}" novalidate>
     {% csrf_token %}
