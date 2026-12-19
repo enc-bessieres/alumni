@@ -1,0 +1,11 @@
+{% extends "images/fenetre.html" %}
+
+{% block contenu %}
+<h1>Ajouter une image</h1>
+<p>L'image sera placée dans le texte, à l'endroit du curseur.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ formulaire.as_div }}
+  <button type="submit">Ajouter l'image</button>
+</form>
+{% endblock %}

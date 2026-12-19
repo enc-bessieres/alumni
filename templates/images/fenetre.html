@@ -1,0 +1,15 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Ajouter une image{% endblock %} — Alumni ENC Bessières</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+{# Une fenêtre de l'éditeur : pas de menu ni de pied de page, seulement le formulaire. #}
+<body class="fenetre">
+  <main class="contenu fenetre-contenu">
+    {% block contenu %}{% endblock %}
+  </main>
+</body>
+</html>

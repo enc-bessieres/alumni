@@ -1,12 +1,16 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Écrire un article - Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
+<link rel="stylesheet" href="{% static 'css/blog.css' %}">
 <h1>Écrire un article</h1>
 <p>Votre article sera visible par tous dès son envoi.</p>
-<form method="post">
+<form class="ecrire-article" method="post" enctype="multipart/form-data">
   {% csrf_token %}
+  {# Avant l'éditeur : c'est ce qui met ses boîtes de dialogue en français. #}
+  <script src="{% url 'traductions-js' %}"></script>
   {{ formulaire.media }}
   {{ formulaire.as_div }}
   <button type="submit">Envoyer</button>

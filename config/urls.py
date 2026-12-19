@@ -5,6 +5,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
+from django.views.i18n import JavaScriptCatalog
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -21,6 +22,13 @@ urlpatterns = [
     path("emplois/", include("offres.urls")),
     path("evenements/", include("evenements.urls")),
     path("fil/", include("fil.urls")),
+    path("images/", include("images.urls")),
+    # Les libellés français des boîtes de dialogue de l'éditeur de texte, hors back-office.
+    path(
+        "jsi18n/",
+        JavaScriptCatalog.as_view(packages=["django_prose_editor"]),
+        name="traductions-js",
+    ),
     path("mentorat/", include("mentorat.urls")),
     path("messages/", include("messagerie.urls")),
     path("notifications/", include("notifications.urls")),

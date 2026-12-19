@@ -1,0 +1,15 @@
+{% extends "images/fenetre.html" %}
+{% load static %}
+
+{% block titre %}Image ajoutée{% endblock %}
+
+{% block contenu %}
+<h1>Image ajoutée</h1>
+<p>Vous pouvez fermer cette fenêtre et revenir à votre article.</p>
+<p><img src="{{ adresse }}" alt="{{ texte_alternatif }}"></p>
+<script src="{% static 'js/image-envoyee.js' %}"
+        data-numero="{{ numero }}"
+        data-adresse="{{ adresse }}"
+        data-texte-alternatif="{{ texte_alternatif }}"
+        data-legende="{{ legende }}"></script>
+{% endblock %}

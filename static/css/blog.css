@@ -321,3 +321,13 @@
 .article-retour a::before {
   content: "← ";
 }
+
+/* ---------- Écrire un article : un formulaire large, avec de la place pour le texte ---------- */
+
+.contenu--blog form.ecrire-article:not(.filtres):has(input) {
+  max-width: 50rem;
+}
+
+.ecrire-article .ProseMirror {
+  min-height: 20rem;
+}
