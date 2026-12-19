@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="{% static 'css/pages.css' %}">
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
   <script src="{% static 'js/installer.js' %}" defer></script>
+  <script src="{% static 'js/smileys.js' %}" data-liste="{% static 'js/smileys-liste.js' %}" defer></script>
 </head>
 {# Le jeton CSRF est envoyé avec chaque requête HTMX (POST, PUT, DELETE). #}
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
