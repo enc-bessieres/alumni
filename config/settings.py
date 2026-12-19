@@ -35,6 +35,9 @@ INSTALLED_APPS = [
     # Connexion, mot de passe oublié, puis Google et LinkedIn (django-allauth)
     "allauth",
     "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.openid_connect",  # LinkedIn
     # Éditeur de texte riche (docs/decisions/0002-editeur-de-texte.md)
     "django_prose_editor",
     # Les applications du projet, PAR ORDRE ALPHABÉTIQUE. Une nouvelle application s'insère à sa
@@ -128,6 +131,41 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 ACCOUNT_LOGIN_METHODS = {"email"}  # on se connecte avec son e-mail
+
+# Connexion avec Google ou LinkedIn. Un bouton n'apparaît que si ses deux clés sont dans .env
+# (docs/deploiement.md) : sans clé, le site fonctionne comme avant.
+# - L'adresse e-mail fait le lien : si Google ou LinkedIn certifie une adresse déjà connue du
+#   site, c'est ce compte qui s'ouvre (un compte importé de Datalumni entre ainsi en un clic).
+# - Une adresse inconnue passe par notre formulaire d'inscription (catégorie, CGU), puis par
+#   la validation de l'équipe, comme toute inscription (décision 0005).
+SOCIALACCOUNT_ADAPTER = "membres.adapter.AdaptateurReseaux"
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_AUTO_SIGNUP = False
+SOCIALACCOUNT_PROVIDERS = {}
+if os.environ.get("GOOGLE_CLIENT_ID"):
+    SOCIALACCOUNT_PROVIDERS["google"] = {
+        "APPS": [
+            {
+                "client_id": os.environ["GOOGLE_CLIENT_ID"],
+                "secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+            }
+        ],
+        "SCOPE": ["profile", "email"],
+    }
+if os.environ.get("LINKEDIN_CLIENT_ID"):
+    # LinkedIn passe par le protocole standard OpenID Connect.
+    SOCIALACCOUNT_PROVIDERS["openid_connect"] = {
+        "APPS": [
+            {
+                "provider_id": "linkedin",
+                "name": "LinkedIn",
+                "client_id": os.environ["LINKEDIN_CLIENT_ID"],
+                "secret": os.environ.get("LINKEDIN_CLIENT_SECRET", ""),
+                "settings": {"server_url": "https://www.linkedin.com/oauth"},
+            }
+        ],
+    }
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None  # notre Membre n'a pas d'identifiant
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 # Nos champs en plus à l'inscription : identité, catégorie, CGU (membres/inscription.py).

@@ -224,3 +224,43 @@ La recette peut servir à répéter l'import (`docs/bascule.md`). Dès que de vr
 - **`DJANGO_HTTPS=1` :** Django sait que la page est en HTTPS grâce à l'en-tête que Caddy lui transmet, et n'envoie ses cookies que par HTTPS.
 - **`ALLAUTH_TRUSTED_PROXY_COUNT=1` :** il y a un proxy, Caddy. Sans ce réglage, les limites de connexion par adresse IP viseraient tous les visiteurs à la fois.
 - **Les fichiers statiques** (CSS, logo) sont servis par WhiteNoise, depuis Django ; les images envoyées par les membres le sont par Caddy, depuis un volume partagé.
+
+## Connexion avec Google et LinkedIn
+
+Sans réglage, le site n'affiche aucun bouton. Chaque bouton apparaît quand ses deux clés sont dans `deploiement/.env`. Les clés s'obtiennent gratuitement, avec un compte Google et un compte LinkedIn.
+
+Dans les deux cas, on déclare l'**adresse de retour** : celle où Google ou LinkedIn renvoie le visiteur après l'avoir reconnu. Remplacez `alumni.enc-slam.cloud` par le domaine du site.
+
+### Google
+
+1. Ouvrir <https://console.cloud.google.com/>, créer un projet (« Alumni ENC Bessières »).
+2. Menu **API et services › Écran de consentement OAuth** : type « Externe », nom de l'application, adresse de contact. Puis « Publier l'application », sinon seuls les comptes de test peuvent se connecter.
+3. Menu **API et services › Identifiants › Créer des identifiants › ID client OAuth**, type « Application Web ».
+4. Dans « URI de redirection autorisés », ajouter : `https://alumni.enc-slam.cloud/compte/google/login/callback/`
+5. Copier l'ID client et le code secret dans `.env` : `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`.
+
+### LinkedIn
+
+1. Ouvrir <https://www.linkedin.com/developers/apps>, « Create app ». LinkedIn demande de rattacher l'application à une page d'entreprise : celle de l'école.
+2. Onglet **Products** : demander « Sign In with LinkedIn using OpenID Connect » (accordé tout de suite).
+3. Onglet **Auth**, « Authorized redirect URLs » : `https://alumni.enc-slam.cloud/compte/oidc/linkedin/login/callback/`
+4. Copier « Client ID » et « Primary Client Secret » dans `.env` : `LINKEDIN_CLIENT_ID` et `LINKEDIN_CLIENT_SECRET`.
+
+### Appliquer
+
+```bash
+cd ~/alumni/deploiement && docker compose up -d
+```
+
+Les boutons « Continuer avec Google » et « Continuer avec LinkedIn » apparaissent sur les pages de connexion et d'inscription.
+
+### Ce qui se passe ensuite
+
+| Le visiteur | Résultat |
+|---|---|
+| Son adresse est celle d'un compte du site (importé de Datalumni ou créé ici) | Il entre sur ce compte, sans mot de passe ni e-mail de vérification |
+| Son adresse est inconnue du site | Il termine son inscription (catégorie, CGU), puis attend la validation de l'équipe |
+| Son inscription a été refusée | Il n'entre pas |
+
+Le lien se fait par l'adresse e-mail : un ancien qui a changé d'adresse depuis Datalumni ne retrouvera pas son compte ainsi. Il passe par « Je n'ai plus accès à mon adresse e-mail ».
+

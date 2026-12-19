@@ -1,7 +1,10 @@
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
+from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils import timezone
 
 from .models import Membre
 
@@ -35,3 +38,39 @@ class AdaptateurCompte(DefaultAccountAdapter):
         super().login(request, user)
         if user.statut_inscription == Membre.StatutInscription.EN_ATTENTE:
             messages.info(request, MESSAGE_EN_ATTENTE)
+
+
+class AdaptateurReseaux(DefaultSocialAccountAdapter):
+    """La connexion avec Google ou LinkedIn (réglages SOCIALACCOUNT_* de settings.py)."""
+
+    def pre_social_login(self, request, sociallogin):
+        """
+        Appelé quand Google ou LinkedIn vient de certifier l'identité du visiteur, avant
+        d'ouvrir la session. Si son adresse est celle d'un compte du site, ce compte est
+        déjà retrouvé (sociallogin.is_existing) : c'est sa première connexion ou une suivante.
+        - Un compte importé de Datalumni devient « activé », comme par le lien reçu par e-mail.
+        - Les CGU sont acceptées en cliquant sur le bouton : la page de connexion le dit.
+        - Son adresse, que Google ou LinkedIn vient de certifier, est notée comme vérifiée :
+          le site ne lui envoie pas en plus un e-mail de vérification.
+        Le refus d'une inscription refusée reste dans AdaptateurCompte.login, par où passent
+        toutes les connexions.
+        """
+        if not sociallogin.is_existing:
+            return  # adresse inconnue : notre formulaire d'inscription prend la suite
+        membre = sociallogin.user
+        champs = []
+        if not membre.compte_active:
+            membre.compte_active = True
+            champs.append("compte_active")
+        if not membre.cgu_acceptees_le:
+            membre.cgu_acceptees_le = timezone.now()
+            champs.append("cgu_acceptees_le")
+        if champs:
+            membre.save(update_fields=champs)
+        certifiees = {a.email.lower() for a in sociallogin.email_addresses if a.verified}
+        if membre.email.lower() in certifiees:
+            EmailAddress.objects.update_or_create(
+                user=membre,
+                email__iexact=membre.email,
+                defaults={"email": membre.email, "verified": True, "primary": True},
+            )
