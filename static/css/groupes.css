@@ -278,3 +278,26 @@
     transform: none;
   }
 }
+
+/* ---------- Les membres d'une entreprise (entreprises/_membres.html) ---------- */
+
+.entreprise-membres {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.entreprise-membres .carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.entreprise-membres .carte-entete {
+  width: 100%;
+}

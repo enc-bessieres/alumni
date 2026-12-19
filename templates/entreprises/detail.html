@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}{{ nom }} — Entreprises — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# La bannière est celle des groupes : même feuille, mêmes classes. #}
+  <link rel="stylesheet" href="{% static 'css/fil.css' %}">
+  <link rel="stylesheet" href="{% static 'css/groupes.css' %}">
+  <header class="groupe-hero groupe--bordeaux">
+    <p class="groupe-retour"><a href="{% url 'entreprises:liste' %}">← Entreprises du réseau</a></p>
+    <span class="groupe-tuile" aria-hidden="true">{{ nom|slice:":2"|upper }}</span>
+    <h1>{{ nom }}</h1>
+    <p class="groupe-hero-description">
+      {{ en_poste|length }} membre{{ en_poste|length|pluralize }} en poste aujourd'hui · {{ passes|length }} {{ passes|length|pluralize:"y est passé,y sont passés" }} · {{ offres|length }} offre{{ offres|length|pluralize }} en cours{% if villes %}<br>{{ villes|join:", " }}{% endif %}
+    </p>
+  </header>
+
+  {% if offres %}
+    <section aria-labelledby="titre-offres">
+      <h2 id="titre-offres">Offres en cours</h2>
+      <div class="fil-elements">
+        {% for offre in offres %}
+          <article class="carte">
+            <header class="carte-entete">
+              <p><small>{{ offre.type_de_contrat }} · {{ offre.lieu }}</small></p>
+              <span class="etiquette etiquette--offre">Offre</span>
+            </header>
+            <h3><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h3>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if en_poste %}
+    <section aria-labelledby="titre-en-poste">
+      <h2 id="titre-en-poste">Ils y travaillent aujourd'hui</h2>
+      {% include "entreprises/_membres.html" with experiences=en_poste %}
+    </section>
+  {% endif %}
+
+  {% if passes %}
+    <section aria-labelledby="titre-passes">
+      <h2 id="titre-passes">Ils y sont passés</h2>
+      {% include "entreprises/_membres.html" with experiences=passes %}
+    </section>
+  {% endif %}
+
+  {% if not en_poste and not passes %}
+    <p>Aucun membre du réseau n'a encore indiqué cette entreprise dans son parcours. Vous y travaillez ? <a href="{% url 'membres:profil' %}">Ajoutez-la à votre profil.</a></p>
+  {% endif %}
+{% endblock %}

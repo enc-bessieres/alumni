@@ -28,6 +28,7 @@ from django.db import transaction
 
 from accueil.fausses_donnees import NOMBRE_PAR_DEFAUT, generer_membres
 from accueil.fausses_offres import generer_offres
+from entreprises.exemples import creer_exemples as creer_parcours_exemples
 from evenements.fausses_donnees import FAUX_EVENEMENTS, generer_evenements
 from evenements.models import Evenement
 from groupes.exemples import creer_exemples as creer_groupes_exemples
@@ -153,6 +154,7 @@ class Command(BaseCommand):
         ressources = creer_exemples()
         groupes = creer_groupes_exemples(Membre.objects.filter(email__regex=FAUSSES_ADRESSES))
         inscrire_dans_les_promos()
+        creer_parcours_exemples(Membre.objects.filter(email__regex=FAUSSES_ADRESSES))
         self.stdout.write(
             self.style.SUCCESS(
                 f"{supprimes} faux membres supprimés, {len(membres)} créés. "

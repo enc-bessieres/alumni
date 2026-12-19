@@ -6,7 +6,7 @@
   <p><a href="{% url 'offres:liste' %}">← Toutes les offres</a></p>
   <h1>{{ offre.titre }}</h1>
 {% include "gabarit/_partager.html" with titre=offre.titre %}
-  <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
+  <p>{% if user.is_authenticated and offre.organisation|slugify %}<a href="{% url 'entreprises:detail' offre.organisation|slugify %}" title="Les membres du réseau dans cette entreprise">{{ offre.organisation }}</a>{% else %}{{ offre.organisation }}{% endif %} · {{ offre.lieu }}</p>
   <ul>
     <li>Contrat : {{ offre.type_de_contrat }}</li>
     {% if offre.secteur %}<li>Secteur : {{ offre.secteur }}</li>{% endif %}

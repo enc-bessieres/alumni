@@ -41,7 +41,7 @@
       <ul class="parcours">
         {% for experience in membre.experiences.all %}
           <li>
-            <strong>{{ experience.intitule }}</strong>, {{ experience.organisation }}
+            <strong>{{ experience.intitule }}</strong>, {% if experience.organisation|slugify %}<a href="{% url 'entreprises:detail' experience.organisation|slugify %}">{{ experience.organisation }}</a>{% else %}{{ experience.organisation }}{% endif %}
             {% if experience.debut %}({{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %}){% elif experience.poste_actuel %}(aujourd'hui){% endif %}
             {% if experience.secteur or experience.lieu %}
               {# <small> et pas « fiche-categorie » : site.css fait de cette classe l'étiquette de la catégorie, sous le nom. #}

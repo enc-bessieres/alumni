@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Entreprises du réseau — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  {# La recherche, les cartes et l'encart vide sont ceux des Ressources : même feuille, mêmes classes. #}
+  <link rel="stylesheet" href="{% static 'css/ressources.css' %}">
+  <h1>Entreprises du réseau</h1>
+
+  <p><a href="{% url 'offres:liste' %}">← Emplois &amp; stages</a></p>
+  <p>Les entreprises où travaillent des anciens de l'ENC Bessières, d'après le parcours que chacun a rempli dans son profil. Un contact dans la bonne entreprise vaut souvent mieux qu'une candidature.</p>
+
+  <form class="filtres ressources-recherche" method="get" action="{% url 'entreprises:liste' %}" role="search">
+    <label class="visuellement-cache" for="q-entreprises">Chercher une entreprise</label>
+    <input type="search" id="q-entreprises" name="q" value="{{ q }}" placeholder="Chercher une entreprise…">
+    <button type="submit">Chercher</button>
+  </form>
+
+  <p class="nombre-de-resultats">{{ total }} entreprise{{ total|pluralize }}</p>
+
+  {% if page.object_list %}
+    <ul class="ressources">
+      {% for entreprise in page %}
+        <li class="ressource">
+          <a href="{% url 'entreprises:detail' entreprise.slug %}">
+            <span class="ressource-tuile" aria-hidden="true">{{ entreprise.nom|slice:":2"|upper }}</span>
+            <span class="ressource-corps">
+              <strong class="ressource-titre">{{ entreprise.nom }}</strong>
+              <span class="ressource-description">
+                {% if entreprise.nb_membres %}{{ entreprise.nb_membres }} membre{{ entreprise.nb_membres|pluralize }}{% if entreprise.nb_en_poste %}, dont {{ entreprise.nb_en_poste }} en poste aujourd'hui{% endif %}{% else %}Pas encore de membre du réseau{% endif %}
+              </span>
+              <span class="ressource-pied">
+                <span>{% if entreprise.nb_offres %}<span class="etiquette etiquette--offre">{{ entreprise.nb_offres }} offre{{ entreprise.nb_offres|pluralize }} en cours</span>{% endif %}</span>
+                <span class="ressource-action">Voir <span aria-hidden="true">→</span></span>
+              </span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Pages des entreprises">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">← Précédentes</a>{% endif %}
+        <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Suivantes →</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="ressources-vide">
+      <p><strong>{% if q %}Aucune entreprise ne correspond à votre recherche.{% else %}Aucune entreprise pour l'instant.{% endif %}</strong></p>
+      <p>Les entreprises apparaissent quand les membres remplissent leur parcours. <a href="{% url 'membres:profil' %}">Ajoutez le vôtre.</a></p>
+    </div>
+  {% endif %}
+{% endblock %}

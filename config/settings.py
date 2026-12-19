@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "blog",
     "datalumni",
     "entraide",
+    "entreprises",
     "evenements",
     "fil",
     "gabarit",  # Steeve : gabarit des pages, menu, application installable

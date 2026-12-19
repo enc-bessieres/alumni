@@ -1,0 +1,13 @@
+{# Les membres d'une entreprise : avatar, nom, poste, années, et un lien pour leur écrire. #}
+<ul class="entreprise-membres">
+  {% for experience in experiences %}
+    <li class="carte">
+      <div class="carte-entete">
+        {% include "gabarit/_avatar.html" with membre=experience.membre %}
+        <p><strong><a href="{% url 'membres:fiche' experience.membre.pk %}">{{ experience.membre.prenom }} {{ experience.membre.nom }}</a></strong>
+          <small>{{ experience.intitule }}{% if experience.debut %} · {{ experience.debut }} – {% if experience.poste_actuel %}aujourd'hui{% else %}{{ experience.fin }}{% endif %}{% endif %}{% if experience.lieu %} · {{ experience.lieu }}{% endif %}</small></p>
+      </div>
+      {% if experience.membre != user %}<a class="bouton bouton--secondaire" href="{% url 'messagerie:ecrire' experience.membre.pk %}">Écrire</a>{% endif %}
+    </li>
+  {% endfor %}
+</ul>
