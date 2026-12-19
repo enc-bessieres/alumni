@@ -6,6 +6,7 @@ from django.utils.cache import patch_vary_headers
 from django.utils.http import urlencode
 from django.views.decorators.http import require_GET, require_http_methods
 
+from entraide.models import nb_coups_de_main
 from referentiels.models import Formation
 
 from .completude import completude
@@ -164,7 +165,8 @@ def fiche(request, pk):
         membres.select_related("secteur").prefetch_related(formations_completes(), "experiences"),
         pk=pk,
     )
-    return render(request, "membres/fiche.html", {"membre": membre})
+    contexte = {"membre": membre, "coups_de_main": nb_coups_de_main(membre)}
+    return render(request, "membres/fiche.html", contexte)
 
 
 @require_http_methods(["GET", "POST"])

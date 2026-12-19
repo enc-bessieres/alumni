@@ -48,6 +48,10 @@ GROUPES = {
         "blog.change_commentaire",
         "blog.view_signalement",
         "blog.change_signalement",
+        # Coups de main : retirer une demande déplacée.
+        "entraide.view_demande",
+        "entraide.change_demande",
+        "entraide.view_aide",
         # Événements (#60).
         "evenements.view_evenement",
         "evenements.add_evenement",
