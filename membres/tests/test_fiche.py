@@ -96,6 +96,15 @@ class ContenuFicheTests(TestCase):
         reponse = self.client.get(fiche(self.lea))
 
         self.assertContains(reponse, "<h1>Lea Martin</h1>", html=True)
+        # Deux colonnes : identité et contact d'un côté, parcours et diplômes de l'autre.
+        html = reponse.content.decode()
+        identite, parcours = (
+            html.index('class="fiche-identite"'),
+            html.index('class="fiche-parcours"'),
+        )
+        self.assertLess(identite, html.index("<h1>Lea Martin"))
+        self.assertLess(parcours, html.index("BTS SIO, promo 2020"))
+        self.assertLess(html.index("messages/ecrire"), parcours)
         self.assertContains(reponse, "Alumni")
         self.assertContains(reponse, "BTS SIO, promo 2020 — ENC Bessières")
 
