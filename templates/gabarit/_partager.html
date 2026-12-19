@@ -1,0 +1,13 @@
+{# Partager la page : le bouton ouvre le partage du téléphone, ou copie le lien ; les liens marchent sans JavaScript. Usage : {% include "gabarit/_partager.html" with titre=article.titre %} #}
+{% load static %}
+{% with adresse=request.build_absolute_uri %}
+<p class="partager">
+  <span class="partager-titre">Partager :</span>
+  <button type="button" class="bouton bouton--secondaire" data-partager data-titre="{{ titre }}" data-adresse="{{ adresse }}" hidden>Partager…</button>
+  <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ adresse|urlencode:'' }}" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="https://wa.me/?text={{ titre|urlencode:'' }}%20{{ adresse|urlencode:'' }}" target="_blank" rel="noopener">WhatsApp</a>
+  <a href="mailto:?subject={{ titre|urlencode:'' }}&amp;body={{ adresse|urlencode:'' }}">E-mail</a>
+  <span class="partager-message" role="status" aria-live="polite"></span>
+</p>
+<script src="{% static 'js/partager.js' %}" defer></script>
+{% endwith %}

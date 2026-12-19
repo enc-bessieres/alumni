@@ -1841,3 +1841,30 @@ body {
   color: var(--texte-doux);
   font-size: var(--taille-petite);
 }
+
+/* Partager une page : bouton du téléphone (ou copie du lien) et liens directs.
+   {% include "gabarit/_partager.html" with titre=… %} */
+.partager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  max-width: none;
+  margin: 1.25rem 0;
+  font-size: var(--taille-petite);
+}
+
+.partager-titre {
+  color: var(--texte-doux);
+  font-weight: 700;
+}
+
+.partager .bouton {
+  padding: 0.375rem 0.875rem;
+  font-size: var(--taille-petite);
+}
+
+.partager-message {
+  color: var(--succes);
+  font-weight: 700;
+}
