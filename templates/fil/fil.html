@@ -1,39 +1,34 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Fil d'actualités — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
+<link rel="stylesheet" href="{% static 'css/fil.css' %}">
 <h1>Fil d'actualités</h1>
 
-<form method="post">
-  {% csrf_token %}
-  {{ formulaire.as_div }}
-  <button type="submit">Publier</button>
-</form>
+{# La zone d'écriture est repliée ; elle reste ouverte quand le formulaire revient avec une erreur. #}
+<details class="depliant fil-ecrire"{% if formulaire.errors %} open{% endif %}>
+  <summary class="bouton">Écrire un post</summary>
+  <form method="post">
+    {% csrf_token %}
+    {{ formulaire.as_div }}
+    <button type="submit">Publier</button>
+  </form>
+</details>
 
+<div class="fil-elements">
 {% for element in page %}
   {% if element.type == "post" %}
-    {% with post=element.objet %}
-      <article>
-        <p><strong>{{ post.auteur.prenom }} {{ post.auteur.nom }}</strong>
-          <small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
-          {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
-        <p>{{ post.texte|linebreaksbr }}</p>
-        <p><a href="{% url 'fil:detail' post.pk %}">{{ post.nb_commentaires }} commentaire{% if post.nb_commentaires > 1 %}s{% endif %}</a></p>
-        {% if post.auteur == user %}
-          <a href="{% url 'fil:modifier' post.pk %}">Modifier</a>
-          <form method="post" action="{% url 'fil:supprimer' post.pk %}">
-            {% csrf_token %}
-            <button type="submit">Supprimer</button>
-          </form>
-        {% endif %}
-      </article>
-    {% endwith %}
+    {% include "fil/_post.html" with post=element.objet lien_commentaires=True %}
 
   {% elif element.type == "article" %}
     {% with article=element.objet %}
-      <article>
-        <p><small>Article · {{ element.date|date:"j F Y" }}</small></p>
+      <article class="carte">
+        <header class="carte-entete">
+          <p><small>{{ element.date|date:"j F Y" }}</small></p>
+          <span class="etiquette etiquette--article">Article</span>
+        </header>
         <h2><a href="{{ article.get_absolute_url }}">{{ article.titre }}</a></h2>
         {% if article.resume %}<p>{{ article.resume }}</p>{% endif %}
       </article>
@@ -41,16 +36,22 @@
 
   {% elif element.type == "evenement" %}
     {% with evenement=element.objet %}
-      <article>
-        <p><small>Événement · le {{ evenement.date_debut|date:"j F Y à H:i" }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</small></p>
+      <article class="carte">
+        <header class="carte-entete">
+          <p><small>Le {{ evenement.date_debut|date:"j F Y à H:i" }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</small></p>
+          <span class="etiquette etiquette--evenement">Événement</span>
+        </header>
         <h2><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></h2>
       </article>
     {% endwith %}
 
   {% elif element.type == "offre" %}
     {% with offre=element.objet %}
-      <article>
-        <p><small>Offre · {{ offre.type_de_contrat }} · {{ offre.lieu }}</small></p>
+      <article class="carte">
+        <header class="carte-entete">
+          <p><small>{{ offre.type_de_contrat }} · {{ offre.lieu }}</small></p>
+          <span class="etiquette etiquette--offre">Offre</span>
+        </header>
         <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
         <p>{{ offre.organisation }}</p>
       </article>
@@ -59,9 +60,10 @@
 {% empty %}
   <p>Rien dans le fil pour l'instant. Soyez le premier à écrire !</p>
 {% endfor %}
+</div>
 
 {% if page.has_other_pages %}
-  <nav aria-label="Pages du fil">
+  <nav class="fil-pages" aria-label="Pages du fil">
     {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Plus récents</a>{% endif %}
     <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Plus anciens</a>{% endif %}

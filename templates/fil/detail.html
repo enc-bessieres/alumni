@@ -1,35 +1,42 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titre %}Post de {{ post.auteur.prenom }} {{ post.auteur.nom }} — Alumni ENC Bessières{% endblock %}
 
 {% block contenu %}
+<link rel="stylesheet" href="{% static 'css/fil.css' %}">
 <p><a href="{% url 'fil:fil' %}">Retour au fil</a></p>
 
-<h1>Post de {{ post.auteur.prenom }} {{ post.auteur.nom }}</h1>
-<p><small>{{ post.cree_le|date:"j F Y à H:i" }}</small>
-  {% if post.est_modifie %}<small>(modifié)</small>{% endif %}</p>
-<p>{{ post.texte|linebreaksbr }}</p>
+<div class="fil-elements">
+  <h1 class="visuellement-cache">Post de {{ post.auteur.prenom }} {{ post.auteur.nom }}</h1>
+  {% include "fil/_post.html" %}
 
-<section aria-labelledby="titre-commentaires">
-  <h2 id="titre-commentaires">{{ commentaires|length }} commentaire{% if commentaires|length > 1 %}s{% endif %}</h2>  {% for commentaire in commentaires %}
-  <article>
-    <p><strong>{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}</strong>
-      <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}</small>
-      {% if commentaire.est_modifie %}<small>(modifié)</small>{% endif %}</p>
-    <p>{{ commentaire.texte|linebreaksbr }}</p>
-    {% if commentaire.auteur == user %}
-    <a href="{% url 'fil:modifier_commentaire' commentaire.pk %}">Modifier</a>
-    <form method="post" action="{% url 'fil:supprimer_commentaire' commentaire.pk %}">
+  <section class="carte" aria-labelledby="titre-commentaires">
+    <h2 id="titre-commentaires">{{ commentaires|length }} commentaire{{ commentaires|length|pluralize }}</h2>
+    {% for commentaire in commentaires %}
+      <article class="commentaire">
+        <header class="carte-entete">
+          {% if commentaire.auteur %}{% include "gabarit/_avatar.html" with membre=commentaire.auteur petit=True %}{% endif %}
+          <p><strong>{% if commentaire.auteur %}{{ commentaire.auteur.prenom }} {{ commentaire.auteur.nom }}{% else %}Compte supprimé{% endif %}</strong>
+            <small>{{ commentaire.cree_le|date:"j F Y à H:i" }}{% if commentaire.est_modifie %} (modifié){% endif %}</small></p>
+        </header>
+        <p>{{ commentaire.texte|urlize|linebreaksbr }}</p>
+        {% if commentaire.auteur == user %}
+          <div class="carte-actions">
+            <a class="carte-action-discrete" href="{% url 'fil:modifier_commentaire' commentaire.pk %}">Modifier</a>
+            <form class="carte-action-discrete" method="post" action="{% url 'fil:supprimer_commentaire' commentaire.pk %}">
+              {% csrf_token %}
+              <button type="submit">Supprimer</button>
+            </form>
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+    <form class="commenter" method="post" action="{% url 'fil:commenter' post.pk %}">
       {% csrf_token %}
-      <button type="submit">Supprimer</button>
+      {{ formulaire.as_div }}
+      <button type="submit">Commenter</button>
     </form>
-    {% endif %}
-  </article>
-  {% endfor %}
-  <form method="post" action="{% url 'fil:commenter' post.pk %}">
-    {% csrf_token %}
-    {{ formulaire.as_div }}
-    <button type="submit">Commenter</button>
-  </form>
-</section>
+  </section>
+</div>
 {% endblock %}

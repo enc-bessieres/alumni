@@ -1,25 +1,46 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from blog.models import Article
 from evenements.models import Evenement
 from membres.droits import reserve_aux_membres_valides
+from notifications.models import notifier
 from offres.views import offres_publiees
 
 from .forms import CommentaireForm, PostForm
-from .models import Commentaire, Post
+from .models import Commentaire, Jaime, Post
 
 
-def elements_du_fil():
-    """Posts, articles, événements et offres publiés, mélangés du plus récent au plus ancien."""
+def posts_visibles(membre=None):
+    """
+    Les posts publiés, avec leurs nombres de commentaires et de J'aime en une seule requête.
+    distinct : sans lui, les deux jointures multiplieraient les comptes l'un par l'autre.
+    Avec un membre, deja_aime dit s'il a aimé chaque post.
+    """
     posts = (
         Post.objects.filter(retire=False)
         .select_related("auteur")
-        .annotate(nb_commentaires=Count("commentaires", filter=Q(commentaires__retire=False)))
+        .annotate(
+            nb_commentaires=Count(
+                "commentaires", filter=Q(commentaires__retire=False), distinct=True
+            ),
+            nb_jaimes=Count("jaimes", distinct=True),
+        )
     )
+    if membre is not None:
+        posts = posts.annotate(
+            deja_aime=Exists(Jaime.objects.filter(post=OuterRef("pk"), membre=membre))
+        )
+    return posts
+
+
+def elements_du_fil(membre=None):
+    """Posts, articles, événements et offres publiés, mélangés du plus récent au plus ancien."""
+    posts = posts_visibles(membre)
     articles = Article.objects.filter(statut=Article.Statut.PUBLIE)
     evenements = Evenement.objects.filter(publie=True)
     offres = offres_publiees()
@@ -50,19 +71,40 @@ def fil(request):
             return redirect("fil:fil")
     else:
         formulaire = PostForm()
-    page = Paginator(elements_du_fil(), 20).get_page(request.GET.get("page"))
+    page = Paginator(elements_du_fil(request.user), 20).get_page(request.GET.get("page"))
     return render(request, "fil/fil.html", {"formulaire": formulaire, "page": page})
 
 
 @reserve_aux_membres_valides
 def detail(request, pk):
-    post = get_object_or_404(Post.objects.select_related("auteur"), pk=pk, retire=False)
+    post = get_object_or_404(posts_visibles(request.user), pk=pk)
     commentaires = post.commentaires.filter(retire=False).select_related("auteur")
     return render(
         request,
         "fil/detail.html",
         {"post": post, "commentaires": commentaires, "formulaire": CommentaireForm()},
     )
+
+
+@require_POST
+@reserve_aux_membres_valides
+def aimer(request, pk):
+    """Un clic ajoute le J'aime, un deuxième l'enlève. HTMX ne reçoit que le bouton."""
+    post = get_object_or_404(Post, pk=pk, retire=False)
+    jaime, cree = Jaime.objects.get_or_create(post=post, membre=request.user)
+    if not cree:
+        jaime.delete()
+    elif post.auteur_id and post.auteur_id != request.user.pk:
+        notifier(
+            post.auteur,
+            f"{request.user.prenom} {request.user.nom} aime votre post.",
+            reverse("fil:detail", args=[post.pk]),
+        )
+    if "HX-Request" in request.headers:
+        post.nb_jaimes = post.jaimes.count()
+        post.deja_aime = cree
+        return render(request, "fil/_jaime.html", {"post": post})
+    return redirect("fil:detail", pk=post.pk)
 
 
 @require_POST
