@@ -10,6 +10,7 @@ from membres.droits import reserve_aux_membres_connectes, reserve_aux_membres_va
 from membres.views import membres_de_l_annuaire
 
 from .forms import NouveauMessage
+from .modeles import modeles
 from .models import (
     NB_MAX_NOUVELLES_CONVERSATIONS,
     Conversation,
@@ -192,7 +193,13 @@ def ecrire(request, pk):
     if existante and request.method != "POST":
         return redirect(existante)
 
-    formulaire = NouveauMessage(request.POST if request.method == "POST" else None)
+    # Un message tout prêt (?modele=stage) remplit la zone de saisie : le membre le complète.
+    propositions = modeles(request.user, destinataire)
+    choisi = next((m for m in propositions if m["code"] == request.GET.get("modele")), None)
+    if request.method == "POST":
+        formulaire = NouveauMessage(request.POST)
+    else:
+        formulaire = NouveauMessage(initial={"texte": choisi["texte"]} if choisi else None)
     if formulaire.is_valid() and not existante and limite_atteinte(request.user):
         formulaire.add_error(
             None,
@@ -212,5 +219,10 @@ def ecrire(request, pk):
         )
         conversation.save(update_fields=["modifiee_le"])
         return redirect(conversation)
-    contexte = {"destinataire": destinataire, "formulaire": formulaire}
+    contexte = {
+        "destinataire": destinataire,
+        "formulaire": formulaire,
+        "modeles": propositions,
+        "choisi": choisi,
+    }
     return render(request, "messagerie/ecrire.html", contexte)

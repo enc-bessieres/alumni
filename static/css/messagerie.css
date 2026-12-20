@@ -355,3 +355,43 @@
     display: none;
   }
 }
+
+/* ---------- Messages tout prêts, sur la page « Écrire à … » ---------- */
+
+.modeles {
+  max-width: 34rem;
+  margin: 1rem auto 0;
+}
+
+.modeles ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modeles a {
+  display: inline-block;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-pilule);
+  background: var(--fond);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.modeles a:hover,
+.modeles a[aria-current="true"] {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux);
+  color: var(--fond);
+}
+/* Premier message : la zone de saisie prend toute la largeur, les boutons passent dessous.
+   Un message tout prêt fait plusieurs lignes ; à côté des boutons, il était illisible sur mobile. */
+#contenu .fil--vide + .composer textarea {
+  flex-basis: 100%;
+}

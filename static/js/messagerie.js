@@ -36,6 +36,8 @@
       zone.style.height = Math.min(zone.scrollHeight, 160) + "px";
     }
     zone.addEventListener("input", ajuster);
+    // Un message tout prêt remplit la zone avant l'affichage : elle prend sa hauteur tout de suite.
+    if (zone.value) ajuster();
 
     // Envoi sans recharger la page (HTMX) : on dit au serveur quel est le dernier message
     // affiché, puis on vide la zone de saisie et le fil descend sur le message envoyé.

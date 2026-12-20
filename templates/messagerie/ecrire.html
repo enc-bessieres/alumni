@@ -13,7 +13,19 @@
         {% include "gabarit/_avatar.html" with membre=destinataire %}
         <h2 id="titre-conversation">Écrire à {{ destinataire.prenom }} {{ destinataire.nom }}</h2>
       </header>
-      <p class="fil fil--vide">Votre premier message ouvrira la conversation.</p>
+      <div class="fil fil--vide">
+        <p>Votre premier message ouvrira la conversation.</p>
+        {# Des messages tout prêts : le lien remplit la zone de saisie, rien n'est envoyé. #}
+        <nav class="modeles" aria-label="Messages tout prêts">
+          <p><strong>Pas d'inspiration ?</strong> Partez d'un message tout prêt, puis adaptez-le.</p>
+          <ul>
+            {% for modele in modeles %}
+              <li><a href="?modele={{ modele.code }}"{% if modele.code == choisi.code %} aria-current="true"{% endif %}>{{ modele.titre }}</a></li>
+            {% endfor %}
+          </ul>
+          {% if choisi %}<p><small>Complétez les passages entre crochets avant d'envoyer.</small></p>{% endif %}
+        </nav>
+      </div>
       {% include "messagerie/_ecrire.html" %}
     </section>
   </div>
