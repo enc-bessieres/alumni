@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titre %}Inviter un camarade — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Inviter un camarade</h1>
+
+  <p><a href="{% url 'membres:annuaire' %}">← Annuaire</a></p>
+  <p>Quelqu'un de votre promo manque dans l'annuaire ? Donnez son adresse : le site lui écrit de votre part, avec votre nom, une seule fois. Son adresse ne sert à rien d'autre.</p>
+
+  {% if restantes %}
+    <form method="post" action="{% url 'invitations:invitations' %}">
+      {% csrf_token %}
+      {{ formulaire.as_p }}
+      <p><button type="submit">Envoyer l'invitation</button> <small>Encore {{ restantes }} aujourd'hui.</small></p>
+    </form>
+  {% else %}
+    <p><strong>Vous avez envoyé toutes vos invitations du jour.</strong> Revenez demain pour les suivantes.</p>
+  {% endif %}
+
+  <h2>Vos invitations <small>{{ arrives }} sur {{ invitations|length }} {{ arrives|pluralize:"a,ont" }} rejoint le réseau</small></h2>
+  {% for invitation in invitations %}
+    <article class="carte">
+      <div class="carte-entete">
+        <p><strong>{{ invitation.email }}</strong>
+          {% if invitation.a_rejoint %}<span class="etiquette">🎉 A rejoint le réseau</span>{% endif %}
+          <small>invitée le {{ invitation.envoyee_le|date:"j F Y" }}</small></p>
+      </div>
+    </article>
+  {% empty %}
+    <p>Vous n'avez encore invité personne.</p>
+  {% endfor %}
+{% endblock %}
