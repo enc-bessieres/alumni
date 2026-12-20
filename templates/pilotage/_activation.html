@@ -1,0 +1,19 @@
+{# Un tableau « comptes, membres activés, taux » : une ligne par catégorie, diplôme ou décennie. #}
+<table class="pilotage-tableau">
+  <caption class="visuellement-cache">{{ titre }}</caption>
+  <thead>
+    <tr><th scope="col">{{ colonne }}</th><th scope="col">Comptes</th><th scope="col">Activés</th><th scope="col">Taux</th></tr>
+  </thead>
+  <tbody>
+    {% for ligne in lignes %}
+      <tr>
+        <th scope="row">{{ ligne.nom }}</th>
+        <td>{{ ligne.comptes }}</td>
+        <td>{{ ligne.membres }}</td>
+        <td class="pilotage-taux"><span class="pilotage-jauge" aria-hidden="true"><span style="width: {{ ligne.taux }}%"></span></span>{{ ligne.taux }} %</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4">Aucune donnée.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

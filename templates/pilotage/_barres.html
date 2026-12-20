@@ -1,0 +1,14 @@
+{# Des barres horizontales : un nom, une barre, un nombre. #}
+{% if lignes %}
+  <ol class="pilotage-barres">
+    {% for ligne in lignes %}
+      <li>
+        <span class="pilotage-barre-nom">{{ ligne.nom }}</span>
+        <span class="pilotage-jauge" aria-hidden="true"><span style="width: {{ ligne.largeur }}%"></span></span>
+        <strong>{{ ligne.n }}{% if ligne.part is not None %} <small>{{ ligne.part }} %</small>{% endif %}</strong>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p><small>Pas encore de donnée.</small></p>
+{% endif %}

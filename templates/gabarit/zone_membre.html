@@ -30,6 +30,10 @@
           </a>
         </li>
       {% endif %}
+      {# Seulement pour qui pilote le réseau (groupes Pilotage et Administrateur). #}
+      {% if perms.pilotage.voir_le_tableau_de_bord %}
+        <li><a href="{% url 'pilotage:tableau' %}">Tableau de bord</a></li>
+      {% endif %}
       {% if url_deconnexion %}
         <li>
           <form method="post" action="{{ url_deconnexion }}">
