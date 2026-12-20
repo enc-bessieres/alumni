@@ -160,8 +160,8 @@ Rien à faire : chaque membre demande son lien en saisissant son adresse. Les en
 
 Les demandes arrivent dans le back-office, **Demandes de changement d'adresse**, visibles des administrateurs seulement (#153, PR #157). Pour chacune :
 1. comparer le nom, la promo et le diplôme avec le compte de l'ancienne adresse : c'est une aide, **jamais une preuve** (n'importe qui peut taper l'adresse d'un autre) ; en cas de doute, demander une preuve par un autre moyen ;
-2. changer l'adresse du compte dans le back-office (À COMPLÉTER : deuxième partie de #153) ;
-3. passer la demande à « Traitée » ou « Refusée ».
+2. si l'identité est établie, cliquer sur **Changer l'adresse et envoyer le lien**, en bas de la demande : l'adresse du compte est remplacée, la demande passe à « Traitée », et le membre reçoit à sa nouvelle adresse le lien de première connexion (ou, s'il avait déjà un mot de passe, un message qui le prévient). Si aucun compte n'est relié à la demande (ancienne adresse mal tapée), le choisir d'abord dans le champ « Compte de l'ancienne adresse », enregistrer, puis cliquer sur le bouton ;
+3. sinon, passer la demande à « Refusée ».
 
 Environ 220 membres actifs ont une adresse de l'école sans doute fermée (#86) : ils ne recevront ni l'annonce ni le lien. Il faut s'attendre à ces demandes dès l'ouverture.
 
