@@ -16,6 +16,9 @@
 *.sql.gz
 *.dump
 
+# Les autres sites du serveur : propres à chaque serveur (docs/deploiement.md)
+/deploiement/autres-sites/
+
 # Python et Django
 __pycache__/
 *.pyc
