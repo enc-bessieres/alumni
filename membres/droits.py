@@ -96,6 +96,9 @@ GROUPES = {
         "groupes.add_groupe",
         "groupes.change_groupe",
         "groupes.delete_groupe",
+        # Invitations : savoir d'où vient un e-mail d'invitation, en retirer une.
+        "invitations.view_invitation",
+        "invitations.delete_invitation",
         # Membres : les comptes, la validation des inscriptions et les droits.
         "membres.view_membre",
         "membres.add_membre",

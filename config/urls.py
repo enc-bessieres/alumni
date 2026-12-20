@@ -27,6 +27,7 @@ urlpatterns = [
     path("fil/", include("fil.urls")),
     path("groupes/", include("groupes.urls")),
     path("images/", include("images.urls")),
+    path("inviter/", include("invitations.urls")),
     # Les libellés français des boîtes de dialogue de l'éditeur de texte, hors back-office.
     path(
         "jsi18n/",

@@ -5,7 +5,7 @@
 {% block contenu %}
   <h1>Annuaire</h1>
 
-  <p><a href="{% url 'carte:carte' %}">🗺️ Voir la carte des membres</a></p>
+  <p><a href="{% url 'carte:carte' %}">🗺️ Voir la carte des membres</a> · <a href="{% url 'invitations:invitations' %}">✉️ Inviter un camarade</a></p>
 
   {# Sans JavaScript, c'est un formulaire GET ordinaire (bouton « Rechercher »). #}
   {# Avec HTMX, la liste se met à jour pendant la saisie, et l'adresse suit les filtres. #}
