@@ -60,6 +60,15 @@ class Offre(models.Model):
         "identifiant Datalumni", unique=True, null=True, blank=True, editable=False
     )
     creee_le = models.DateTimeField("date de création", auto_now_add=True)
+    # Les membres qui ont mis l'offre de côté (« Mes offres enregistrées »). Personne d'autre
+    # ne le voit : ni l'auteur de l'offre, ni les autres membres.
+    enregistree_par = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="enregistrée par",
+        related_name="offres_enregistrees",
+        blank=True,
+        editable=False,
+    )
 
     class Meta:
         ordering = ["-creee_le"]

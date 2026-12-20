@@ -18,6 +18,12 @@
   <div class="contenu-riche">{{ offre.description|safe }}</div>
   <p>
     <a href="{% url 'offres:postuler' offre.pk %}">Postuler</a> ·
-    <a href="{% url 'offres:mes_candidatures' %}">Mes candidatures</a>
+    <a href="{% url 'offres:mes_candidatures' %}">Mes candidatures</a> ·
+    <a href="{% url 'offres:enregistrees' %}">Mes offres enregistrées</a>
   </p>
+  {# Mettre l'offre de côté pour y revenir : vous seul le voyez. #}
+  <form method="post" action="{% url 'offres:enregistrer' offre.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="bouton bouton--secondaire">{% if enregistree %}★ Enregistrée — retirer{% else %}☆ Enregistrer cette offre{% endif %}</button>
+  </form>
 {% endblock %}

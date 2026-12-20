@@ -6,7 +6,7 @@
 
 {% for offre in page.object_list %}
   <article class="offre">
-    <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a></h2>
+    <h2><a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a>{% if offre.pk in enregistrees %} <span class="etiquette">★ Enregistrée</span>{% endif %}</h2>
     <p>{{ offre.organisation }} · {{ offre.lieu }}</p>
     <p>{{ offre.type_de_contrat }}{% if offre.secteur %} · {{ offre.secteur }}{% endif %}</p>
   </article>
