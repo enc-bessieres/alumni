@@ -347,6 +347,16 @@ La commande ne cherche que les villes encore inconnues : on peut la relancer san
 0 3 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes >> ~/carte.log 2>&1
 ```
 
+## Retirer les fausses données de la recette
+
+Une fois les vrais comptes importés, les faux membres faussent l'annuaire, la carte et le tableau de bord. Pour les retirer sans les recréer :
+
+```bash
+cd ~/alumni/deploiement && docker compose exec web python manage.py charger_donnees_dev --retirer
+```
+
+La commande efface les faux membres (adresses de la forme `prenom.nom.12@exemple.test`), les fausses offres et les faux événements, avec ce que les faux membres ont écrit. Les comptes importés et les comptes créés à la main ne sont pas touchés. Pour les remettre, relancer `charger_donnees_dev` sans option.
+
 ## Tableau de bord de pilotage
 
 La page `/pilotage/` montre le réseau en chiffres : comptes et membres activés, arrivées mois par mois, ce qui attend une décision, l'activité de la période, le taux d'activation par catégorie, promo et diplôme, les profils remplis, les entreprises, secteurs et villes. Elle ne montre aucun nom de membre, et tout s'exporte vers un tableur.

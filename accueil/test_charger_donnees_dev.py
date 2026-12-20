@@ -137,3 +137,22 @@ class ChargerDonneesDevTests(TestCase):
     def test_la_recette_l_autorise_sans_le_mode_debogage(self):
         charger("--nombre", "3")
         self.assertEqual(Membre.objects.count(), 3)
+
+
+@override_settings(DEBUG=True, MOT_DE_PASSE_DONNEES_DEV=MOT_DE_PASSE_DE_TEST)
+class RetirerLesFaussesDonneesTests(TestCase):
+    def test_retirer_efface_les_faux_sans_toucher_aux_autres_comptes(self):
+        from offres.models import Offre
+
+        vrai = Membre.objects.create_user("vrai.membre@exemple.org", "motdepasse-factice")
+        a_la_main = Membre.objects.create_user("admin@exemple.test", "motdepasse-factice")
+        call_command("charger_donnees_dev", "--nombre", "20", stdout=StringIO())
+        self.assertEqual(Membre.objects.count(), 22)
+
+        sortie = StringIO()
+        call_command("charger_donnees_dev", "--retirer", stdout=sortie)
+
+        self.assertIn("20 faux membre(s)", sortie.getvalue())
+        self.assertIn("Rien n'a été recréé", sortie.getvalue())
+        self.assertEqual(set(Membre.objects.all()), {vrai, a_la_main})
+        self.assertFalse(Offre.objects.filter(email_contact__endswith="@exemple.test").exists())
