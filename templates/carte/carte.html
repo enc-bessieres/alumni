@@ -10,6 +10,17 @@
 
   <p><a href="{% url 'membres:annuaire' %}">← Annuaire</a></p>
 
+  {# Les filtres de l'annuaire. Un formulaire GET ordinaire ; carte.js l'envoie dès qu'on change une liste. #}
+  <form class="filtres" method="get" action="{% url 'carte:carte' %}" role="search" data-filtres-carte>
+    {% for champ in champs %}
+      <p class="filtre filtre--{{ champ.name }}">
+        {{ champ.label_tag }}
+        {{ champ }}
+      </p>
+    {% endfor %}
+    <p><button type="submit">Filtrer la carte</button> <a class="filtres-effacer" href="{% url 'carte:carte' %}">Tout effacer</a></p>
+  </form>
+
   {% if points %}
     <p>{{ total }} membre{{ total|pluralize }} dans {{ points|length }} ville{{ points|length|pluralize }}. Cliquez sur un rond pour voir qui y vit.{% if hors_carte %} {{ hors_carte }} autre{{ hors_carte|pluralize }} membre{{ hors_carte|pluralize }} {{ hors_carte|pluralize:"a,ont" }} indiqué un lieu qui n'est pas encore placé sur la carte.{% endif %}</p>
 
@@ -24,8 +35,10 @@
     </ul>
 
     <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
-    <script src="{% static 'js/carte.js' %}" defer></script>
+  {% elif filtree %}
+    <p><strong>Aucun membre placé sur la carte avec ces filtres.</strong>{% if hors_carte %} {{ hors_carte }} membre{{ hors_carte|pluralize }} {{ hors_carte|pluralize:"a,ont" }} indiqué un lieu qui n'est pas encore placé.{% endif %} <a href="{% url 'carte:carte' %}">Tout effacer</a></p>
   {% else %}
     <p><strong>La carte est encore vide.</strong> Elle se remplit quand les membres indiquent leur ville. <a href="{% url 'membres:profil' %}">Indiquez la vôtre.</a></p>
   {% endif %}
+  <script src="{% static 'js/carte.js' %}" defer></script>
 {% endblock %}

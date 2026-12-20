@@ -40,8 +40,13 @@ def ville_de(membre_localisation, lieu_du_poste):
     return (membre_localisation or lieu_du_poste or "").strip()
 
 
-def villes_des_membres():
-    """Le nombre de membres de l'annuaire par ville : {clé: (nom affiché, nombre)}."""
+def villes_des_membres(membres=None):
+    """Le nombre de membres par ville : {clé: (nom affiché, nombre)}.
+
+    Sans argument, tous les membres de l'annuaire ; la carte passe les membres filtrés.
+    """
+    if membres is None:
+        membres = membres_de_l_annuaire()
     postes = dict(
         Experience.objects.filter(fin=None)
         .exclude(lieu="")
@@ -49,7 +54,7 @@ def villes_des_membres():
         .values_list("membre_id", "lieu")
     )
     villes = {}
-    for pk, localisation in membres_de_l_annuaire().values_list("pk", "localisation"):
+    for pk, localisation in membres.values_list("pk", "localisation"):
         nom = ville_de(localisation, postes.get(pk))
         if cle(nom):
             # Le nom affiché est la première écriture rencontrée.

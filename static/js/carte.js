@@ -4,6 +4,16 @@
   "use strict";
 
   document.addEventListener("DOMContentLoaded", function () {
+    // Changer une liste ou cocher la case refait la carte tout de suite, sans chercher le bouton.
+    var filtres = document.querySelector("[data-filtres-carte]");
+    if (filtres) {
+      filtres.addEventListener("change", function (evenement) {
+        if (evenement.target.matches("select, input[type=checkbox]")) {
+          filtres.submit();
+        }
+      });
+    }
+
     var conteneur = document.getElementById("carte");
     var donnees = document.getElementById("points-de-la-carte");
     if (!conteneur || !donnees || !window.L) {
