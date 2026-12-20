@@ -9,6 +9,9 @@ faux membres (adresse de la forme prenom.nom.12@exemple.test), puis les recrée.
 créés à la main (createsuperuser, back-office) ne sont jamais touchés. Un faux membre passé
 dans l'équipe est effacé comme les autres : les droits se donnent à un compte créé à la main.
 
+Avec --retirer, elle efface les faux membres, les fausses offres et les faux événements, et
+s'arrête là : c'est ce qu'on lance sur une recette où les vrais comptes ont été importés.
+
 Tous les faux membres ont le même mot de passe, connu de l'équipe : le réglage
 MOT_DE_PASSE_DONNEES_DEV de config/settings.py, lu dans le fichier .env (voir .env.example).
 Leur adresse est marquée vérifiée : ils se connectent directement par /compte/login/.
@@ -61,6 +64,12 @@ class Command(BaseCommand):
         parser.add_argument(
             "--graine", type=int, default=2026, help="graine du tirage (2026 par défaut)"
         )
+        parser.add_argument(
+            "--retirer",
+            action="store_true",
+            help="retire les faux membres, les fausses offres et les faux événements, "
+            "sans les recréer",
+        )
 
     @transaction.atomic  # tout ou rien : une erreur au 40ᵉ membre n'en laisse pas 39 en base
     def handle(self, *args, **options):
@@ -88,6 +97,19 @@ class Command(BaseCommand):
         faux = Membre.objects.filter(email__regex=FAUSSES_ADRESSES)
         supprimes = faux.count()
         faux.delete()  # leurs formations et leurs adresses partent avec eux (CASCADE)
+
+        # --retirer : on s'arrête là. Pour une recette où les vrais comptes sont importés, et
+        # où les faux fausseraient l'annuaire, la carte et le tableau de bord. Ce que les faux
+        # membres ont écrit (posts, messages, inscriptions) part avec eux ; les comptes créés à
+        # la main et les comptes importés ne sont pas touchés.
+        if options["retirer"]:
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"{supprimes} faux membre(s), {offres_supprimees} fausse(s) offre(s) et "
+                    f"{evenements_supprimes} faux événement(s) retirés. Rien n'a été recréé."
+                )
+            )
+            return
 
         # Le hachage est volontairement lent (~0,5 s) : on le calcule une seule fois et on
         # donne la même empreinte à tous les faux membres, au lieu d'attendre 10 minutes.
