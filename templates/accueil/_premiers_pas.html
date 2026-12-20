@@ -1,0 +1,28 @@
+{# « Vos premiers pas » : l'accueil d'un nouveau membre (accueil/premiers_pas.py). #}
+<section class="premiers-pas" aria-labelledby="titre-premiers-pas">
+  <div class="premiers-pas-entete">
+    <div>
+      <h2 id="titre-premiers-pas">Bienvenue {{ user.prenom }} ! Vos premiers pas sur le réseau</h2>
+      <p>{{ premiers_pas.faites }} étape{% if premiers_pas.faites > 1 %}s{% endif %} sur {{ premiers_pas.total }} — quelques minutes suffisent.</p>
+    </div>
+    <form class="premiers-pas-masquer" method="post" action="{% url 'accueil:masquer_premiers_pas' %}">
+      {% csrf_token %}
+      <button type="submit">Masquer</button>
+    </form>
+  </div>
+  <progress class="completude-jauge" value="{{ premiers_pas.faites }}" max="{{ premiers_pas.total }}">{{ premiers_pas.faites }} sur {{ premiers_pas.total }}</progress>
+  <ol class="premiers-pas-etapes">
+    {% for etape in premiers_pas.etapes %}
+      <li class="{% if etape.fait %}premiers-pas-fait{% elif etape.suivante %}premiers-pas-suivante{% endif %}">
+        <span class="premiers-pas-numero" aria-hidden="true">{% if etape.fait %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+        <div>
+          <h3>{% if etape.fait %}<span class="visuellement-cache">Fait : </span>{% endif %}{{ etape.titre }}</h3>
+          {% if not etape.fait %}
+            <p>{{ etape.texte }}</p>
+            <p><a class="bouton{% if not etape.suivante %} bouton--secondaire{% endif %}" href="{{ etape.lien }}">{{ etape.bouton }}</a></p>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+</section>

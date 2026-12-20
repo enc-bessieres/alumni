@@ -32,6 +32,10 @@ class CompletudeTests(TestCase):
         self.assertEqual(etat["suivante"]["lien"], reverse("membres:photo"))
 
     def test_l_accueil_et_le_profil_montrent_la_jauge_au_membre_seulement(self):
+        # Sur l'accueil, un nouveau membre voit d'abord « Vos premiers pas » (accueil) : la
+        # jauge y revient une fois cette carte fermée. Sur le profil, elle est toujours là.
+        self.alice.premiers_pas_masques = True
+        self.alice.save()
         for adresse in (reverse("accueil:index"), reverse("membres:profil")):
             reponse = self.client.get(adresse)
             self.assertContains(reponse, "Votre profil est complet à 0 %")
