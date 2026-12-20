@@ -10,7 +10,7 @@
     {% endif %}
   </section>
 
-  {% include "membres/_completude.html" %}
+  {% if premiers_pas %}{% include "accueil/_premiers_pas.html" %}{% else %}{% include "membres/_completude.html" %}{% endif %}
 
   {% if pour_vous %}{% include "accueil/_pour_vous.html" %}{% endif %}
 

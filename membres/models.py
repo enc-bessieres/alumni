@@ -100,6 +100,10 @@ class Membre(AbstractBaseUser, PermissionsMixin):
     # Visible par défaut, comme chez Datalumni (décision docs/decisions/0004) : le membre peut se
     # retirer de l'annuaire dans Paramètres. L'annuaire montre son nom, sa catégorie et ses
     # diplômes, jamais son e-mail (qui reste privé par défaut : email_visible).
+    # Le membre a fermé la carte « Vos premiers pas » de l'accueil (accueil/premiers_pas.py).
+    premiers_pas_masques = models.BooleanField(
+        "premiers pas masqués", default=False, editable=False
+    )
     visible_dans_annuaire = models.BooleanField(
         "visible dans l'annuaire",
         default=True,

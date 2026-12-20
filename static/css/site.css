@@ -2140,6 +2140,107 @@ body {
   content: "✓";
 }
 
+/* ---------- « Vos premiers pas » : l'accueil d'un nouveau membre ---------- */
+
+.premiers-pas {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--bordure);
+  border-left: 4px solid var(--orange-enc);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.premiers-pas-entete {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+/* « Masquer » reste discret : ce n'est pas ce qu'on veut que le membre fasse. */
+.contenu form.premiers-pas-masquer:not(.filtres) button:not([type="button"]) {
+  min-height: 0;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.premiers-pas h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.premiers-pas-entete p {
+  margin: 0.25rem 0 0;
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+}
+
+.premiers-pas-etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.premiers-pas-etapes li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+
+.premiers-pas-etapes .premiers-pas-suivante {
+  border-color: var(--orange-enc);
+  background: var(--orange-clair);
+}
+
+.premiers-pas-etapes h3 {
+  margin: 0.125rem 0 0;
+  font-size: 1rem;
+}
+
+.premiers-pas-etapes p {
+  margin: 0.375rem 0 0;
+  font-size: var(--taille-petite);
+}
+
+.premiers-pas-etapes .bouton {
+  margin-top: 0.25rem;
+}
+
+.premiers-pas-numero {
+  display: grid;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--bordeaux);
+  color: var(--fond);
+  font-size: var(--taille-petite);
+  font-weight: 700;
+  place-items: center;
+}
+
+.premiers-pas-fait {
+  color: var(--texte-doux);
+}
+
+.premiers-pas-fait .premiers-pas-numero {
+  background: var(--succes);
+}
+
 /* La reconnaissance d'un aidant, sur sa fiche (entraide). */
 .fiche-coups-de-main {
   display: inline-flex;
