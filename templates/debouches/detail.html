@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}{{ diplome.nom }} : que deviennent nos anciens ? — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/debouches.css' %}">
+  <p><a href="{% url 'debouches:liste' %}">← Toutes les formations</a></p>
+  <h1>{{ diplome.nom }} : que deviennent nos anciens ?</h1>
+
+  <p class="debouches-chapeau"><strong>{{ chiffres.total }}</strong> anciens du {{ diplome.nom }} ont indiqué leur poste actuel sur le réseau. Voici où ils travaillent. <small>Aucun nom n'est affiché, et une part n'apparaît qu'à partir de {{ seuil }} personnes.</small></p>
+
+  <div class="debouches-grille">
+    {% if chiffres.secteurs %}
+      <section class="carte" aria-labelledby="titre-secteurs">
+        <h2 id="titre-secteurs">Leurs secteurs</h2>
+        {% include "debouches/_barres.html" with lignes=chiffres.secteurs %}
+      </section>
+    {% endif %}
+    {% if chiffres.villes %}
+      <section class="carte" aria-labelledby="titre-villes">
+        <h2 id="titre-villes">Où ils travaillent</h2>
+        {% include "debouches/_barres.html" with lignes=chiffres.villes %}
+      </section>
+    {% endif %}
+    {% if chiffres.metiers %}
+      <section class="carte" aria-labelledby="titre-metiers">
+        <h2 id="titre-metiers">Des métiers qu'ils exercent</h2>
+        <ul class="debouches-exemples">{% for metier in chiffres.metiers %}<li>{{ metier }}</li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+    {% if chiffres.entreprises %}
+      <section class="carte" aria-labelledby="titre-entreprises">
+        <h2 id="titre-entreprises">Des entreprises qui les emploient</h2>
+        <ul class="debouches-exemples">{% for entreprise in chiffres.entreprises %}<li>{{ entreprise }}</li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+    {% if chiffres.autres_diplomes %}
+      <section class="carte" aria-labelledby="titre-etudes">
+        <h2 id="titre-etudes">Ils ont aussi suivi à l'ENC Bessières</h2>
+        {% include "debouches/_barres.html" with lignes=chiffres.autres_diplomes %}
+      </section>
+    {% endif %}
+  </div>
+
+  {% if user.is_authenticated %}
+    <p><a href="{% url 'membres:annuaire' %}?diplome={{ diplome.pk }}">Voir les anciens du {{ diplome.nom }} dans l'annuaire →</a></p>
+  {% endif %}
+
+  {% include "debouches/_suite.html" %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Que deviennent nos anciens ? — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/debouches.css' %}">
+  <h1>Que deviennent nos anciens ?</h1>
+
+  <p>Les secteurs, les entreprises et les métiers des anciens de l'ENC Bessières, formation par formation. Ces chiffres viennent des parcours que les membres du réseau ont renseignés eux-mêmes : ils ne montrent aucun nom.</p>
+
+  {% regroup diplomes by niveau as niveaux %}
+  {% for niveau in niveaux %}
+    <h2>{{ niveau.grouper }}</h2>
+    <ul class="debouches-diplomes">
+      {% for diplome in niveau.list %}
+        <li><a class="carte" href="{% url 'debouches:detail' diplome.adresse %}"><strong>{{ diplome.nom }}</strong><small>{{ diplome.nb_anciens }} anciens en poste</small></a></li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <div class="ressources-vide"><p><strong>Pas encore assez de parcours renseignés.</strong></p><p>Une formation apparaît ici dès que {{ seuil }} de ses anciens ont indiqué leur poste actuel.</p></div>
+  {% endfor %}
+
+  {% include "debouches/_suite.html" %}
+{% endblock %}

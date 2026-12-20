@@ -1,0 +1,124 @@
+/* « Que deviennent nos anciens ? » : pages publiques des débouchés par diplôme. */
+
+.debouches-diplomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.debouches-diplomes a {
+  display: grid;
+  gap: 0.125rem;
+  height: 100%;
+  color: var(--bordeaux);
+  text-decoration: none;
+}
+
+.debouches-diplomes a:hover strong {
+  text-decoration: underline;
+}
+
+.debouches-diplomes small,
+.debouches-chapeau small {
+  color: var(--texte-doux);
+}
+
+.debouches-chapeau {
+  max-width: var(--largeur-lecture);
+}
+
+.debouches-chapeau strong {
+  color: var(--bordeaux);
+  font-size: 1.5rem;
+}
+
+.debouches-chapeau small {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.debouches-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin: 1.25rem 0;
+}
+
+.debouches-grille h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.debouches-barres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.debouches-barres li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(3rem, 1fr) 3rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.3125rem 0;
+}
+
+.debouches-barres strong {
+  text-align: right;
+}
+
+.debouches-nom {
+  overflow-wrap: anywhere;
+}
+
+.debouches-jauge {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux-clair);
+}
+
+.debouches-jauge span {
+  display: block;
+  height: 100%;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux);
+}
+
+.debouches-exemples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.debouches-exemples li {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-pilule);
+  background: var(--fond);
+}
+
+.debouches-suite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.5rem 0 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--orange-enc);
+  border-radius: var(--rayon);
+  background: var(--orange-clair);
+}
+
+.debouches-suite p {
+  max-width: var(--largeur-lecture);
+  margin: 0;
+}
