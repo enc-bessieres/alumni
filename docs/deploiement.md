@@ -347,4 +347,22 @@ La commande ne cherche que les villes encore inconnues : on peut la relancer san
 0 3 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes >> ~/carte.log 2>&1
 ```
 
+## Rappel des événements
+
+La commande `rappeler_evenements` prévient chaque inscrit, par la cloche du site et par e-mail, quand l'événement commence dans moins de 24 heures. Un inscrit n'est rappelé qu'une fois par événement.
+
+Pour voir combien de rappels partiraient, sans rien envoyer :
+
+```bash
+cd ~/alumni/deploiement && docker compose exec -T web python manage.py rappeler_evenements --essai
+```
+
+Pour l'automatiser, toutes les heures : `crontab -e`, puis ajouter la ligne
+
+```
+0 * * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py rappeler_evenements >> ~/rappels.log 2>&1
+```
+
+Sans cette ligne, aucun rappel ne part.
+
 Une ville étrangère ou un pays n'est pas trouvé : ses coordonnées se saisissent à la main dans le back-office › Villes.
