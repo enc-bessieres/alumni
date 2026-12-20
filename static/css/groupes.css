@@ -364,3 +364,23 @@
   display: block;
   color: var(--texte-doux);
 }
+
+/* ---------- Anniversaire d'une promo : bandeau sur la page du groupe ---------- */
+
+.groupe-anniversaire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--orange-enc);
+  border-radius: var(--rayon);
+  background: var(--orange-clair);
+}
+
+.groupe-anniversaire p {
+  max-width: var(--largeur-lecture);
+  margin: 0;
+}

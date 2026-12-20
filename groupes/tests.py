@@ -1,10 +1,14 @@
 """Les groupes. Membres et groupes inventés (règle 1)."""
 
+from io import StringIO
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.shortcuts import resolve_url
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from fil.models import Post
 from notifications.models import Notification
@@ -220,3 +224,37 @@ class ClassesDesEnseignantsTests(TestCase):
         self.assertNotContains(self.client.get(reverse("groupes:liste")), "Rejoindre ces promos")
         reponse = self.client.post(self.adresse, {"diplome": self.sio.pk, "debut": 2022})
         self.assertEqual(reponse.status_code, 403)
+
+
+class AnniversairesDePromoTests(TestCase):
+    def setUp(self):
+        annee = timezone.localdate().year
+        sio = Diplome.objects.get(nom="BTS SIO")
+        self.alice = membre("Alice")
+        self.dix_ans = groupe_de_promo(sio, annee - 10)
+        self.trois_ans = groupe_de_promo(sio, annee - 3)
+        for groupe in (self.dix_ans, self.trois_ans):
+            Adhesion.objects.create(groupe=groupe, membre=self.alice)
+        self.client.force_login(self.alice)
+
+    def annoncer(self, *options):
+        sortie = StringIO()
+        call_command("annoncer_anniversaires_de_promo", *options, stdout=sortie)
+        return sortie.getvalue()
+
+    def test_le_groupe_affiche_le_bandeau_l_annee_de_ses_dix_ans(self):
+        self.assertEqual((self.dix_ans.anniversaire, self.trois_ans.anniversaire), (10, None))
+        page = self.client.get(self.dix_ans.get_absolute_url())
+        self.assertContains(page, "fête ses 10 ans cette année")
+        self.assertContains(page, reverse("evenements:proposer"))
+        self.assertNotContains(self.client.get(self.trois_ans.get_absolute_url()), "fête ses")
+
+    def test_les_membres_sont_prevenus_une_seule_fois(self):
+        self.assertIn("1 groupe(s) à prévenir", self.annoncer("--essai"))
+        self.assertFalse(Notification.objects.exists())
+        self.assertIn("1 groupe(s) prévenu(s), 1 notification(s)", self.annoncer())
+        notification = Notification.objects.get(destinataire=self.alice)
+        self.assertIn("fête ses 10 ans", notification.texte)
+        self.assertEqual(notification.lien, self.dix_ans.get_absolute_url())
+        self.assertIn("0 groupe(s) prévenu(s)", self.annoncer())
+        self.assertEqual(Notification.objects.count(), 1)

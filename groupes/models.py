@@ -7,6 +7,7 @@ d'un groupe sont des posts du fil (fil.Post.groupe), lus par ses seuls membres.
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 
 
@@ -56,6 +57,11 @@ class Groupe(models.Model):
         verbose_name="diplôme",
     )
     promo = models.PositiveSmallIntegerField("promo", null=True, blank=True, editable=False)
+    # L'année du dernier anniversaire annoncé aux membres (groupes/anniversaires.py) : un
+    # anniversaire n'est annoncé qu'une fois.
+    anniversaire_annonce = models.PositiveSmallIntegerField(
+        "anniversaire annoncé en", null=True, blank=True, editable=False
+    )
     cree_le = models.DateTimeField("créé le", auto_now_add=True)
 
     class Meta:
@@ -81,6 +87,14 @@ class Groupe(models.Model):
 
     def get_absolute_url(self):
         return reverse("groupes:detail", args=[self.slug])
+
+    @property
+    def anniversaire(self):
+        """Le nombre d'années que fête la promo cette année (5, 10, 15…), sinon None."""
+        if not self.promo:
+            return None
+        ans = timezone.localdate().year - self.promo
+        return ans if ans >= 5 and ans % 5 == 0 else None
 
     @property
     def sigle(self):
