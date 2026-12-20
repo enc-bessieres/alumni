@@ -15,8 +15,10 @@ from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
 from offres.views import offres_publiees
 
-from .forms import CommentaireForm, PostForm
-from .models import Commentaire, Jaime, Post, Signalement
+from .forms import CommentaireForm, PostForm, PublierForm
+from .models import Choix, Commentaire, Jaime, Post, Signalement
+from .sondages import sondage
+from .sondages import voter as enregistrer_le_vote
 
 
 def posts_lisibles(membre=None):
@@ -41,6 +43,7 @@ def posts_visibles(membre=None):
     posts = (
         posts_lisibles(membre)
         .select_related("auteur", "groupe")
+        .prefetch_related("choix")
         .annotate(
             nb_commentaires=Count(
                 "commentaires", filter=Q(commentaires__retire=False), distinct=True
@@ -81,15 +84,13 @@ def elements_du_fil(membre=None):
 @reserve_aux_membres_valides
 def fil(request):
     if request.method == "POST":
-        formulaire = PostForm(request.POST)
+        formulaire = PublierForm(request.POST)
         if formulaire.is_valid():
-            post = formulaire.save(commit=False)
-            post.auteur = request.user
-            post.save()
+            formulaire.publier(request.user)
             messages.success(request, "Votre post est publié.")
             return redirect("fil:fil")
     else:
-        formulaire = PostForm()
+        formulaire = PublierForm()
     page = Paginator(elements_du_fil(request.user), 20).get_page(request.GET.get("page"))
     return render(request, "fil/fil.html", {"formulaire": formulaire, "page": page})
 
@@ -123,6 +124,18 @@ def aimer(request, pk):
         post.nb_jaimes = post.jaimes.count()
         post.deja_aime = cree
         return render(request, "fil/_jaime.html", {"post": post})
+    return redirect("fil:detail", pk=post.pk)
+
+
+@require_POST
+@reserve_aux_membres_valides
+def voter(request, pk):
+    """Vote à un sondage, ou change son vote. HTMX ne reçoit que le sondage."""
+    post = get_object_or_404(posts_lisibles(request.user), pk=pk)
+    choix = get_object_or_404(Choix, post=post, pk=request.POST.get("choix") or 0)
+    enregistrer_le_vote(post, request.user, choix)
+    if "HX-Request" in request.headers:
+        return render(request, "fil/_sondage.html", {"sondage": sondage(post, request.user)})
     return redirect("fil:detail", pk=post.pk)
 
 

@@ -45,7 +45,7 @@
           <summary class="bouton">Écrire dans le groupe</summary>
           <form method="post" action="{% url 'groupes:publier' groupe.slug %}">
             {% csrf_token %}
-            {{ formulaire.as_div }}
+            {% include "fil/_publier.html" %}
             <button type="submit">Publier</button>
           </form>
         </details>

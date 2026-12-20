@@ -120,3 +120,99 @@
   margin-top: 1.25rem;
   color: var(--texte-doux);
 }
+
+/* ---------- Sondages : réponses à cocher, puis résultats en barres ---------- */
+
+.sondage {
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+
+/* Le formulaire de vote n'est pas une carte dans la carte : le site habille déjà les réponses
+   à cocher (site.css), on retire seulement le cadre du formulaire. */
+.contenu .sondage form.sondage-voter:not(.filtres) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sondage fieldset {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.sondage-resultats {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sondage-resultats li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+}
+
+.sondage-reponse {
+  overflow-wrap: anywhere;
+}
+
+.sondage-reponse small {
+  color: var(--bordeaux);
+  font-weight: 600;
+}
+
+.sondage-jauge {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--bordure);
+}
+
+.sondage-jauge span {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--texte-doux);
+}
+
+.sondage-le-mien .sondage-jauge span {
+  background: var(--bordeaux);
+}
+
+.sondage-changer summary {
+  color: var(--texte-doux);
+  font-size: var(--taille-petite);
+  cursor: pointer;
+}
+
+.sondage-changer[open] summary {
+  margin-bottom: 0.625rem;
+}
+
+.sondage-total {
+  margin: 0.5rem 0 0;
+  color: var(--texte-doux);
+}
+
+.sondage-creer {
+  margin: 0.25rem 0 1rem;
+}
+
+.sondage-creer summary {
+  color: var(--bordeaux);
+  font-weight: 600;
+  cursor: pointer;
+}
