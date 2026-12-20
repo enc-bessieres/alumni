@@ -1,0 +1,29 @@
+{# Le sondage d'un post : les réponses à cocher, puis les résultats une fois le vote fait. HTMX ne remplace que ce bloc. #}
+{% if sondage %}
+<div class="sondage" id="sondage-{{ sondage.post.pk }}">
+  {% if sondage.resultats %}
+    <ul class="sondage-resultats">
+      {% for reponse in sondage.choix %}
+        <li{% if reponse.le_mien %} class="sondage-le-mien"{% endif %}>
+          <span class="sondage-reponse">{{ reponse.texte }}{% if reponse.le_mien %} <small>✓ votre vote</small>{% endif %}</span>
+          <strong>{{ reponse.part }} %</strong>
+          <span class="sondage-jauge" aria-hidden="true"><span style="width: {{ reponse.part }}%"></span></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if sondage.a_vote %}<details class="sondage-changer"><summary>Changer mon vote</summary>{% endif %}
+  <form class="sondage-voter" method="post" action="{% url 'fil:voter' sondage.post.pk %}" hx-post="{% url 'fil:voter' sondage.post.pk %}" hx-target="#sondage-{{ sondage.post.pk }}" hx-swap="outerHTML">
+    {% csrf_token %}
+    <fieldset>
+      <legend class="visuellement-cache">Votre réponse</legend>
+      {% for reponse in sondage.choix %}
+        <label><input type="radio" name="choix" value="{{ reponse.pk }}" required{% if reponse.le_mien %} checked{% endif %}> {{ reponse.texte }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Voter</button>
+  </form>
+  {% if sondage.a_vote %}</details>{% endif %}
+  <p class="sondage-total"><small>📊 Sondage · {{ sondage.total }} vote{{ sondage.total|pluralize }} · les votes sont anonymes{% if not sondage.resultats %} · résultats après votre vote{% endif %}</small></p>
+</div>
+{% endif %}

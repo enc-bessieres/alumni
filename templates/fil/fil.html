@@ -12,7 +12,7 @@
   <summary class="bouton">Écrire un post</summary>
   <form method="post">
     {% csrf_token %}
-    {{ formulaire.as_div }}
+    {% include "fil/_publier.html" %}
     <button type="submit">Publier</button>
   </form>
 </details>

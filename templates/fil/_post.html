@@ -1,4 +1,5 @@
 {# La carte d'un post : auteur, texte, puis J'aime, commentaires et actions de l'auteur. #}
+{% load sondages %}
 <article class="carte" id="post-{{ post.pk }}">
   <header class="carte-entete">
     {% if post.auteur %}{% include "gabarit/_avatar.html" with membre=post.auteur %}{% endif %}
@@ -7,6 +8,7 @@
     {% if post.groupe and not dans_le_groupe %}<a class="etiquette etiquette--evenement" href="{{ post.groupe.get_absolute_url }}">{{ post.groupe.nom }}</a>{% else %}<span class="etiquette etiquette--post">Post</span>{% endif %}
   </header>
   <p class="post-texte">{{ post.texte|urlize|linebreaksbr }}</p>
+  {% sondage_du_post post %}
   <div class="carte-actions">
     {% include "fil/_jaime.html" %}
     {% if lien_commentaires %}<a href="{% url 'fil:detail' post.pk %}">{{ post.nb_commentaires }} commentaire{{ post.nb_commentaires|pluralize }}</a>{% endif %}

@@ -1,0 +1,7 @@
+{# Les champs du formulaire de publication : le message, puis un sondage facultatif. #}
+{{ formulaire.texte.as_field_group }}
+<details class="sondage-creer"{% for champ in formulaire.champs_du_sondage %}{% if champ.errors or champ.value %} open{% endif %}{% endfor %}>
+  <summary>📊 Ajouter un sondage</summary>
+  <p><small>Votre message est la question. Proposez deux à quatre réponses : chacun vote une fois, de façon anonyme.</small></p>
+  {% for champ in formulaire.champs_du_sondage %}{{ champ.as_field_group }}{% endfor %}
+</details>

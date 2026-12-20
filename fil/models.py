@@ -157,3 +157,50 @@ class Signalement(models.Model):
     @property
     def cible(self):
         return self.post or self.commentaire or self.commentaire_article
+
+
+class Choix(models.Model):
+    """
+    Une réponse possible à un sondage. Un post est un sondage dès qu'il a des choix : sa
+    question est le texte du post. Les choix sont fixés à la publication.
+    """
+
+    post = models.ForeignKey(
+        Post, on_delete=models.CASCADE, related_name="choix", verbose_name="post"
+    )
+    texte = models.CharField("réponse", max_length=80)
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = "réponse de sondage"
+        verbose_name_plural = "réponses de sondage"
+
+    def __str__(self):
+        return self.texte
+
+
+class Vote(models.Model):
+    """Le vote d'un membre à un sondage. On affiche les totaux, jamais qui a voté quoi."""
+
+    post = models.ForeignKey(
+        Post, on_delete=models.CASCADE, related_name="votes", verbose_name="post"
+    )
+    choix = models.ForeignKey(
+        Choix, on_delete=models.CASCADE, related_name="votes", verbose_name="réponse"
+    )
+    membre = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="votes_sondages",
+        verbose_name="membre",
+    )
+
+    class Meta:
+        verbose_name = "vote"
+        verbose_name_plural = "votes"
+        constraints = [
+            models.UniqueConstraint(fields=["post", "membre"], name="un_vote_par_sondage")
+        ]
+
+    def __str__(self):
+        return f"Vote au sondage du post n° {self.post_id}"

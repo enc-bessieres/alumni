@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from fil.forms import PostForm
+from fil.forms import PublierForm
 from fil.views import posts_visibles
 from membres.droits import reserve_aux_membres_valides
 from notifications.models import notifier
@@ -122,7 +122,7 @@ def detail(request, slug):
     # Les posts ne sont lus que par les membres du groupe.
     if groupe.est_membre:
         contexte["posts"] = posts_visibles(request.user).filter(groupe=groupe)
-        contexte["formulaire"] = PostForm()
+        contexte["formulaire"] = PublierForm()
     return render(request, "groupes/detail.html", contexte)
 
 
@@ -160,13 +160,10 @@ def quitter(request, slug):
 def publier(request, slug):
     """Un membre du groupe y publie un post. Les autres reçoivent une page 404."""
     groupe = get_object_or_404(groupes_valides(request.user).filter(est_membre=True), slug=slug)
-    formulaire = PostForm(request.POST)
+    formulaire = PublierForm(request.POST)
     if formulaire.is_valid():
-        post = formulaire.save(commit=False)
-        post.auteur = request.user
-        post.groupe = groupe
-        post.save()
+        formulaire.publier(request.user, groupe)
         messages.success(request, "Votre post est publié dans le groupe.")
     else:
-        messages.error(request, formulaire.errors["texte"][0])
+        messages.error(request, formulaire.premiere_erreur)
     return redirect(groupe)
