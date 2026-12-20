@@ -23,3 +23,7 @@
 		reverse_proxy web:8000
 	}
 }
+
+# Les autres sites du même serveur, un fichier par site, que ce dépôt ne versionne pas
+# (docs/deploiement.md, « Un autre site sur le même serveur »). Sans fichier, rien ne change.
+import autres-sites/*.caddy

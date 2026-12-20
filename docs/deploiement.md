@@ -225,6 +225,29 @@ La recette peut servir à répéter l'import (`docs/bascule.md`). Dès que de vr
 - **`ALLAUTH_TRUSTED_PROXY_COUNT=1` :** il y a un proxy, Caddy. Sans ce réglage, les limites de connexion par adresse IP viseraient tous les visiteurs à la fois.
 - **Les fichiers statiques** (CSS, logo) sont servis par WhiteNoise, depuis Django ; les images envoyées par les membres le sont par Caddy, depuis un volume partagé.
 
+## Un autre site sur le même serveur
+
+Le serveur peut servir un autre site que l'alumni. C'est le cas de Villa Delice
+(`piscine.fun`). Un seul programme peut écouter les ports 80 et 443 : le Caddy de cette pile sert
+donc tous les sites, et chaque autre site garde sa propre pile Docker et sa propre base.
+
+- **Le réseau `sites`.** Cette pile le crée, et seul Caddy y est branché. L'autre site y branche son
+  conteneur web, sous un nom que Caddy appelle. Il ne voit ni la base ni le site de l'alumni.
+- **Le dossier `deploiement/autres-sites/`.** Il contient un fichier par site (`nom.caddy`, même
+  syntaxe que le `Caddyfile`), fourni par le dépôt de ce site. Git l'ignore : il est propre à
+  chaque serveur. Sans fichier, Caddy se comporte comme avant.
+
+Pour ajouter ou modifier un site, déposer son fichier puis recharger Caddy, sans couper
+l'alumni :
+
+```bash
+cp ~/autre-site/deploiement/caddy/site.caddy ~/alumni/deploiement/autres-sites/
+cd ~/alumni/deploiement && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+Le `docker compose down` de cette pile ne peut pas retirer le réseau `sites` tant qu'un autre site
+y est branché. Il le signale et continue.
+
 ## Résumé de la semaine par e-mail
 
 La commande `envoyer_resume_hebdo` envoie à chaque membre validé un e-mail court : nouveaux articles, événements des 30 jours à venir, nouvelles offres, activité du fil, et ce qui l'attend (messages non lus, demandes de mentorat). Sans nouveauté, rien ne part. Un membre ne le reçoit pas deux fois en moins de 7 jours et l'arrête dans Paramètres.

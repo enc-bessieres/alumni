@@ -52,11 +52,15 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./autres-sites:/etc/caddy/autres-sites:ro   # les autres sites du serveur
       - media:/srv/media:ro
       - caddy-data:/data       # les certificats : à garder, Let's Encrypt limite les demandes
       - caddy-config:/config
     depends_on:
       - web
+    networks:
+      default:
+      sites:   # le réseau où les autres sites du serveur attendent Caddy
 
   # Recette seulement : aucun e-mail ne sort, tout arrive ici. La boîte n'est pas ouverte sur
   # Internet : on la lit par un tunnel SSH (docs/deploiement.md). À retirer en production.
@@ -65,6 +69,11 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8025:8025"
+
+networks:
+  # Un nom fixe : la pile d'un autre site du serveur le rejoint (docs/deploiement.md).
+  sites:
+    name: sites
 
 volumes:
   db-data:
