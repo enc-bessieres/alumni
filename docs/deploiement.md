@@ -347,6 +347,12 @@ La commande ne cherche que les villes encore inconnues : on peut la relancer san
 0 3 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes >> ~/carte.log 2>&1
 ```
 
+## Tableau de bord de pilotage
+
+La page `/pilotage/` montre le réseau en chiffres : comptes et membres activés, arrivées mois par mois, ce qui attend une décision, l'activité de la période, le taux d'activation par catégorie, promo et diplôme, les profils remplis, les entreprises, secteurs et villes. Elle ne montre aucun nom de membre, et tout s'exporte vers un tableur.
+
+Pour y donner accès à quelqu'un (direction, enseignant qui anime le réseau) : back-office › Membres › sa fiche › champ « Groupes » › ajouter **Pilotage** › Enregistrer. Le lien « Tableau de bord » apparaît alors dans le menu de son compte. Ce groupe ne donne rien d'autre : ni back-office, ni accès aux comptes. Les administrateurs voient déjà le tableau.
+
 ## Rappel des événements
 
 La commande `rappeler_evenements` prévient chaque inscrit, par la cloche du site et par e-mail, quand l'événement commence dans moins de 24 heures. Un inscrit n'est rappelé qu'une fois par événement.

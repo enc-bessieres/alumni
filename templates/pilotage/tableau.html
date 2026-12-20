@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Tableau de bord — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <link rel="stylesheet" href="{% static 'css/pilotage.css' %}">
+  <h1>Tableau de bord</h1>
+
+  <p>Le réseau en chiffres, pour décider où porter l'effort. Uniquement des nombres : aucun nom de membre. <small>À jour le {{ a_jour_le|date:"j F Y à H:i" }}.</small></p>
+
+  <div class="pilotage-outils">
+    <nav class="pilotage-sommaire" aria-label="Rubriques du tableau de bord">
+      <a href="#ensemble">Vue d'ensemble</a>
+      <a href="#a-traiter">À traiter</a>
+      <a href="#activite">Activité</a>
+      <a href="#activation">Qui manque</a>
+      <a href="#profils">Profils</a>
+      <a href="#carrieres">Carrières</a>
+    </nav>
+    <p class="pilotage-periodes">
+      <span>Période :</span>
+      {% for valeur, nom in periodes.items %}
+        <a href="?periode={{ valeur }}"{% if valeur == jours %} aria-current="true"{% endif %}>{{ nom }}</a>
+      {% endfor %}
+      <a class="pilotage-export" href="{% url 'pilotage:export' %}?periode={{ jours }}">⬇ Exporter (tableur)</a>
+    </p>
+  </div>
+
+  <section id="ensemble" aria-labelledby="titre-ensemble">
+    <h2 id="titre-ensemble">Vue d'ensemble</h2>
+    <div class="pilotage-tuiles">
+      <p class="pilotage-tuile pilotage-tuile--forte"><strong>{{ ensemble.membres }}</strong> membres activés <small>sur {{ ensemble.comptes }} comptes, soit {{ ensemble.taux_activation }} %</small></p>
+      <p class="pilotage-tuile"><strong>{{ ensemble.dormants }}</strong> comptes jamais ouverts <small>importés de l'ancienne plateforme : la réserve à réveiller</small></p>
+      <p class="pilotage-tuile"><strong>{{ ensemble.connectes }}</strong> connectés sur {{ periode }} <small>{{ ensemble.taux_connectes }} % des membres activés</small></p>
+      <p class="pilotage-tuile"><strong>{{ ensemble.arrives }}</strong> arrivés sur {{ periode }} {% if ensemble.arrives_evolution %}<small>{{ ensemble.arrives_evolution }} par rapport à la période précédente</small>{% endif %}</p>
+      <p class="pilotage-tuile"><strong>{{ mentorat.mentors }}</strong> mentors <small>{{ mentorat.relations }} accompagnement{{ mentorat.relations|pluralize }} en cours</small></p>
+      <p class="pilotage-tuile"><strong>{{ invitations.envoyees }}</strong> invitation{{ invitations.envoyees|pluralize }} envoyée{{ invitations.envoyees|pluralize }} <small>{{ invitations.arrivees }} {{ invitations.arrivees|pluralize:"a,ont" }} rejoint le réseau</small></p>
+    </div>
+
+    <h3>Membres arrivés, mois par mois</h3>
+    <p><small>Un membre « arrive » quand il ouvre son compte : inscription, ou première connexion d'un compte importé.</small></p>
+    <ol class="pilotage-mois" aria-label="Membres arrivés par mois, sur douze mois">
+      {% for mois in mois %}
+        <li><strong>{{ mois.n }}</strong><span class="pilotage-colonne" style="height: {{ mois.hauteur }}%" aria-hidden="true"></span><small>{{ mois.nom }}</small></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section id="a-traiter" aria-labelledby="titre-a-traiter">
+    <h2 id="titre-a-traiter">À traiter</h2>
+    <p><small>Ce qui attend une décision de l'équipe. Un membre qui attend trop longtemps ne revient pas.</small></p>
+    <ul class="pilotage-tuiles">
+      {% for nom, nombre, adresse in a_traiter %}
+        <li class="pilotage-tuile{% if nombre %} pilotage-tuile--alerte{% endif %}">
+          <strong>{{ nombre }}</strong> {{ nom }}
+          {% if nombre and user.is_staff %}<small><a href="{{ adresse }}">Ouvrir</a></small>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <h3>Prochains événements</h3>
+    {% if evenements %}
+      <table class="pilotage-tableau">
+        <thead><tr><th scope="col">Événement</th><th scope="col">Date</th><th scope="col">Inscrits</th><th scope="col">Remplissage</th></tr></thead>
+        <tbody>
+          {% for evenement in evenements %}
+            <tr>
+              <th scope="row"><a href="{% url 'evenements:detail' evenement.slug %}">{{ evenement.titre }}</a></th>
+              <td>{{ evenement.date_debut|date:"j M Y" }}</td>
+              <td>{{ evenement.inscrits }}{% if evenement.places %} / {{ evenement.places }}{% endif %}</td>
+              <td class="pilotage-taux">{% if evenement.remplissage is not None %}<span class="pilotage-jauge" aria-hidden="true"><span style="width: {{ evenement.remplissage }}%"></span></span>{{ evenement.remplissage }} %{% else %}<small>places libres</small>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p><strong>Aucun événement à venir.</strong> C'est le premier levier pour faire revenir les membres.</p>
+    {% endif %}
+  </section>
+
+  <section id="activite" aria-labelledby="titre-activite">
+    <h2 id="titre-activite">Activité sur {{ periode }}</h2>
+    <p><small>Entre parenthèses : l'écart avec la période précédente de même durée.</small></p>
+    <div class="pilotage-colonnes">
+      {% for bloc in activite %}
+        <div class="carte">
+          <h3>{{ bloc.titre }}</h3>
+          <dl class="pilotage-mesures">
+            {% for mesure in bloc.mesures %}
+              <div><dt>{{ mesure.nom }}</dt><dd><strong>{{ mesure.n }}</strong>{% if mesure.evolution %} <small>({{ mesure.evolution }})</small>{% endif %}</dd></div>
+            {% endfor %}
+          </dl>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="activation" aria-labelledby="titre-activation">
+    <h2 id="titre-activation">Qui manque encore</h2>
+    <p><small>Pour chaque groupe : les comptes connus, ceux qui ont ouvert leur compte, et le taux. Un taux bas désigne une population à relancer.</small></p>
+    <div class="pilotage-colonnes">
+      <div class="carte">
+        <h3>Par catégorie</h3>
+        {% include "pilotage/_activation.html" with lignes=par_categorie titre="Activation par catégorie" colonne="Catégorie" %}
+      </div>
+      <div class="carte">
+        <h3>Par décennie de promo</h3>
+        {% include "pilotage/_activation.html" with lignes=par_decennie titre="Activation par décennie de promo" colonne="Promos" %}
+      </div>
+    </div>
+    <div class="carte">
+      <h3>Par diplôme</h3>
+      {% include "pilotage/_activation.html" with lignes=par_diplome titre="Activation par diplôme" colonne="Diplôme" %}
+    </div>
+  </section>
+
+  <section id="profils" aria-labelledby="titre-profils">
+    <h2 id="titre-profils">Ce que les membres ont rempli</h2>
+    <p><small>Parmi les {{ ensemble.membres }} membres activés. Un annuaire sert quand les profils disent où l'on travaille.</small></p>
+    <div class="carte">{% include "pilotage/_barres.html" with lignes=profils %}</div>
+  </section>
+
+  <section id="carrieres" aria-labelledby="titre-carrieres">
+    <h2 id="titre-carrieres">Où sont les membres</h2>
+    <p><small>Parmi les membres visibles dans l'annuaire, d'après leur poste actuel et leur ville. {{ carrieres.nb_entreprises }} entreprise{{ carrieres.nb_entreprises|pluralize }} au total.</small></p>
+    <div class="pilotage-colonnes">
+      <div class="carte"><h3>Entreprises</h3>{% include "pilotage/_barres.html" with lignes=carrieres.entreprises %}<p><small><a href="{% url 'entreprises:liste' %}">Toutes les entreprises</a></small></p></div>
+      <div class="carte"><h3>Secteurs</h3>{% include "pilotage/_barres.html" with lignes=carrieres.secteurs %}</div>
+      <div class="carte"><h3>Villes</h3>{% include "pilotage/_barres.html" with lignes=carrieres.villes %}<p><small><a href="{% url 'carte:carte' %}">La carte</a></small></p></div>
+    </div>
+  </section>
+{% endblock %}

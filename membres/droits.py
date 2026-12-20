@@ -34,6 +34,11 @@ GROUPES = {
         "membres.change_membre",
         "membres.valider_inscription",
     ],
+    # Voit le tableau de bord de pilotage (direction, enseignants qui animent le réseau).
+    # Des nombres seulement : ce groupe ne donne accès ni au back-office ni aux comptes.
+    "Pilotage": [
+        "pilotage.voir_le_tableau_de_bord",
+    ],
     # Gère les comptes, et donne ou retire les groupes.
     "Administrateur": [
         # Un bloc par application, PAR ORDRE ALPHABÉTIQUE. Une nouvelle application insère son
@@ -133,6 +138,8 @@ GROUPES = {
         "pages_libres.add_page",
         "pages_libres.change_page",
         "pages_libres.delete_page",
+        # Pilotage : le tableau de bord.
+        "pilotage.voir_le_tableau_de_bord",
         # Référentiels (#18) : sites, niveaux et diplômes.
         "referentiels.view_site",
         "referentiels.add_site",

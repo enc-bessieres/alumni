@@ -1,0 +1,295 @@
+/* Tableau de bord de pilotage. Les couleurs viennent de site.css (variables de :root). */
+
+.pilotage-outils {
+  margin: 1rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+}
+
+.pilotage-sommaire,
+.pilotage-periodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+
+.pilotage-periodes {
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--bordure);
+  font-size: var(--taille-petite);
+}
+
+.pilotage-outils a {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-pilule);
+  font-size: var(--taille-petite);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pilotage-outils a:hover,
+.pilotage-outils a[aria-current="true"] {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+}
+
+.pilotage-outils .pilotage-export {
+  margin-left: auto;
+  border-color: var(--orange-enc);
+  background: var(--orange-clair);
+  color: var(--orange-texte);
+}
+
+.contenu section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* Sur ordinateur, les rubriques et la période restent sous l'en-tête du site pendant le
+   défilement. L'en-tête y fait deux lignes (un peu moins de 9 rem). */
+@media (min-width: 64rem) {
+  .pilotage-outils {
+    position: sticky;
+    top: 9.25rem;
+    z-index: 5;
+  }
+
+  .contenu section[id] {
+    scroll-margin-top: 17rem;
+  }
+}
+
+/* Tuiles : un grand nombre, sa légende. */
+.pilotage-tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pilotage-tuile {
+  margin: 0;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  box-shadow: var(--ombre-carte);
+  line-height: 1.35;
+}
+
+.pilotage-tuile strong {
+  display: block;
+  color: var(--bordeaux);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.pilotage-tuile small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--texte-doux);
+}
+
+.pilotage-tuile--forte {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux);
+  color: var(--sur-bordeaux);
+}
+
+.pilotage-tuile--forte strong {
+  color: var(--sur-bordeaux);
+}
+
+.pilotage-tuile--forte small {
+  color: var(--sur-bordeaux-doux);
+}
+
+.pilotage-tuile--alerte {
+  border-color: var(--orange-enc);
+  background: var(--orange-clair);
+}
+
+.pilotage-tuile--alerte strong {
+  color: var(--orange-texte);
+}
+
+/* Les douze mois : des colonnes dont la hauteur suit le nombre. */
+.pilotage-mois {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.25rem;
+  align-items: end;
+  height: 11rem;
+  margin: 0.75rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  list-style: none;
+}
+
+.pilotage-mois li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+  font-size: var(--taille-mini);
+}
+
+.pilotage-colonne {
+  width: 70%;
+  min-height: 2px;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--bordeaux);
+}
+
+.pilotage-mois small {
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+
+/* Colonnes de cartes. */
+.pilotage-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin: 1rem 0;
+}
+
+.pilotage-colonnes .carte + .carte {
+  margin-top: 0;
+}
+
+.contenu .carte h3 {
+  margin-top: 0;
+}
+
+.pilotage-mesures {
+  margin: 0;
+}
+
+.pilotage-mesures div {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--bordure);
+}
+
+.pilotage-mesures dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pilotage-mesures small {
+  color: var(--texte-doux);
+}
+
+/* Jauge : la part remplie, en bordeaux. */
+.pilotage-jauge {
+  display: inline-block;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux-clair);
+  vertical-align: middle;
+}
+
+.pilotage-jauge span {
+  display: block;
+  height: 100%;
+  border-radius: var(--rayon-pilule);
+  background: var(--bordeaux);
+}
+
+.pilotage-barres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pilotage-barres li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(3rem, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.3125rem 0;
+  font-size: var(--taille-petite);
+}
+
+.pilotage-barre-nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pilotage-barres small {
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+/* Tableaux. */
+.pilotage-tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--taille-petite);
+}
+
+.pilotage-tableau th,
+.pilotage-tableau td {
+  padding: 0.4375rem 0.5rem;
+  border-top: 1px solid var(--bordure);
+  text-align: right;
+}
+
+.pilotage-tableau th:first-child {
+  text-align: left;
+}
+
+.pilotage-tableau thead th {
+  border-top: 0;
+  color: var(--texte-doux);
+  font-weight: 600;
+}
+
+.pilotage-tableau tbody th {
+  font-weight: 600;
+}
+
+.pilotage-taux {
+  white-space: nowrap;
+}
+
+.pilotage-taux .pilotage-jauge {
+  width: 4rem;
+  margin-right: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .pilotage-outils .pilotage-export {
+    margin-left: 0;
+  }
+
+  .pilotage-taux .pilotage-jauge {
+    display: none;
+  }
+
+  .pilotage-mois small {
+    font-size: 0.625rem;
+  }
+}
