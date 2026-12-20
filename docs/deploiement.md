@@ -347,6 +347,20 @@ La commande ne cherche que les villes encore inconnues : on peut la relancer san
 0 3 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py geocoder_villes >> ~/carte.log 2>&1
 ```
 
+## Anniversaires de promo
+
+L'année de ses 5, 10, 15 ans…, le groupe d'une promo affiche un bandeau qui propose des retrouvailles. La commande `annoncer_anniversaires_de_promo` prévient en plus ses membres, une fois, par la cloche du site (aucun e-mail). Pour voir combien de groupes sont concernés, sans rien annoncer :
+
+```bash
+cd ~/alumni/deploiement && docker compose exec -T web python manage.py annoncer_anniversaires_de_promo --essai
+```
+
+Pour l'automatiser, tous les jours à 9 h (un anniversaire n'est annoncé qu'une fois par an) : `crontab -e`, puis ajouter la ligne
+
+```
+0 9 * * * cd ~/alumni/deploiement && docker compose exec -T web python manage.py annoncer_anniversaires_de_promo >> ~/anniversaires.log 2>&1
+```
+
 ## Retirer les fausses données de la recette
 
 Une fois les vrais comptes importés, les faux membres faussent l'annuaire, la carte et le tableau de bord. Pour les retirer sans les recréer :

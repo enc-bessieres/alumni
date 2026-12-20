@@ -29,6 +29,14 @@
     </div>
   </header>
 
+  {# L'année de ses 5, 10, 15 ans…, la promo est invitée à se retrouver. #}
+  {% if groupe.anniversaire %}
+    <aside class="groupe-anniversaire" aria-label="Anniversaire de la promo">
+      <p><strong>🎂 La promo {{ groupe.promo }} fête ses {{ groupe.anniversaire }} ans cette année.</strong> Et si vous vous retrouviez ? Lancez l'idée dans le groupe, ou proposez directement une date.</p>
+      <p><a class="bouton" href="{% url 'evenements:proposer' %}">Proposer des retrouvailles</a></p>
+    </aside>
+  {% endif %}
+
   <div class="groupe-colonnes">
     <section aria-labelledby="titre-posts">
       <h2 id="titre-posts" class="visuellement-cache">Posts du groupe</h2>
