@@ -70,6 +70,10 @@ class Inscription(models.Model):
         "apparaître dans la liste des participants",
         default=False,
     )
+    # Rempli par la commande rappeler_evenements : un inscrit n'est rappelé qu'une fois.
+    rappel_envoye_le = models.DateTimeField(
+        "rappel envoyé le", null=True, blank=True, editable=False
+    )
 
     class Meta:
         ordering = ["-inscrit_le"]
