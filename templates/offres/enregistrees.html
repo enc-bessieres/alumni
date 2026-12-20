@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes offres enregistrées – Emplois & stages – Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Mes offres enregistrées</h1>
+
+  <p><a href="{% url 'offres:liste' %}">← Emplois &amp; stages</a></p>
+  <p>Les offres que vous avez mises de côté. Vous seul voyez cette liste.</p>
+
+  {% for offre in offres %}
+    <article class="carte">
+      <div class="carte-entete">
+        <p><strong>{% if offre.visible %}<a href="{% url 'offres:detail' offre.pk %}">{{ offre.titre }}</a>{% else %}{{ offre.titre }}{% endif %}</strong>
+          {% if offre.pourvue %}<span class="etiquette">Pourvue</span>{% elif not offre.visible %}<span class="etiquette">N'est plus en ligne</span>{% endif %}
+          <small>{{ offre.organisation }} · {{ offre.lieu }} · {{ offre.type_de_contrat }}{% if offre.visible and offre.date_limite %} · à postuler avant le {{ offre.date_limite|date:"j F Y" }}{% endif %}</small></p>
+      </div>
+      <form class="carte-actions" method="post" action="{% url 'offres:enregistrer' offre.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="retour" value="liste">
+        {% if offre.visible %}<a href="{% url 'offres:postuler' offre.pk %}">Postuler</a>{% endif %}
+        <button type="submit" class="carte-action-discrete">Retirer</button>
+      </form>
+    </article>
+  {% empty %}
+    <p>Vous n'avez encore enregistré aucune offre. Sur la page d'une offre, cliquez sur « ☆ Enregistrer cette offre ».</p>
+  {% endfor %}
+{% endblock %}

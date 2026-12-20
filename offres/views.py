@@ -60,6 +60,8 @@ def liste(request):
         "lien_page": lien_page,
         # La recherche en cours, pour préremplir « M'alerter des nouvelles offres ».
         "criteres": parametres.urlencode(),
+        # Pour marquer d'une étoile, dans la liste, les offres déjà mises de côté.
+        "enregistrees": set(request.user.offres_enregistrees.values_list("pk", flat=True)),
     }
 
     # HTMX ne redemande que la liste ; un retour arrière du navigateur redemande la page entière.
@@ -76,7 +78,8 @@ def liste(request):
 @reserve_aux_membres_valides
 def detail(request, pk):
     offre = get_object_or_404(offres_publiees(), pk=pk)
-    return render(request, "offres/detail.html", {"offre": offre})
+    enregistree = request.user.offres_enregistrees.filter(pk=pk).exists()
+    return render(request, "offres/detail.html", {"offre": offre, "enregistree": enregistree})
 
 
 @require_http_methods(["GET", "POST"])
