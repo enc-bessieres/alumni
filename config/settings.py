@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "blog",
     "carte",
     "datalumni",
+    "debouches",
     "entraide",
     "entreprises",
     "evenements",

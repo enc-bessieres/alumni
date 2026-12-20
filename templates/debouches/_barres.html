@@ -1,0 +1,10 @@
+{# Des barres horizontales : un nom, une barre, une part. #}
+<ol class="debouches-barres">
+  {% for ligne in lignes %}
+    <li>
+      <span class="debouches-nom">{{ ligne.nom }}</span>
+      <span class="debouches-jauge" aria-hidden="true"><span style="width: {{ ligne.largeur }}%"></span></span>
+      <strong>{{ ligne.part }} %</strong>
+    </li>
+  {% endfor %}
+</ol>

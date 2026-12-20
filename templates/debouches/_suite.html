@@ -1,0 +1,10 @@
+{# Ce qu'on propose ensuite : compléter son parcours pour un membre, rejoindre le réseau pour un visiteur. #}
+<aside class="debouches-suite">
+  {% if user.is_authenticated %}
+    <p><strong>Votre parcours compte.</strong> Plus les anciens renseignent leur poste, plus ces pages aident les étudiants et les candidats.</p>
+    <p><a class="bouton" href="{% url 'membres:profil' %}">Compléter mon parcours</a></p>
+  {% else %}
+    <p><strong>Vous êtes un ancien de l'ENC Bessières ?</strong> Rejoignez le réseau : annuaire, mentorat, offres d'emploi et de stage, événements.</p>
+    <p><a class="bouton" href="{% url 'account_signup' %}">Rejoindre le réseau</a></p>
+  {% endif %}
+</aside>

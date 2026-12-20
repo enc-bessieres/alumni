@@ -103,6 +103,7 @@
         <p class="pied-titre">Le réseau</p>
         <ul>
           {% for entree in menu_a_plat %}{% if not forloop.first %}<li><a href="{{ entree.url }}">{{ entree.libelle }}</a></li>{% endif %}{% endfor %}
+          <li><a href="{% url 'debouches:liste' %}">Que deviennent nos anciens ?</a></li>
         </ul>
       </nav>
       <div class="sites">

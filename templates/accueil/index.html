@@ -6,6 +6,7 @@
   <section aria-labelledby="titre-bandeau">
     <p id="titre-bandeau">Retrouvez vos anciens camarades, trouvez un mentor, découvrez les offres d'emploi et les événements du réseau ENC Bessières.</p>    {% if not user.is_authenticated %}
       <p><a href="{% url 'account_signup' %}">Rejoindre le réseau</a></p>
+      <p><a href="{% url 'debouches:liste' %}">Que deviennent nos anciens ? Les débouchés, formation par formation →</a></p>
     {% endif %}
   </section>
 
