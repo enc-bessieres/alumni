@@ -24,6 +24,7 @@ urlpatterns = [
     path("debouches/", include("debouches.urls")),
     path("emplois/", include("offres.urls")),
     path("entreprises/", include("entreprises.urls")),
+    path("envois/", include("envois.urls")),
     path("evenements/", include("evenements.urls")),
     path("fil/", include("fil.urls")),
     path("groupes/", include("groupes.urls")),

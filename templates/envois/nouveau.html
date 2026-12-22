@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block titre %}Écrire à un groupe de membres — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Écrire à un groupe de membres</h1>
+  <p><a href="{% url 'envois:liste' %}">← Envois groupés</a></p>
+
+  <form method="post" action="{% url 'envois:nouveau' %}">
+    {% csrf_token %}
+    {{ formulaire.non_field_errors }}
+    {% include "membres/_champ.html" with champ=formulaire.objet %}
+    {% include "membres/_champ.html" with champ=formulaire.message %}
+    <fieldset>
+      <legend>À qui ? Sans aucun choix : tous les membres.</legend>
+      {% include "membres/_champ.html" with champ=formulaire.categorie %}
+      {% include "membres/_champ.html" with champ=formulaire.site %}
+      {% include "membres/_champ.html" with champ=formulaire.diplome %}
+      {% include "membres/_champ.html" with champ=formulaire.promo %}
+      {% include "membres/_champ.html" with champ=formulaire.secteur %}
+      {% include "membres/_champ.html" with champ=formulaire.recherche %}
+    </fieldset>
+    <p><button type="submit" name="action" value="apercu">Voir à qui et ce qui partira</button></p>
+
+    {% if apercu %}
+      <section class="carte" id="apercu">
+        <h2>{{ apercu.nombre }} destinataire{% if apercu.nombre > 1 %}s{% endif %} <small>{{ apercu.cible }}</small></h2>
+        {% if apercu.nombre %}
+          <p>Les membres validés, dont le compte est activé, et qui acceptent les messages de l'école. Voici ce que vous recevriez vous-même :</p>
+          <p><strong>Objet : {{ apercu.objet }}</strong></p>
+          <pre class="envoi-apercu">{{ apercu.texte }}</pre>
+          <p><button type="submit" name="action" value="envoyer">Envoyer à {{ apercu.nombre }} membre{% if apercu.nombre > 1 %}s{% endif %}</button>
+            <small>Un envoi parti ne se rattrape pas.</small></p>
+        {% else %}
+          <p>Aucun membre ne correspond à ces choix : élargissez-les.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </form>
+{% endblock %}

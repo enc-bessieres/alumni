@@ -34,6 +34,9 @@
       {% if perms.pilotage.voir_le_tableau_de_bord %}
         <li><a href="{% url 'pilotage:tableau' %}">Tableau de bord</a></li>
       {% endif %}
+      {% if perms.envois.envoyer_un_message_groupe %}
+        <li><a href="{% url 'envois:liste' %}">Envois groupés</a></li>
+      {% endif %}
       {% if url_deconnexion %}
         <li>
           <form method="post" action="{{ url_deconnexion }}">

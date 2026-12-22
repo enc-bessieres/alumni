@@ -75,6 +75,8 @@ GROUPES = {
         "entreprises.add_contact",
         "entreprises.change_contact",
         "entreprises.delete_contact",
+        # Envois groupés : écrire à une promo, à une filière.
+        "envois.envoyer_un_message_groupe",
         # Événements (#60).
         "evenements.view_evenement",
         "evenements.add_evenement",

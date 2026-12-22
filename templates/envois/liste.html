@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block titre %}Envois groupés — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>Envois groupés</h1>
+  <p>Écrire une fois à une liste de membres : une promo, une filière, les enseignants… Chacun reçoit son propre e-mail, sans voir les autres destinataires.</p>
+  <p><a class="bouton" href="{% url 'envois:nouveau' %}">Écrire un message</a></p>
+
+  {% for envoi, etat in envois %}
+    <article class="carte">
+      <h2><a href="{{ envoi.get_absolute_url }}">{{ envoi.objet }}</a></h2>
+      <p>{{ envoi.cible }} · {{ etat.partis }} e-mail{% if etat.partis > 1 %}s{% endif %} sur {{ etat.total }}
+        {% if etat.restants %}<span class="etiquette">Envoi à terminer</span>{% endif %}</p>
+      <p><small>Le {{ envoi.cree_le|date:"j F Y à H:i" }}{% if envoi.auteur %}, par {{ envoi.auteur.prenom }} {{ envoi.auteur.nom }}{% endif %}</small></p>
+    </article>
+  {% empty %}
+    <p>Aucun message envoyé pour l'instant.</p>
+  {% endfor %}
+{% endblock %}

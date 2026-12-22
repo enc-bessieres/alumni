@@ -2571,3 +2571,21 @@ body {
 .carte-villes strong {
   color: var(--bordeaux);
 }
+
+/* Envois groupés : l'aperçu du message tel qu'il part, et la barre d'avancement. */
+.envoi-apercu {
+  max-width: var(--largeur-lecture);
+  padding: 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--fond);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#avancement progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--bordeaux);
+}
