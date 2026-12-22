@@ -1,0 +1,21 @@
+{# L'avancement d'un envoi. Tant qu'il reste des e-mails à faire partir, ce bloc redemande le lot suivant. #}
+<section class="carte" id="avancement"
+  {% if en_cours and restants and quota %}hx-post="{% url 'envois:lot' envoi.pk %}" hx-trigger="load" hx-swap="outerHTML"
+  hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
+  <p><strong>{{ partis }} e-mail{% if partis > 1 %}s{% endif %} parti{% if partis > 1 %}s{% endif %} sur {{ total }}</strong></p>
+  <progress value="{{ partis }}" max="{{ total }}">{{ pourcentage }} %</progress>
+  {% if not restants %}
+    <p>✅ L'envoi est terminé.</p>
+  {% elif panne %}
+    <p><strong>Le service d'envoi a refusé la suite.</strong> Ce qui est parti reste noté : rien ne partira deux fois.</p>
+  {% elif not quota %}
+    <p><strong>La limite d'e-mails du jour est atteinte.</strong> Revenez demain sur cette page pour envoyer la suite ({{ restants }}).</p>
+  {% elif en_cours %}
+    <p>Envoi en cours… Laissez cette page ouverte.</p>
+  {% endif %}
+  {% if restants and quota and not en_cours or panne %}
+    <form method="get" action="{{ envoi.get_absolute_url }}" class="filtres">
+      <button type="submit" name="lancer" value="1">Envoyer la suite ({{ restants }})</button>
+    </form>
+  {% endif %}
+</section>

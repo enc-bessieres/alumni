@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "debouches",
     "entraide",
     "entreprises",
+    "envois",
     "evenements",
     "fil",
     "gabarit",  # Steeve : gabarit des pages, menu, application installable
@@ -236,6 +237,8 @@ EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "1025"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "1"
+# Ce que le service d'envoi accepte par jour pour les envois groupés (300 chez Brevo, gratuit).
+ENVOIS_PAR_JOUR = int(os.environ.get("ENVOIS_PAR_JOUR", "250"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "alumni@bessieres-alumni.org")
 # L'adresse du site, pour les liens des e-mails envoyés sans requête (résumé de la semaine).
 ADRESSE_DU_SITE = os.environ.get("ADRESSE_DU_SITE") or (

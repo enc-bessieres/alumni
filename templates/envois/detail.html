@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block titre %}{{ envoi.objet }} — Envois groupés — Alumni ENC Bessières{% endblock %}
+
+{% block contenu %}
+  <h1>{{ envoi.objet }}</h1>
+  <p><a href="{% url 'envois:liste' %}">← Envois groupés</a></p>
+  <p>{{ envoi.cible }} · le {{ envoi.cree_le|date:"j F Y à H:i" }}{% if envoi.auteur %}, par {{ envoi.auteur.prenom }} {{ envoi.auteur.nom }}{% endif %}</p>
+
+  {% include "envois/_avancement.html" %}
+
+  <h2>Le message</h2>
+  <pre class="envoi-apercu">{{ envoi.message }}</pre>
+{% endblock %}

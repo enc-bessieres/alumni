@@ -69,6 +69,7 @@
           <fieldset id="e-mails">
             <legend>E-mails</legend>
             {% include "membres/_champ.html" with champ=formulaire.resume_hebdo %}
+            {% include "membres/_champ.html" with champ=formulaire.messages_de_l_ecole %}
           </fieldset>
           <p><button type="submit">Enregistrer</button></p>
         </form>

@@ -377,6 +377,15 @@ La page `/pilotage/` montre le réseau en chiffres : comptes et membres activés
 
 Pour y donner accès à quelqu'un (direction, enseignant qui anime le réseau) : back-office › Membres › sa fiche › champ « Groupes » › ajouter **Pilotage** › Enregistrer. Le lien « Tableau de bord » apparaît alors dans le menu de son compte. Ce groupe ne donne rien d'autre : ni back-office, ni accès aux comptes. Les administrateurs voient déjà le tableau.
 
+## Envois groupés
+
+Menu du compte › **Envois groupés** (groupe « Administrateur ») : on écrit un message, on choisit à qui avec les filtres de l'annuaire (catégorie, site, diplôme, promo, secteur), la page dit à combien de membres il part et montre l'e-mail tel qu'il sera reçu, puis on envoie.
+
+- Destinataires : les membres validés, dont le compte est activé, et qui n'ont pas décoché « Recevoir les messages de l'école par e-mail » dans leurs Paramètres. Les comptes importés jamais ouverts ne reçoivent rien.
+- Les e-mails partent par lots de 20 tant que la page d'avancement reste ouverte. Un envoi interrompu se reprend sur sa page : rien ne part deux fois.
+- **Limite du jour :** `ENVOIS_PAR_JOUR` dans `.env` (250 par défaut, car l'offre gratuite de Brevo s'arrête à 300 e-mails par jour). Au-delà, la suite attend le lendemain. À relever avec le forfait du service d'envoi.
+- Aucune tâche planifiée n'est nécessaire.
+
 ## Rappel des événements
 
 La commande `rappeler_evenements` prévient chaque inscrit, par la cloche du site et par e-mail, quand l'événement commence dans moins de 24 heures. Un inscrit n'est rappelé qu'une fois par événement.

@@ -176,6 +176,7 @@ class Membre(AbstractBaseUser, PermissionsMixin):
     # Ce n'est pas is_active : un compte inactif ne peut ni se connecter ni recevoir ce lien.
     # Le résumé de la semaine par e-mail : envoyé par défaut, le membre l'arrête dans Paramètres.
     resume_hebdo = models.BooleanField("résumé de la semaine par e-mail", default=True)
+    messages_de_l_ecole = models.BooleanField("messages de l'école par e-mail", default=True)
     resume_envoye_le = models.DateTimeField("dernier résumé envoyé le", null=True, blank=True)
     compte_active = models.BooleanField(
         "compte activé",
